@@ -1,0 +1,12 @@
+import '@fontsource/anton/latin-400.css'
+import '@fontsource-variable/inter/latin.css'
+import './globals.css'
+
+export const metadata = {
+  title: 'GitWrapped — Your year in code',
+  description: 'Turn your public GitHub activity into a year of stories and a downloadable trading card.',
+}
+
+export default function Layout({children}: {children: React.ReactNode}) {
+  return <html lang="en"><body>{children}</body></html>
+}
