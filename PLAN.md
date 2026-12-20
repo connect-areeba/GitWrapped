@@ -3,3 +3,5 @@
 2. Connect bounded public activity retrieval and caching to username lookup.
 3. Deliver the demo, interactive recap, link sharing and downloadable card.
 4. Compare desktop and mobile captures with the reference. Exercise live data, error paths and keyboard navigation. Record evidence and push main.
+
+All four phases are complete. See PROGRESS.md for validation and limitations.

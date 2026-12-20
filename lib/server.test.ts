@@ -71,3 +71,57 @@ test("private repositories are excluded and the configured request budget is res
   assert.equal(result.reviews, 1);
   assert.equal(result.hour, null);
 });
+
+test("concurrent cold requests share work, warm results skip Redis and limits stop GitHub calls", async (t) => {
+  const settings = {
+    UPSTASH_REDIS_REST_URL: "https://cache.invalid",
+    UPSTASH_REDIS_REST_TOKEN: "dummy",
+    GITHUB_TOKEN: "dummy",
+    WRAPPED_YEAR: "2026",
+  };
+  const restore = Object.keys(settings).map(
+    (k) => [k, process.env[k]] as const,
+  );
+  Object.assign(process.env, settings);
+  t.after(() => {
+    for (const [key, value] of restore) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  });
+  let commands = 0,
+    queries = 0,
+    limited = false;
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url === "https://cache.invalid/pipeline") {
+      const batch: string[][] = JSON.parse(String(init.body));
+      commands += batch.length;
+      return Response.json(
+        batch.map(([cmd]) => ({
+          result: cmd === "GET" ? null : cmd === "INCR" && limited ? 9 : 1,
+        })),
+      );
+    }
+    queries++;
+    return Response.json({
+      data: {
+        user: {
+          login: "cache-user",
+          activity: { commits: [], prs: [], issues: [], reviews: [] },
+        },
+      },
+    });
+  });
+  const lookup = (name = "cache-user") =>
+    GET(new Request("https://example.org/api/recap?username=" + name));
+  const pair = await Promise.all([lookup(), lookup("Cache-User")]);
+  assert.deepEqual(
+    pair.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal((await lookup()).status, 200);
+  assert.equal(commands, 4);
+  limited = true;
+  assert.equal((await lookup("another-user")).status, 429);
+  assert.equal(queries, 1);
+});

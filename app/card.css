@@ -14,8 +14,11 @@
   box-sizing: border-box;
   border: 1.4cqw solid #fff5df;
   border-radius: 7cqw;
-  transform: perspective(330cqw) rotateY(-5deg) rotateZ(-2.8deg) scale(.99);
-  box-shadow: 0 1cqw 0 #cab89e, 0 3cqw 4cqw #30180366, 1cqw 5cqw 8cqw #36170029;
+  transform: perspective(330cqw) rotateY(-5deg) rotateZ(-2.8deg) scale(0.99);
+  box-shadow:
+    0 1cqw 0 #cab89e,
+    0 3cqw 4cqw #30180366,
+    1cqw 5cqw 8cqw #36170029;
 }
 
 .gw-trading-card a {
@@ -26,13 +29,22 @@
   min-height: 44px;
   background: #10100e;
   color: #fff5df;
-  font: 750 9cqw/1 "Inter Variable", Arial, sans-serif;
-  letter-spacing: -.04em;
+  font:
+    750 9cqw/1 "Inter Variable",
+    Arial,
+    sans-serif;
+  letter-spacing: -0.04em;
   text-decoration: none;
   border-radius: 3cqw;
 }
 
-.gw-trading-card a[href]:hover { background: #1345ff; }
-.gw-trading-card a:focus-visible { outline: 4px solid #1345ff; outline-offset: 3px; }
-.gw-trading-card a[aria-disabled="true"] { cursor: wait; }
-
+.gw-trading-card a[href]:hover {
+  background: #1345ff;
+}
+.gw-trading-card a:focus-visible {
+  outline: 4px solid #1345ff;
+  outline-offset: 3px;
+}
+.gw-trading-card a[aria-disabled="true"] {
+  cursor: wait;
+}
