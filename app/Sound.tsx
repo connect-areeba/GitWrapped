@@ -49,7 +49,9 @@ export function play(id = 0) {
 }
 export default function Sound() {
   const [on, set] = useState(enabled);
+  const [available, support] = useState(true);
   useEffect(() => {
+    support(typeof AudioContext === "function");
     function change() {
       if (ctx && enabled)
         void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
@@ -61,7 +63,9 @@ export default function Sound() {
     <button
       className="sound"
       type="button"
-      aria-label="Sound"
+      disabled={!available}
+      aria-label={available ? "Sound" : "Sound unavailable"}
+      title={available ? "Sound" : "Sound unavailable in this browser"}
       aria-pressed={on}
       onClick={() => {
         try {
@@ -71,11 +75,13 @@ export default function Sound() {
           void (enabled ? ctx.resume() : ctx.suspend()).catch(() => {
             enabled = false;
             set(false);
+            support(false);
           });
           play();
         } catch {
           enabled = false;
           set(false);
+          support(false);
         }
       }}
     >

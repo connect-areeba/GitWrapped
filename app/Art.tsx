@@ -6,6 +6,39 @@ import Reveal from "./Reveal";
 import dynamic from "next/dynamic";
 const Star = dynamic(() => import("./Star"), { ssr: false });
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
+// Three columns of five cells for each decimal digit.
+const digits = [
+  "111101101101111",
+  "010110010010111",
+  "111001111100111",
+  "111001111001111",
+  "101101111001001",
+  "111100111001111",
+  "111100111101111",
+  "111001010010010",
+  "111101111101111",
+  "111101111001111",
+];
+function Matrix({ value }: { value: string }) {
+  const chars = value.replaceAll(",", "").split("");
+  return (
+    <div className="numberGrid">
+      {chars.map((char, index) => (
+        <div key={index}>
+          {digits[Number(char)].split("").map((pixel, n) => (
+            <i
+              key={n}
+              style={{
+                animationDelay: ((index * 7 + n * 13) % 25) * 28 + "ms",
+                background: pixel === "1" ? "var(--lime)" : "#143fab",
+              }}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
 function graphic(s: Scene, d: Recap, stopped: boolean) {
   switch (s.id) {
     case 1:
@@ -19,25 +52,11 @@ function graphic(s: Scene, d: Recap, stopped: boolean) {
               <img src="/computer.webp" alt="" />
             )}
           </div>
-          <code>$ git log --public ▋</code>
+          <code>$ git log --oneline ▋</code>
         </div>
       );
     case 2:
-      return (
-        <div className="pixels">
-          <strong>{s.value}</strong>
-          {seq(64).map((i) => (
-            <i
-              key={i}
-              style={{
-                animationDelay: ((i * 37) % 64) * 18 + "ms",
-                background:
-                  i % 5 === 0 ? "var(--lime)" : i % 3 ? "white" : "var(--pink)",
-              }}
-            />
-          ))}
-        </div>
-      );
+      return <Matrix value={s.value} />;
     case 3:
     case 11:
       return (

@@ -273,7 +273,7 @@
 .terminal code {
   font-size: 4em;
 }
-.pixels,
+
 .chain,
 .pins {
   display: flex;
@@ -281,16 +281,7 @@
   justify-content: center;
   width: 38em;
 }
-.pixels {
-  rotate: -10deg;
-  transform: skew(10deg);
-}
-.pixels i {
-  width: 4.3em;
-  height: 4.3em;
-  margin: 0.2em;
-  animation: pop 0.4s both;
-}
+
 .chain i {
   width: 5.7em;
   height: 5.7em;
@@ -564,17 +555,6 @@
   }
 }
 
-.pixels strong {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  color: black;
-  font: 10em Anton;
-  z-index: 1;
-  animation: pop 1s 0.4s both;
-  letter-spacing: -0.02em;
-}
 .dial {
   position: absolute;
   left: 0;
@@ -651,5 +631,94 @@
   }
   .story > footer button:nth-child(4) {
     padding-inline: 4px;
+  }
+}
+.numberGrid {
+  display: flex;
+  gap: 1em;
+  width: 44em;
+  justify-content: center;
+  rotate: -9deg;
+  transform: skewX(-9deg);
+}
+.numberGrid > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 13em;
+  gap: 0.25em;
+}
+.numberGrid i {
+  aspect-ratio: 1;
+  border-radius: 15%;
+  box-shadow: 0 0.35em #0b0b0f;
+  animation: assemble 0.65s cubic-bezier(0.2, 0.9, 0.2, 1.4) both;
+}
+.numberGrid i:nth-child(3n) {
+  --dx: 9em;
+  --dy: -8em;
+}
+.numberGrid i:nth-child(3n + 1) {
+  --dx: -9em;
+  --dy: -4em;
+}
+@keyframes assemble {
+  from {
+    opacity: 0;
+    translate: var(--dx, 2em) var(--dy, 8em);
+    rotate: 150deg;
+  }
+}
+.sceneArt .ribbons div,
+.repoBox small {
+  overflow-wrap: anywhere;
+  text-align: center;
+  max-width: 100%;
+}
+[data-slide="5"] .sceneArt {
+  background: radial-gradient(ellipse at center, #fff9, transparent 70%);
+}
+[data-slide="1"] .sceneText h1 {
+  animation: reveal 0.6s 0.3s both;
+}
+[data-slide="1"] .console {
+  animation: bootUp 0.7s both;
+}
+@keyframes bootUp {
+  from {
+    scale: 1 0.01;
+    filter: brightness(2);
+  }
+}
+[data-slide="12"] circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop 0.5s both;
+}
+[data-slide="12"] circle:nth-child(3) {
+  animation-delay: 0.45s;
+}
+[data-slide="12"] circle:nth-child(4) {
+  animation-delay: 0.9s;
+}
+[data-slide="17"] .mascot > div:nth-child(2) {
+  animation: spotlight 1s both;
+}
+@keyframes spotlight {
+  0% {
+    scale: 0.2;
+    filter: brightness(0);
+    rotate: -25deg;
+  }
+  55% {
+    scale: 1.16;
+    filter: brightness(0);
+  }
+  80% {
+    filter: brightness(1.7);
+  }
+}
+@media (max-height: 430px) {
+  .sheet {
+    max-height: 100dvh;
   }
 }

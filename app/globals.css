@@ -753,3 +753,7 @@ select {
 .hero .art picture {
   display: contents;
 }
+.sound:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

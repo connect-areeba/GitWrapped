@@ -1,0 +1,19 @@
+{
+  "version": "13.9.1",
+  "date": "2026-12-20T17:20:38.111Z",
+  "formFactor": "mobile",
+  "throttling": "simulate",
+  "categories": {
+    "performance": 94,
+    "accessibility": 100,
+    "seo": 100
+  },
+  "metrics": {
+    "largest-contentful-paint": 2273.2978000000003,
+    "first-contentful-paint": 923.2978,
+    "cumulative-layout-shift": 0.01304555255711946,
+    "total-blocking-time": 245.35109999999975,
+    "speed-index": 1530.1208711171366,
+    "interactive": 3622.1046950000004
+  }
+}

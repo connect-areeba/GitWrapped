@@ -82,11 +82,17 @@ try {
     window.scrollTo(0, 0);
   });
   await p.waitForTimeout(100);
-  await btn("Sound").click();
-  await p.waitForTimeout(300);
-  if ((await btn("Sound").getAttribute("aria-pressed")) !== "true")
-    errors.push("sound failed");
-  await btn("Sound").tap();
+  if (await p.evaluate(() => typeof AudioContext === "function")) {
+    await btn("Sound").click();
+    await p.waitForTimeout(300);
+    if ((await btn("Sound").getAttribute("aria-pressed")) !== "true")
+      errors.push("sound failed");
+    await btn("Sound").tap();
+    assert.equal(await btn("Sound").getAttribute("aria-pressed"), "false");
+  } else {
+    assert(await btn("Sound unavailable").isDisabled());
+    console.log("No Web Audio API, verified disabled control");
+  }
   await p.locator(".hint button").click();
   const slide = (i) => p.locator('[data-slide="' + i + '"]');
   await slide(1).waitFor();

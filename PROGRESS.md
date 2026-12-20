@@ -12,3 +12,10 @@ Completed all four phases in PLAN.md. The first milestone established the app an
 ## Handoff
 
 Run instructions, API limits and artwork notes are in README.md. No deployment was performed. Hosting configuration, production traffic and physical iOS devices have not been verified. The monthly Upstash allowance depends on demand. Preserve .env.local and keep it ignored.
+
+## Phase 2 · 2026 mobile release
+- Milestone d2b7676 introduced bounded public activity, versioned Redis results, 18 personality rules, original mascots, badges and roast selection. Milestone e400397 integrated the 18 scenes, studio, comparison and tests.
+- The scene registry lives in lib/scenes.ts. See lib/demo.ts for the isolated fictional pair. Story.tsx manages playback and dialogs. Art.tsx and Star.tsx render illustrations. Studio.tsx uses print.ts and reel.ts for on-device exports. The original landing card remains independently downloadable.
+- Browser QA fixed nested modal stacking, keyboard focus recovery, tap interception, wide-screen layout, simulated keyboard sizing, unsupported Web Audio and zero-size WebGL. Local production checks include all three browser engines, live GitHub queries, generated file playback and repeated traversal.
+- See FINAL_QA_REPORT.md for metrics, docs/qa for captures and README.md for reproduction. Old screenshots at docs root show the initial six-slide version only.
+- Vercel rejected the local CLI login. No public release URL is confirmed. After the account is connected, verify project settings and required private environment values in Vercel, deploy main and rerun browser checks with the public BASE_URL. Do not paste or echo values. Exercise actual OS sharing, in-app browsers, notch and keyboard behavior and field Web Vitals on devices.

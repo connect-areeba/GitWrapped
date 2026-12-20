@@ -94,12 +94,22 @@ try {
   console.log("PNG exports, five themes, manual clipboard fallbacks passed");
   await btn("Video").click();
   await snap("studio-video");
+  const full = process.env.FULL_REEL === "1";
   if (await btn("Create video").count()) {
+    if (full)
+      for (const label of [
+        /1080p HD/,
+        /Include every scene/,
+        /Add synth sounds/,
+      ])
+        await studio.getByLabel(label).check();
     await btn("Create video").click();
     await studio.getByText("Cancel export").click();
     await studio.getByText(/recording cancelled/i).waitFor();
     await btn("Create video").click();
-    await studio.getByText("Save video").waitFor({ timeout: 55000 });
+    await studio
+      .getByText("Save video")
+      .waitFor({ timeout: full ? 95000 : 55000 });
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       studio.getByText("Save video").click(),
@@ -124,7 +134,14 @@ try {
       v.pause();
       return [v.videoWidth, v.videoHeight, v.currentTime, v.duration];
     });
-    assert.deepEqual(info.slice(0, 2), [720, 1280]);
+    assert.deepEqual(info.slice(0, 2), full ? [1080, 1920] : [720, 1280]);
+    if (full) {
+      assert(info[3] > 48);
+      assert(
+        movie.includes(Buffer.from("soun")) ||
+          movie.includes(Buffer.from("A_OPUS")),
+      );
+    }
     console.log(
       download.suggestedFilename(),
       movie.length,

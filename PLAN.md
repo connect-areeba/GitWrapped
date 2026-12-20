@@ -5,3 +5,6 @@
 4. Compare desktop and mobile captures with the reference. Exercise live data, error paths and keyboard navigation. Record evidence and push main.
 
 All four phases are complete. See PROGRESS.md for validation and limitations.
+
+## Phase 2
+See PHASE_2.md and FINAL_QA_REPORT.md for the mobile redesign, interactive recaps, comparison, local media export, production checks and outstanding hosted verification.

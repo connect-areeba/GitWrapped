@@ -22,3 +22,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Phase 2 maintenance
+- Read PHASE_2.md for acceptance criteria, DATA.md for metric semantics and FINAL_QA_REPORT.md for validation limits. Keep public commit metrics distinct from combined public activity and sampled labels.
+- Keep real and demo inputs separate. Run pnpm lint and pnpm coverage alongside type, unit and build checks.
+- Use scripts/verify.mjs with installed Edge, WebKit and Firefox. Browser scripts default to a loopback server and write docs/qa. Review screenshot diffs before committing.
+- Treat a passing local build and a verified public deployment as separate milestones. Store no private tokens or environment dumps in reports.

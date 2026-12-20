@@ -6,7 +6,9 @@
     "build": "next build",
     "start": "next start",
     "check": "tsc --noEmit",
-    "test": "tsx --test lib/*.test.ts"
+    "test": "tsx --test lib/*.test.ts",
+    "lint": "eslint app lib scripts",
+    "coverage": "node --experimental-test-coverage --test-coverage-include=\"lib/*.ts\" --test-coverage-exclude=\"lib/*.test.ts\" --test-coverage-include=\"app/api/recap/route.ts\" --import tsx --test lib/*.test.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5",
@@ -21,6 +23,8 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
+    "@typescript-eslint/parser": "^8.76.0",
+    "eslint": "^9.39.5",
     "playwright": "^1.55",
     "sharp": "^0.34",
     "tsx": "^4",
