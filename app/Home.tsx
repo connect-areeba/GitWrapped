@@ -3,25 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Recap } from "../lib/types";
 import Card from "./Card";
-import Story from "./Story";
-
-function demoData(year: number): Recap {
-  return {
-    username: "demo",
-    year,
-    commits: 1284,
-    prs: 93,
-    issues: 31,
-    reviews: 114,
-    streak: 42,
-    activeDays: 231,
-    months: [72, 84, 95, 80, 112, 122, 78, 138, 150, 148, 109, 96],
-    language: "TypeScript",
-    repo: "demo/orbit",
-    hour: 2,
-  };
-}
-
+import dynamic from "next/dynamic";
+import Sound, { play } from "./Sound";
+import { demoData } from "../lib/demo";
+const Story = dynamic(() => import("./Story"), {
+  loading: () => (
+    <div className="boot" role="status">
+      Booting GitWrapped…
+    </div>
+  ),
+});
 export default function Home({ year }: { year: number }) {
   const [username, setUsername] = useState("");
   const [story, setStory] = useState<{ data: Recap; demo: boolean } | null>(
@@ -120,18 +111,42 @@ export default function Home({ year }: { year: number }) {
             GitWrapped
           </strong>
           <b>{year} EDITION</b>
+          <Sound />
         </header>
-        <img className="art" src="/hero.webp" alt="" />
+        <div
+          className="art"
+          onPointerMove={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.transform =
+              "perspective(800px) rotateY(" +
+              ((e.clientX - box.left) / box.width - 0.5) * 24 +
+              "deg) rotateX(" +
+              (0.5 - (e.clientY - box.top) / box.height) * 20 +
+              "deg)";
+          }}
+          onPointerLeave={(e) => (e.currentTarget.style.transform = "")}
+        >
+          <picture>
+            <source
+              media="(max-width:700px)"
+              srcSet="/hero-small.webp 1x, /hero-medium.webp 2x"
+            />
+            <img fetchPriority="high" src="/hero.webp" alt="" />
+          </picture>
+          <span aria-hidden="true">✦</span>
+        </div>
         <h1>
           <span>YOUR YEAR</span> <span>IN CODE.</span>
         </h1>
-        <div className="lookup">
+        <div className="lookup" aria-busy={loading}>
           <form
             onSubmit={(e) => {
               e.preventDefault();
               const value = username.trim().replace(/^@/, "");
-              if (value) void open(value);
-              else {
+              if (value) {
+                input.current?.blur();
+                void open(value);
+              } else {
                 setError("Enter a GitHub username.");
                 input.current?.focus();
               }
@@ -147,6 +162,7 @@ export default function Home({ year }: { year: number }) {
               autoCapitalize="none"
               value={username}
               onChange={(e) => {
+                play();
                 setUsername(e.target.value);
                 setError("");
               }}
@@ -171,7 +187,7 @@ export default function Home({ year }: { year: number }) {
         <button
           className="lime panel"
           onClick={() => open("")}
-          aria-label="Play demo recap"
+          title="Play demo"
         >
           <Bars count={1} />
           <div className="count">
@@ -183,12 +199,12 @@ export default function Home({ year }: { year: number }) {
             <br />
             wants a union.
           </p>
-          <img src="/grid.webp" alt="" />
+          <img loading="lazy" fetchPriority="low" src="/grid.webp" alt="" />
         </button>
         <button
           className="pink panel"
           onClick={() => open("")}
-          aria-label="Play demo story"
+          title="Play demo"
         >
           <Bars count={2} />
           <div className="owlTitle">
@@ -198,7 +214,7 @@ export default function Home({ year }: { year: number }) {
             <br />
             OWL
           </div>
-          <img src="/owl.webp" alt="" />
+          <img loading="lazy" fetchPriority="low" src="/owl.webp" alt="" />
           <p>
             2 AM was
             <br />
@@ -211,7 +227,8 @@ export default function Home({ year }: { year: number }) {
         </div>
       </section>
       <footer>
-        <button onClick={() => open("")}>Play demo ↗</button>
+        <a href="/compare">Compare ↗</a>
+        <button onClick={() => open("")}>Try demo ↗</button>
         <a href="https://github.com/connect-areeba/GitWrapped">GitHub ↗</a>
       </footer>
     </main>

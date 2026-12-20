@@ -1,156 +1,190 @@
 import assert from "node:assert/strict";
-import { mkdir, readFile } from "node:fs/promises";
-import { chromium } from "playwright";
-
+import { mkdir } from "node:fs/promises";
+import { chromium, webkit, firefox } from "playwright";
+const type = process.env.BROWSER || "chromium";
+const browser = await { chromium, webkit, firefox }[type].launch(
+  type === "chromium" ? { channel: "msedge" } : {},
+);
 const baseURL = process.env.BASE_URL || "http://127.0.0.1:3000";
-const browser = await chromium.launch({
-  channel: process.env.BROWSER_CHANNEL || "msedge",
-});
+const dir = process.env.SCREENSHOT_DIR || "docs/qa";
+await mkdir(dir, { recursive: true });
 const errors = [];
-const shotDir = process.env.SCREENSHOT_DIR || "docs";
-
-async function verify(mobile) {
-  const name = mobile ? "mobile" : "desktop";
-  const context = await browser.newContext({
-    baseURL,
-    viewport: mobile
-      ? { width: 390, height: 844 }
-      : { width: 1440, height: 960 },
-    hasTouch: mobile,
-    isMobile: mobile,
-    reducedMotion: "reduce",
-  });
-  const page = await context.newPage();
-  // Keep the user's real clipboard untouched and capture the generated share URL.
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      value: {
-        async writeText(text) {
-          window.copiedLink = text;
-        },
-      },
-    });
-  });
-  page.on("pageerror", (error) => errors.push(error.message));
-  page.on("response", (response) => {
-    if (
-      response.status() >= 400 &&
-      response.request().resourceType() === "image"
-    )
-      errors.push(response.url());
-  });
-  const shot = async (suffix, fullPage = false) => {
-    await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({
-      path: `${shotDir}/${name}${suffix}.png`,
-      fullPage,
-      animations: "disabled",
-    });
-  };
-  await page.goto("/");
-  await page.locator(".gw-trading-card a[href]").first().waitFor();
-  assert(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth,
-    ),
-    name + " horizontal overflow",
-  );
-  await shot("", true);
-  const field = page.locator("input[name=username]");
-  await field.fill("invalid--user");
-  await field.press("Enter");
-  await page.locator(".lookup [role=alert]").waitFor();
-  await field.fill("");
-  const dialog = page.getByRole("dialog");
-  const button = (name) => dialog.getByRole("button", { name });
-  await page
-    .getByText(/play demo/i)
-    .first()
-    .click();
-  await dialog.waitFor();
-  await dialog.getByText("DEMO", { exact: true }).waitFor();
-  await shot("-story");
-  await button(/copy link/i).click();
-  await button(/copied/i).waitFor();
-  const link = await page.evaluate(() => window.copiedLink);
-  assert.equal(new URL(link).searchParams.get("demo"), "1");
-  if (mobile) {
-    const stage = dialog.locator(".gw-stage");
-    await stage.dispatchEvent("touchstart", {
-      touches: [{ identifier: 1, clientX: 270, clientY: 200 }],
-    });
-    await stage.dispatchEvent("touchend", {
-      changedTouches: [{ identifier: 1, clientX: 45, clientY: 200 }],
-    });
-  } else await page.keyboard.press("ArrowRight");
-  await dialog.locator('[aria-current="step"][aria-label="Rhythm"]').waitFor();
-  await button("Previous slide").click();
-  for (let i = 0; i < 6; i++) {
-    await dialog.locator(`[data-slide="${i}"]`).waitFor();
-    assert(
-      await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
-      name + " slide overflow " + i,
-    );
-    if (i > 0 && i < 5) await shot("-slide-" + i);
-    if (i < 5) await button(/next/i).click();
-  }
-  const save = dialog.locator(".gw-trading-card a[href]");
-  await save.waitFor();
-  await shot("-card");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    save.click(),
-  ]);
-  assert.match(download.suggestedFilename(), /demo.*\.png$/i);
-  const png = await readFile(await download.path());
-  assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a");
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1020, 1608]);
-  await button(/done/i).click();
-  await dialog.waitFor({ state: "hidden" });
-  await page.goto(link);
-  await dialog.waitFor();
-  await button("Persona").click();
-  await dialog.locator('[data-slide="4"]').waitFor();
-  await page.keyboard.press("Escape");
-  await dialog.waitFor({ state: "hidden" });
-  const username = page.locator('input[name="username"]');
-  await username.fill("invalid--user");
-  await username.press("Enter");
-  await page.locator("main [role=alert]").waitFor();
-  console.log(name, "demo, navigation, sharing and PNG passed");
-  if (!mobile && !process.env.SKIP_LIVE) {
-    await username.fill("connect-areeba");
-    const [response] = await Promise.all([
-      page.waitForResponse((r) => new URL(r.url()).pathname === "/api/recap", {
-        timeout: 60000,
-      }),
-      username.press("Enter"),
-    ]);
-    assert.equal(response.status(), 200, "Live GitHub lookup failed");
-    const recap = await response.json();
-    assert.equal(recap.username.toLowerCase(), "connect-areeba");
-    assert.equal(
-      recap.months.reduce((a, b) => a + b, 0),
-      recap.commits,
-    );
-    await dialog.waitFor();
-    await button("Your card").click();
-    await save.waitFor();
-    await button("Close story").click();
-    await dialog.waitFor({ state: "hidden" });
-    console.log("Live GitHub recap passed");
-  }
-  await context.close();
-}
-
+const sizes = [
+  [390, 844],
+  [320, 568],
+  [360, 640],
+  [360, 800],
+  [375, 667],
+  [375, 812],
+  [393, 852],
+  [412, 915],
+  [430, 932],
+  [844, 390],
+  [768, 1024],
+  [1440, 900],
+  [2560, 1080],
+];
 try {
-  await mkdir(shotDir, { recursive: true });
-  await Promise.allSettled([verify(false), verify(true)]).then((results) => {
-    for (const result of results)
-      if (result.status === "rejected") errors.push(result.reason);
+  const p = await browser.newPage({
+    baseURL,
+    hasTouch: true,
+    reducedMotion: "reduce",
+    viewport: { width: 390, height: 844 },
   });
-  if (errors.length)
-    throw new AggregateError(errors, "Browser verification failed");
+  p.setDefaultTimeout(15000);
+  p.on("pageerror", (e) => errors.push(e.message));
+  const btn = (name) => p.getByRole("button", { name, exact: true });
+  const capture = async (name, fullPage = false) => {
+    if (!process.env.NO_SHOTS)
+      await p.screenshot({ path: dir + "/" + name + ".png", fullPage });
+  };
+  await p.goto("/");
+  await p.locator(".gw-trading-card").scrollIntoViewIfNeeded();
+  await p.waitForSelector(".gw-trading-card a[href]");
+  await p.evaluate(() => window.scrollTo(0, 0));
+  for (const [width, height] of sizes) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(() => document.fonts.ready);
+    const result = await p.evaluate(() => {
+      const box = document
+        .querySelector(".lookup form")
+        .getBoundingClientRect();
+      const field = document.querySelector("input");
+      return [
+        document.documentElement.scrollWidth <= innerWidth,
+        box.bottom <= innerHeight + 1,
+        parseFloat(getComputedStyle(field).fontSize) >= 16,
+      ];
+    });
+    if (!result.every(Boolean))
+      errors.push("form " + width + "x" + height + " " + result);
+    if (width === 390 || width === 1440 || width === 320)
+      await capture("home-" + width);
+  }
+  await p.setViewportSize({ width: 390, height: 844 });
+  const field = p.locator("input");
+  await field.fill("a--b");
+  await field.press("Enter");
+  await p.locator(".lookup [role=alert]").waitFor();
+  await capture("error");
+  await field.fill("test");
+  await p.setViewportSize({ width: 390, height: 415 });
+  await field.scrollIntoViewIfNeeded();
+  assert(
+    (await field.isInViewport?.()) ??
+      (await field.evaluate(
+        (e) => e.getBoundingClientRect().bottom <= innerHeight,
+      )),
+  );
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.evaluate(() => {
+    document.activeElement.blur();
+    window.scrollTo(0, 0);
+  });
+  await p.waitForTimeout(100);
+  await btn("Sound").click();
+  await p.waitForTimeout(300);
+  if ((await btn("Sound").getAttribute("aria-pressed")) !== "true")
+    errors.push("sound failed");
+  await btn("Sound").tap();
+  await p.locator(".hint button").click();
+  const slide = (i) => p.locator('[data-slide="' + i + '"]');
+  await slide(1).waitFor();
+  await p.locator(".stage").tap({ position: { x: 300, y: 200 } });
+  await slide(2).waitFor();
+  await p.mouse.move(40, 250);
+  await p.mouse.down();
+  await p.mouse.move(295, 255);
+  await p.mouse.up();
+  await slide(1).waitFor();
+  await btn("Play").click();
+  await p.mouse.move(150, 240);
+  await p.mouse.down();
+  await p.waitForTimeout(460);
+  assert.equal(await p.locator(".stage").getAttribute("data-frozen"), "true");
+  await p.mouse.up();
+  await btn("Pause").click();
+  await btn("Story menu").click();
+  await btn("Autoplay on").click();
+  await btn("Restart").click();
+  for (let i = 1; i <= 18; i++) {
+    await slide(i).waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    if (i === 18) await p.waitForTimeout(450);
+    await capture("scene-" + String(i).padStart(2, "0"));
+    if (i === 16) {
+      await btn("View badges ↗").click();
+      await p.waitForSelector(".sheet article a[href]");
+      await capture("badges");
+      await btn("Back to story").click();
+    }
+    if (i === 17) {
+      await btn("My traits").click();
+      await capture("traits");
+      await btn("Back to story").click();
+    }
+    for (const [width, height] of [
+      [320, 568],
+      [844, 390],
+      [390, 844],
+    ]) {
+      await p.setViewportSize({ width, height });
+      const overflow = await p.evaluate(() => {
+        const stage = document.querySelector(".stage").getBoundingClientRect();
+        return Array.from(
+          document.querySelectorAll(
+            ".sceneText,.sceneActions,.trading,.story>footer button",
+          ),
+        )
+          .filter((e) => {
+            const r = e.getBoundingClientRect();
+            return (
+              r.width &&
+              (r.left < -1 ||
+                r.right > innerWidth + 1 ||
+                r.bottom > innerHeight + 1 ||
+                (!e.closest("footer") &&
+                  (r.top < stage.top - 1 || r.bottom > stage.bottom + 1)))
+            );
+          })
+          .map((e) => e.className || e.innerText);
+      });
+      if (overflow.length) errors.push([i, width, overflow]);
+    }
+    if (i !== 18) await btn("Next →").click();
+  }
+  await btn("Replay").click();
+  await slide(1).waitFor();
+  await p.keyboard.press("ArrowRight");
+  await slide(2).waitFor();
+  await p.keyboard.press("Escape");
+  await p.locator(".lookup").waitFor();
+  console.log(
+    type,
+    "mobile, rotation, all 18 scenes, sound, tap, drag, hold, pause, replay, keyboard",
+    errors,
+  );
+  if (!process.env.SKIP_LIVE) {
+    await field.fill("connect-areeba");
+    const result = p.waitForResponse((r) => r.url().includes("/api/recap?"), {
+      timeout: 65000,
+    });
+    await field.press("Enter");
+    await capture("loading");
+    const response = await result;
+    assert.equal(response.status(), 200);
+    const data = await response.json();
+    assert.equal(
+      data.months.reduce((a, b) => a + b, 0),
+      data.commits,
+    );
+    await slide(1).waitFor();
+    assert.match(p.url(), /user=connect-areeba/i);
+    await p.reload();
+    await slide(1).waitFor();
+    console.log("live user and deep link passed");
+  }
+  assert.deepEqual(errors, []);
 } finally {
   await browser.close();
 }

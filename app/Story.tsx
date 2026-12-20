@@ -1,240 +1,55 @@
 "use client";
-
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
+import dynamic from "next/dynamic";
 import type { Recap } from "../lib/types";
-import Card from "./Card";
+import { gesture, scenes } from "../lib/scenes";
+import { personality, roast, type RoastMode } from "../lib/identity";
+import Art from "./Art";
+import Sound, { play } from "./Sound";
 import "./story.css";
-
-const titles = [
-  "Commits",
-  "Rhythm",
-  "Collaboration",
-  "Top repository",
-  "Persona",
-  "Your card",
-];
-const months =
-  "January February March April May June July August September October November December".split(
-    " ",
-  );
-const fmt = (n: number) => n.toLocaleString("en-US");
-
-function persona({ hour, streak, commits, prs, issues, reviews }: Recap) {
-  if (hour === null) {
-    if (streak >= 7)
-      return ["THE", "REGULAR", "A week or more of commits without a break."];
-    if (commits) return ["THE", "BUILDER", "You turned ideas into code."];
-    if (prs + issues + reviews)
-      return ["TEAM", "PLAYER", "You kept the conversation going."];
-    return [
-      "UNDER",
-      "COVER",
-      "Your public GitHub activity is quiet this year.",
-    ];
-  }
-  const name =
-    hour < 5 || hour >= 21
-      ? "THE\nNIGHT OWL"
-      : hour < 12
-        ? "EARLY BIRD"
-        : hour < 17
-          ? "DAY SHIFT"
-          : "LATE SHIFT";
-  return [
-    ...name.split(" "),
-    `${hour % 12 || 12} ${hour < 12 ? "AM" : "PM"} UTC was your prime time.`,
-  ];
-}
-
-function StoryContent({
-  data,
-  demo,
-  index,
+const Studio = dynamic(() => import("./Studio"));
+const Collection = dynamic(() => import("./Collection"));
+function Count({
+  text,
+  freeze,
+  reduce,
 }: {
-  data: Recap;
-  demo: boolean;
-  index: number;
+  text: string;
+  freeze: boolean;
+  reduce: boolean;
 }) {
-  const { commits, streak, activeDays, prs, issues, reviews, repo, language } =
-    data;
-  const peak = Math.max(...data.months);
-  const [first, second, line] = persona(data);
-  switch (index) {
-    case 0:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              <span
-                style={{
-                  fontSize: `${Math.min(26, 83 / fmt(commits).length)}em`,
-                }}
-              >
-                {fmt(commits)}
-              </span>
-              <span style={{ fontSize: "13em" }}>
-                {commits === 1 ? "Commit" : "Commits"}
-              </span>
-            </h2>
-            <p>
-              {commits >= 1000
-                ? "Your keyboard wants a union."
-                : commits
-                  ? "One commit at a time."
-                  : "No public commits found this year."}
-            </p>
-          </div>
-          <img alt="" src="/grid.webp" className="gw-art gw-grid" />
-        </>
-      );
-    case 1:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              <span>
-                {streak} {streak === 1 ? "day" : "days"}
-              </span>
-              in a row
-            </h2>
-            <p>
-              Your longest streak across {fmt(activeDays)} active{" "}
-              {activeDays === 1 ? "day" : "days"}.
-            </p>
-            <small>Based on public commit days</small>
-          </div>
-          <figure className="gw-art gw-graph">
-            <figcaption>
-              {peak
-                ? `${months[data.months.indexOf(peak)]} led with ${fmt(peak)} ${peak === 1 ? "commit" : "commits"}.`
-                : "Public commits by month"}
-            </figcaption>
-            <div>
-              {data.months.map((n, i) => (
-                <div
-                  key={i}
-                  title={`${months[i]} · ${fmt(n)}`}
-                  aria-label={`${months[i]} · ${fmt(n)} commits`}
-                  role="img"
-                >
-                  <i
-                    style={{
-                      height: `${Math.max(1, (90 * n) / (peak || 1))}%`,
-                      background: peak && n === peak ? "#edff00" : undefined,
-                    }}
-                  />
-                  {months[i][0]}
-                </div>
-              ))}
-            </div>
-          </figure>
-        </>
-      );
-    case 2:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              Beyond
-              <br />
-              the
-              <br />
-              code.
-            </h2>
-            <p>How you showed up on GitHub.</p>
-          </div>
-          <dl className="gw-art gw-counts">
-            {[
-              [prs, "Pull requests"],
-              [issues, "Issues opened"],
-              [reviews, "PR reviews"],
-            ].map(([n, label]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{fmt(Number(n))}</dd>
-              </div>
-            ))}
-          </dl>
-        </>
-      );
-    case 3:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              {repo ? (
-                <>
-                  Top
-                  <br />
-                  repo.
-                </>
-              ) : (
-                <>
-                  Off the
-                  <br />
-                  radar.
-                </>
-              )}
-            </h2>
-            <p className="gw-repo">
-              {repo || "No public repository to highlight yet."}
-            </p>
-            {repo && (
-              <small>
-                Most public commits
-                {language && (
-                  <>
-                    {" "}
-                    · Primary language <strong>{language}</strong>
-                  </>
-                )}
-              </small>
-            )}
-          </div>
-          <img alt="" src="/hero.webp" className="gw-art gw-braces" />
-        </>
-      );
-    case 4:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              {first}
-              <br />
-              {second}
-            </h2>
-            <p>{line}</p>
-            {data.hour !== null && (
-              <small>Based on a sample of commits in your top repository</small>
-            )}
-          </div>
-          {second === "OWL" && data.hour !== null ? (
-            <img alt="" src="/owl.webp" className="gw-art gw-owl" />
-          ) : (
-            <img alt="" src="/hero.webp" className="gw-art gw-braces" />
-          )}
-        </>
-      );
-    default:
-      return (
-        <>
-          <div className="gw-copy">
-            <h2>
-              That’s
-              <br />a wrap.
-            </h2>
-            <p>
-              @{data.username} · {data.year}
-            </p>
-          </div>
-          <div className="gw-art gw-card">
-            <Card data={data} demo={demo} />
-          </div>
-        </>
-      );
-  }
+  const ref = useRef<HTMLSpanElement>(null);
+  const elapsed = useRef(0);
+  useEffect(() => {
+    const el = ref.current!;
+    const total = Number(text.replaceAll(",", ""));
+    if (reduce || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.textContent = text;
+      return;
+    }
+    if (freeze || !total || elapsed.current >= 850) return;
+    let frame = 0,
+      prior = performance.now();
+    const draw = (now: number) => {
+      elapsed.current += Math.max(now - prior, 0);
+      prior = now;
+      el.textContent = Math.round(
+        total * (1 - Math.pow(1 - Math.min(1, elapsed.current / 850), 3)),
+      ).toLocaleString("en-US");
+      if (elapsed.current < 850) frame = requestAnimationFrame(draw);
+    };
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, [freeze, reduce, text]);
+  return (
+    <span aria-label={text}>
+      <span aria-hidden ref={ref}>
+        {text}
+      </span>
+    </span>
+  );
 }
-
+type Panel = "Menu" | "Export" | "Badges" | "Personality" | "Aura";
 export default function Story({
   data,
   demo,
@@ -244,123 +59,373 @@ export default function Story({
   demo: boolean;
   onClose: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const touch = useRef<number | null>(null);
-  const [index, setIndex] = useState(0);
-  const [share, setShare] = useState("");
-  const last = titles.length - 1;
-  const move = (by: number) =>
-    setIndex((i) => Math.max(0, Math.min(last, i + by)));
-
+  const slides = useMemo(() => scenes(data), [data]);
+  const [index, setIndex] = useState(0),
+    [run, replay] = useState(0),
+    [panel, show] = useState<Panel | null>(null);
+  const [auto, setAuto] = useState(false),
+    [hold, setHold] = useState(false),
+    [hidden, setHidden] = useState(false),
+    [paused, pause] = useState(false);
+  const [mode, setMode] = useState<RoastMode>("Sarcastic");
+  const [motion, reduce] = useState(false);
+  const scene = slides[index],
+    last = index === slides.length - 1,
+    p = personality(data);
+  const frozen = hidden || hold || paused || !!panel;
+  const dialog = useRef<HTMLDivElement>(null),
+    sheet = useRef<HTMLDialogElement>(null);
+  const start = useRef<{
+    x: number;
+    y: number;
+    time: number;
+    id: number;
+  } | null>(null);
+  const timer = useRef(0),
+    progress = useRef<HTMLDivElement>(null);
+  function go(i: number) {
+    setIndex(Math.min(slides.length - 1, Math.max(0, i)));
+    replay((x) => x + 1);
+    show(null);
+    pause(false);
+    setHold(false);
+  }
   useEffect(() => {
     const el = dialog.current!;
-    el.showModal();
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    el.focus();
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const preference = () => reduce(media.matches);
+    preference();
+    media.addEventListener("change", preference);
+    const vis = () => setHidden(document.hidden);
+    vis();
+    document.addEventListener("visibilitychange", vis);
     return () => {
-      el.close();
-      document.body.style.overflow = overflow;
+      clearTimeout(timer.current);
+      media.removeEventListener("change", preference);
+      document.removeEventListener("visibilitychange", vis);
     };
   }, []);
-
   useEffect(() => {
-    if (share !== "Copied!") return;
-    const id = setTimeout(() => setShare(""), 2200);
-    return () => clearTimeout(id);
-  }, [share]);
-
-  async function copy() {
-    const url = new URL(location.pathname, location.origin);
-    url.searchParams.set(demo ? "demo" : "user", demo ? "1" : data.username);
-    try {
-      await navigator.clipboard.writeText(url.href);
-      setShare("Copied!");
-    } catch {
-      setShare(url.href);
+    const el = sheet.current;
+    if (!el || !panel) {
+      dialog.current?.focus({ preventScroll: true });
+      return;
     }
+    el.showModal();
+    return () => el.close();
+  }, [panel]);
+  useEffect(() => {
+    play(scene.id);
+  }, [run, scene.id]);
+  useEffect(() => {
+    if (!auto) {
+      progress.current?.style.removeProperty("transform");
+      return;
+    }
+    if (frozen || last) return;
+    const bar = progress.current!;
+    const animation = bar.animate(
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      { duration: 8500, fill: "forwards" },
+    );
+    animation.currentTime = Number(bar.dataset.elapsed || 0);
+    animation.onfinish = () => go(index + 1);
+    return () => {
+      bar.dataset.elapsed = String(animation.currentTime || 0);
+      bar.style.transform =
+        "scaleX(" + Math.min(1, Number(bar.dataset.elapsed) / 8500) + ")";
+      animation.cancel();
+    };
+  }, [index, auto, frozen, last, run]);
+  useEffect(() => {
+    const adjacent = slides[index + 1]?.id;
+    if (adjacent === 9 || adjacent === 18) {
+      const img = new Image();
+      img.src = adjacent === 9 ? "/owl.webp" : "/computer.webp";
+    }
+  }, [slides, index]);
+  const url =
+    "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
+  function release() {
+    clearTimeout(timer.current);
+    start.current = null;
+    setHold(false);
   }
-
+  function toggle() {
+    if (!auto && !paused) {
+      setAuto(true);
+      return;
+    }
+    pause(!paused);
+  }
   return (
-    <dialog
-      className="gw-story"
+    <div
+      role="dialog"
+      aria-modal="true"
+      tabIndex={-1}
+      className="story"
       ref={dialog}
-      onCancel={onClose}
-      aria-label={`${demo ? "Demo " : ""}GitWrapped for ${data.username}`}
+      aria-label="GitWrapped story"
       onKeyDown={(e) => {
-        if (e.target instanceof HTMLInputElement) return;
-        if (e.key === "ArrowRight") move(1);
-        if (e.key === "ArrowLeft") move(-1);
+        if (panel) return;
+        if (e.key === "Escape") onClose();
+        if (e.key === "ArrowRight" && !last) go(index + 1);
+        if (e.key === "ArrowLeft" && index) go(index - 1);
+        if (e.key === "Home") {
+          e.preventDefault();
+          go(0);
+        }
+        if (e.key === "End") go(slides.length - 1);
       }}
     >
       <header>
-        <b>◀◀ GitWrapped</b>
-        {demo && <strong>DEMO</strong>}
-        <span>@{data.username}</span>
-        <b>{data.year}</b>
+        <b>
+          {demo ? "DEMO" : "◀◀"} {data.year}
+        </b>
+        <span>
+          {data.stale ? "Cached · " : ""}
+          {data.partial ? "Partial · " : ""}@{data.username}
+        </span>
+        <Sound />
+        <button aria-label="Story menu" onClick={() => show("Menu")}>
+          •••
+        </button>
         <button aria-label="Close story" onClick={onClose}>
           ×
         </button>
       </header>
-      <nav aria-label="Story slides">
-        {titles.map((title, i) => (
-          <button
-            key={title}
-            aria-label={title}
-            title={title}
-            onClick={() => setIndex(i)}
-            aria-current={i === index ? "step" : undefined}
-            data-seen={i < index}
-          />
+      <div className="segments" aria-hidden>
+        {slides.map((s, i) => (
+          <i key={s.id} className={i < index ? "seen" : ""}>
+            {index === i && (
+              <div
+                key={run}
+                ref={progress}
+                className={auto && !last ? "timed" : ""}
+              />
+            )}
+          </i>
         ))}
-      </nav>
+      </div>
       <section
-        className="gw-stage"
-        onTouchStart={(e) => {
-          touch.current = e.touches[0].clientX;
+        className="stage"
+        aria-live="polite"
+        data-frozen={frozen}
+        data-panel={!!panel}
+        data-reduce={motion}
+        onPointerDown={(e) => {
+          if (
+            !e.isPrimary ||
+            e.button !== 0 ||
+            (e.target as Element).closest(
+              "button,a,input,select,[data-interactive]",
+            )
+          )
+            return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          start.current = {
+            x: e.clientX,
+            y: e.clientY,
+            time: performance.now(),
+            id: e.pointerId,
+          };
+          timer.current = window.setTimeout(() => setHold(true), 320);
         }}
-        onTouchEnd={(e) => {
-          if (touch.current === null) return;
-          const delta = touch.current - e.changedTouches[0].clientX;
-          if (Math.abs(delta) > 50) move(Math.sign(delta));
-          touch.current = null;
+        onPointerCancel={release}
+        onPointerUp={(e) => {
+          const a = start.current;
+          if (!a || a.id !== e.pointerId) return;
+          const dir = hold
+            ? 0
+            : gesture(
+                e.clientX - a.x,
+                e.clientY - a.y,
+                performance.now() - a.time,
+                e.clientX > innerWidth / 2,
+              );
+          release();
+          if (dir && index + dir >= 0 && index + dir < slides.length)
+            go(index + dir);
         }}
       >
-        <div className="gw-poster" data-slide={index} key={index}>
-          <StoryContent index={index} data={data} demo={demo} />
-        </div>
+        <article
+          key={run}
+          data-slide={scene.id}
+          style={{
+            background: scene.color,
+            color: [1, 2, 5, 10, 13, 15].includes(scene.id)
+              ? "var(--milk)"
+              : "var(--ink)",
+          }}
+        >
+          <div className="sceneText">
+            <strong>
+              {String(scene.id).padStart(2, "0")} / {scene.title}
+            </strong>
+            <h1
+              style={{
+                fontSize:
+                  (scene.value.length > 24
+                    ? 4.4
+                    : scene.value.length > 16
+                      ? 6
+                      : scene.value.length > 11
+                        ? 8
+                        : scene.value.length > 8
+                          ? 10
+                          : scene.value.length > 6
+                            ? 12
+                            : scene.value.length > 4
+                              ? 15
+                              : 20) + "em",
+              }}
+            >
+              {[2, 3, 8, 11, 13].includes(scene.id) ? (
+                <Count text={scene.value} freeze={frozen} reduce={motion} />
+              ) : (
+                scene.value
+              )}
+            </h1>
+            <p>
+              {scene.id === 17
+                ? roast(data, mode) || scene.caption
+                : scene.caption}
+            </p>
+          </div>
+          <Art
+            scene={scene}
+            data={data}
+            demo={demo}
+            stopped={frozen || motion}
+          />
+          {[16, 17, 18].includes(scene.id) && (
+            <div className="sceneActions">
+              {scene.id === 16 ? (
+                <button onClick={() => show("Badges")}>View badges ↗</button>
+              ) : scene.id === 17 ? (
+                <>
+                  <button onClick={() => show("Personality")}>My traits</button>
+                  <button onClick={() => show("Aura")}>My aura</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => show("Export")}>Save & share</button>
+                  <a href={url}>Compare</a>
+                </>
+              )}
+            </div>
+          )}
+        </article>
       </section>
       <footer>
         <button
+          aria-label="Previous scene"
           disabled={!index}
-          onClick={() => move(-1)}
-          aria-label="Previous slide"
+          onClick={() => go(index - 1)}
         >
           ←
         </button>
-        <span aria-live="polite" aria-atomic>
-          {index + 1} / {titles.length}
-          <span className="gw-sr">{titles[index]}</span>
-        </span>
-        {share && share !== "Copied!" ? (
-          <input
-            readOnly
-            aria-label="Copy this link"
-            autoFocus
-            onFocus={(e) => e.target.select()}
-            value={share}
-          />
-        ) : (
-          <button className="gw-share" aria-live="polite" onClick={copy}>
-            {share || "Copy link"}
-          </button>
-        )}
         <button
-          className="gw-next"
-          onClick={() => (index === last ? onClose() : move(1))}
+          aria-label={auto && !paused ? "Pause" : "Play"}
+          disabled={last}
+          onClick={toggle}
         >
-          {index === last ? "Done ✓" : "Next →"}
+          {auto && !paused ? "Ⅱ" : "▶"}
+        </button>
+        <button aria-label="Scene list" onClick={() => show("Menu")}>
+          {index + 1}/{slides.length}
+        </button>
+        <button onClick={() => show("Export")}>Export</button>
+        <button onClick={() => go(last ? 0 : index + 1)}>
+          {last ? "Replay" : "Next →"}
         </button>
       </footer>
-    </dialog>
+      {panel && (
+        <dialog
+          className="sheet"
+          ref={sheet}
+          aria-label={panel}
+          onCancel={(e) => {
+            e.stopPropagation();
+            show(null);
+          }}
+        >
+          <header>
+            <b>{panel}</b>
+            <button aria-label="Back to story" onClick={() => show(null)}>
+              ×
+            </button>
+          </header>
+          {panel === "Menu" ? (
+            <div className="options">
+              <button onClick={() => go(index)}>Replay scene</button>
+              <button onClick={() => go(0)}>Restart</button>
+              <button
+                aria-pressed={auto}
+                onClick={() => {
+                  setAuto(!auto);
+                  pause(false);
+                }}
+              >
+                Autoplay {auto ? "on" : "off"}
+              </button>
+              <button aria-pressed={motion} onClick={() => reduce(!motion)}>
+                Reduce motion {motion ? "on" : "off"}
+              </button>
+              <label>
+                Roasts{" "}
+                <select
+                  value={mode}
+                  onChange={(e) => setMode(e.target.value as RoastMode)}
+                >
+                  {["Wholesome", "Sarcastic", "Savage", "Disabled"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <a href={url}>Compare ↗</a>
+              <p>
+                Tap the sides or swipe to move. Hold to pause. Commit days use
+                UTC. Coverage is bounded to public repositories returned by
+                GitHub.
+              </p>
+              {slides.map((s, i) => (
+                <button
+                  key={s.id}
+                  aria-current={i === index ? "step" : undefined}
+                  onClick={() => go(i)}
+                >
+                  {s.title}
+                </button>
+              ))}
+            </div>
+          ) : panel === "Badges" ? (
+            <Collection data={data} />
+          ) : panel === "Personality" ? (
+            <div className="traits">
+              <h2>{p.name}</h2>
+              <p>{p.description}</p>
+              <blockquote>{p.phrase}</blockquote>
+              <b>Special ability</b>
+              <p>{p.ability}</p>
+              <b>Weakness</b>
+              <p>{p.weakness}</p>
+              <b>Why this match?</b>
+              <p>{p.rule}</p>
+              <small>A playful reading of available public activity.</small>
+            </div>
+          ) : (
+            <Studio
+              data={data}
+              demo={demo}
+              scene={scene}
+              scenes={slides}
+              initial={panel === "Aura" ? "aura" : last ? "card" : "scene"}
+            />
+          )}
+        </dialog>
+      )}
+    </div>
   );
 }

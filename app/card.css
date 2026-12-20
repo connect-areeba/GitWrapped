@@ -21,7 +21,7 @@
     1cqw 5cqw 8cqw #36170029;
 }
 
-.gw-trading-card a {
+.gw-trading-card :is(a, button) {
   display: grid;
   place-items: center;
   width: 100%;
@@ -45,6 +45,6 @@
   outline: 4px solid #1345ff;
   outline-offset: 3px;
 }
-.gw-trading-card a[aria-disabled="true"] {
+.gw-trading-card button:disabled {
   cursor: wait;
 }

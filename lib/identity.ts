@@ -199,7 +199,15 @@ export const achievements = awards.flatMap(([names, unit, value, targets], i) =>
   targets.map((target, j) => ({
     id: i * 3 + j + 1,
     name: names.split("|")[j],
-    description: target===1?"Earned for your first "+unit.replace("commits","commit").replace("issues","issue").replace("repos created","repo created").replace(/s$/,"")+".":"At least " + target + " " + unit + ".",
+    description:
+      target === 1
+        ? "Earned for your first " +
+          unit.replace(
+            /^(weekend commits|public commits|PR reviews|issues|pull requests|visible contributions|commits|public repos|months|repo primary languages)/,
+            (word) => word.slice(0, -1),
+          ) +
+          "."
+        : "At least " + target + " " + unit + ".",
     rarity: ["Classic", "Shiny", "Legendary"][j],
     eligible: (d: Recap) => (value(d) ?? -1) >= target,
   })),

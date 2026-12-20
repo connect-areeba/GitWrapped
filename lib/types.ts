@@ -26,4 +26,3 @@ export interface Recap {
   stale?: boolean;
   hour: number | null;
 }
-

@@ -1,0 +1,398 @@
+"use client";
+import { useEffect, useState, useRef } from "react";
+import type { Recap } from "../lib/types";
+import type { Scene } from "../lib/scenes";
+import { type Mode, formats, themes, loadArt, print } from "../lib/print";
+import { videoType, memoryLimited, record } from "../lib/reel";
+import "./studio.css";
+
+type Props = {
+  data: Recap;
+  demo: boolean;
+  initial: Mode;
+  scene: Scene;
+  scenes: Scene[];
+};
+type Format = keyof typeof formats;
+type Asset = { file: File; url: string };
+
+export default function Studio({ data, demo, scene, initial, scenes }: Props) {
+  const [mode, setMode] = useState<Mode | "video">(initial);
+  const [format, setFormat] = useState<Format>(
+    initial === "card"
+      ? "Standalone card"
+      : initial === "scene"
+        ? "Story"
+        : "Phone wallpaper",
+  );
+  const [theme, setTheme] = useState(0);
+  const [sceneId, setSceneId] = useState(scene.id);
+  const [asset, setAsset] = useState<Asset>();
+  const [message, setMessage] = useState("");
+  const [fallback, setFallback] = useState("");
+  const [hd, setHD] = useState(false),
+    [long, setLong] = useState(false),
+    [audio, setAudio] = useState(false);
+  const [pct, setPct] = useState<number | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null),
+    active = useRef<AbortController | null>(null);
+  const current = scenes.find((s) => s.id === sceneId) ?? scene;
+  const [width, height] = formats[format];
+  const prefix = "GitWrapped-" + data.username + "-" + data.year;
+  const url =
+    typeof window === "undefined"
+      ? ""
+      : location.origin +
+        "/?" +
+        (demo ? "demo=1" : "user=" + encodeURIComponent(data.username));
+  const caption =
+    (demo ? "Demo · " : "") +
+    "@" +
+    data.username +
+    " wrapped " +
+    data.year +
+    " with " +
+    data.commits.toLocaleString("en-US") +
+    " public commits and " +
+    data.activeDays +
+    " active days. #GitWrapped";
+  const badge =
+    "[![GitWrapped " +
+    data.year +
+    "](https://img.shields.io/badge/GitWrapped-" +
+    data.year +
+    "-7047FF)](" +
+    url +
+    ")";
+  const running = pct !== null;
+  const video = mode === "video";
+
+  function publish(blob: Blob, name: string) {
+    const file = new File([blob], name, { type: blob.type });
+    setAsset({ file, url: URL.createObjectURL(file) });
+  }
+
+  useEffect(
+    () => () => {
+      if (asset) URL.revokeObjectURL(asset.url);
+    },
+    [asset],
+  );
+  useEffect(() => {
+    function cancelHidden() {
+      if (document.hidden) active.current?.abort();
+    }
+    document.addEventListener("visibilitychange", cancelHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", cancelHidden);
+      active.current?.abort();
+      active.current = null;
+    };
+  }, []);
+  useEffect(() => {
+    let disposed = false;
+    setAsset(undefined);
+    setMessage("");
+    setFallback("");
+    if (mode === "video") return;
+    async function generate(kind: Mode) {
+      const art = await loadArt(data);
+      if (disposed) return;
+      const target = canvas.current!;
+      target.width = width;
+      target.height = height;
+      print(target.getContext("2d")!, data, art, kind, theme, current, demo);
+      target.toBlob((blob) => {
+        if (disposed) return;
+        if (!blob) {
+          setMessage("This device could not create the PNG. Try Square.");
+          return;
+        }
+        const id =
+          kind === "scene" ? current.id : kind === "card" ? theme + 1 : "art";
+        publish(
+          blob,
+          prefix + "-" + kind + "-" + id + "-" + width + "x" + height + ".png",
+        );
+      });
+    }
+    generate(mode).catch(() => {
+      if (!disposed)
+        setMessage(
+          "Preview unavailable. Try a smaller format or another browser.",
+        );
+    });
+    return () => {
+      disposed = true;
+    };
+  }, [mode, width, height, current, data, demo, theme, prefix]);
+  async function movie() {
+    const request = (active.current = new AbortController());
+    setAsset(undefined);
+    setMessage("");
+    setPct(0);
+    try {
+      const blob = await record(
+        data,
+        demo,
+        scenes,
+        hd,
+        long,
+        audio,
+        request.signal,
+        setPct,
+      );
+      if (!request.signal.aborted)
+        publish(
+          blob,
+          prefix + "." + (blob.type.includes("mp4") ? "mp4" : "webm"),
+        );
+    } catch {
+      if (active.current)
+        setMessage(
+          request.signal.aborted
+            ? "Recording cancelled. Keep this tab open to finish."
+            : "Could not record on this device. Try 720p or save a PNG.",
+        );
+    } finally {
+      if (active.current === request) {
+        active.current = null;
+        setPct(null);
+      }
+    }
+  }
+  async function copy(value: string) {
+    setFallback("");
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage("Copied.");
+    } catch {
+      setFallback(value);
+      setMessage("Select and copy the text below.");
+    }
+  }
+  async function share() {
+    if (!asset) return;
+    try {
+      if (navigator.share && navigator.canShare?.({ files: [asset.file] }))
+        await navigator.share({ files: [asset.file], text: caption });
+      else if (navigator.share) await navigator.share({ text: caption, url });
+      else {
+        await copy(url);
+        setMessage(
+          "Native sharing unavailable. Save the file and share the recap link.",
+        );
+      }
+    } catch (e) {
+      if (!(e instanceof Error && e.name === "AbortError"))
+        setMessage("Use Save and Copy link to share manually.");
+    }
+  }
+  return (
+    <article className="studio">
+      <div className="studio-modes">
+        {(["card", "aura", "scene", "video"] as const).map((m) => (
+          <button
+            key={m}
+            disabled={running}
+            aria-pressed={mode === m}
+            onClick={() => {
+              if (m === mode) return;
+              setMode(m);
+              setFormat(
+                m === "card"
+                  ? "Standalone card"
+                  : m === "aura"
+                    ? "Phone wallpaper"
+                    : "Story",
+              );
+            }}
+          >
+            {m[0].toUpperCase() + m.slice(1)}
+          </button>
+        ))}
+      </div>
+      <div className="studio-body">
+        {!video ? (
+          <div className="studio-preview" aria-busy={!asset && !message}>
+            <canvas
+              ref={canvas}
+              role="img"
+              aria-label={mode + " preview for @" + data.username}
+              style={{ visibility: asset ? "visible" : "hidden" }}
+            />
+            {!asset && (
+              <span>{message ? "Preview unavailable" : "Preparing PNG…"}</span>
+            )}
+          </div>
+        ) : asset ? (
+          <video
+            className="studio-video"
+            controls
+            playsInline
+            src={asset.url}
+          />
+        ) : null}
+        <div className="studio-fields">
+          {mode === "card" && (
+            <label>
+              Card theme
+              <select value={theme} onChange={(e) => setTheme(+e.target.value)}>
+                {themes.map((name, i) => (
+                  <option key={name} value={i}>
+                    {name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {mode === "scene" && (
+            <label>
+              Scene to save
+              <select
+                value={sceneId}
+                onChange={(e) => setSceneId(+e.target.value)}
+              >
+                {scenes.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {!video ? (
+            <label>
+              PNG format
+              <select
+                value={format}
+                onChange={(e) => setFormat(e.target.value as Format)}
+              >
+                {(Object.keys(formats) as Format[])
+                  .filter(
+                    (name) => mode === "card" || name !== "Standalone card",
+                  )
+                  .map((name) => (
+                    <option key={name} value={name}>
+                      {name} · {formats[name].join(" × ")}
+                    </option>
+                  ))}
+              </select>
+            </label>
+          ) : !videoType() ? (
+            <p>
+              Video recording is unavailable in this browser. Select Card, Aura
+              or Scene to save a PNG.
+            </p>
+          ) : (
+            <>
+              <p>
+                Vertical reel · target 30 fps ·{" "}
+                {hd ? "1080 × 1920" : "720 × 1280"} ·{" "}
+                {long ? Math.max(30, scenes.length * 2.8).toFixed(0) : 18}s.
+                Stay on this tab while recording.
+              </p>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={running || memoryLimited()}
+                  checked={hd}
+                  onChange={(e) => setHD(e.target.checked)}
+                />{" "}
+                1080p HD {memoryLimited() ? "(limited memory)" : ""}
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={running}
+                  checked={long}
+                  onChange={(e) => setLong(e.target.checked)}
+                />{" "}
+                Include every scene
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  disabled={
+                    running ||
+                    !videoType(true) ||
+                    typeof AudioContext === "undefined"
+                  }
+                  checked={audio}
+                  onChange={(e) => setAudio(e.target.checked)}
+                />{" "}
+                Add synth sounds
+              </label>
+              {running ? (
+                <>
+                  <progress aria-label="Recording" value={pct} max="100" />
+                  <button onClick={() => active.current?.abort()}>
+                    Cancel export · {pct}%
+                  </button>
+                </>
+              ) : (
+                <button className="studio-primary" onClick={movie}>
+                  Create video
+                </button>
+              )}
+            </>
+          )}
+          {asset && (
+            <>
+              <a
+                className="studio-primary"
+                href={asset.url}
+                download={asset.file.name}
+              >
+                Save {video ? "video" : "PNG"} ↓
+              </a>
+              <button onClick={share}>Share ↗</button>
+              <a target="_blank" rel="noopener" href={asset.url}>
+                Open file in new tab ↗
+              </a>
+            </>
+          )}
+          <p role="status">{message}</p>
+          {fallback && (
+            <textarea
+              aria-label="Copy manually"
+              readOnly
+              value={fallback}
+              autoFocus
+              onFocus={(e) => e.target.select()}
+            />
+          )}
+        </div>
+      </div>
+      {!running && (
+        <div className="studio-links">
+          <button onClick={() => copy(url)}>Copy link</button>
+          <button onClick={() => copy(caption)}>Copy caption</button>
+          <button onClick={() => copy(badge)}>README badge</button>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href={
+              "https://www.linkedin.com/sharing/share-offsite/?url=" +
+              encodeURIComponent(url)
+            }
+          >
+            LinkedIn ↗
+          </a>
+          <a
+            target="_blank"
+            rel="noopener noreferrer"
+            href={
+              "https://twitter.com/intent/tweet?text=" +
+              encodeURIComponent(caption) +
+              "&url=" +
+              encodeURIComponent(url)
+            }
+          >
+            X ↗
+          </a>
+        </div>
+      )}
+    </article>
+  );
+}

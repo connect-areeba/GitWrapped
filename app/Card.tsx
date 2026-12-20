@@ -177,10 +177,22 @@ export default function Card({ data, demo }: { data: Recap; demo: boolean }) {
         setUrl(file);
       });
     }
-    prepare().catch(() => {
-      if (!cancelled) setFailed(true);
-    });
+    const render = () =>
+      prepare().catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect();
+          render();
+        }
+      },
+      { rootMargin: "180px" },
+    );
+    observer.observe(target);
     return () => {
+      observer.disconnect();
       cancelled = true;
       if (file) URL.revokeObjectURL(file);
     };
@@ -195,14 +207,20 @@ export default function Card({ data, demo }: { data: Recap; demo: boolean }) {
         role="img"
         aria-label={`${demo ? "Demo " : ""}GitWrapped ${data.year} for @${data.username}. ${data.commits} commits, ${data.streak} day streak, ${data.language || data.activeDays + " active days"}.`}
       />
-      <a
-        href={url || undefined}
-        download={`GitWrapped-${data.username}-${data.year}.png`}
-        aria-disabled={!url}
-        onClick={(event) => event.stopPropagation()}
-      >
-        {failed ? "Save unavailable" : "Save card ↓"}
-      </a>
+      {url ? (
+        <a
+          href={url}
+          download={`GitWrapped-${data.username}-${data.year}.png`}
+
+          onClick={(event) => event.stopPropagation()}
+        >
+          Save card ↓
+        </a>
+      ) : (
+        <button disabled>
+          {failed ? "Save unavailable" : "Preparing card…"}
+        </button>
+      )}
     </div>
   );
 }
