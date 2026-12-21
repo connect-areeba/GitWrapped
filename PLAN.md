@@ -11,3 +11,6 @@ See PHASE_2.md and FINAL_QA_REPORT.md for the mobile redesign, interactive recap
 
 ## Phase 3
 Personalized intro, sound, contribution art, cards and exports are implemented. Recheck the mobile browser and export matrix in docs/phase3/REPORT.md on changes. Next device checks include real iPhone Safari, Android Chrome, native share targets and audio interruptions.
+
+## Phase 4
+The Director’s Cut keeps the existing routes and data budgets. See PHASE_4.md for release gates, rollback, tests and creative notes. Preserve chronological order through lib/chapters.ts when updating the export timeline.

@@ -64,9 +64,15 @@ function Prize({ item, data }: { item: Badge; data: Recap }) {
   );
 }
 
-export default function Collection({ data }: { data: Recap }) {
+export default function Collection({
+  data,
+  initial = 0,
+}: {
+  data: Recap;
+  initial?: number;
+}) {
   const items = earned(data);
-  const [id, choose] = useState(0);
+  const [id, choose] = useState(initial);
   if (!items.length)
     return <p>No badges unlocked from this public activity yet.</p>;
   return (

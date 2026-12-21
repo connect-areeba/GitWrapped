@@ -5,7 +5,9 @@ const { chromium } = require("playwright"),
 async function test() {
   const b = await chromium.launch({ channel: "msedge" });
   try {
-    fs.mkdirSync("docs/phase3", { recursive: true });
+    fs.mkdirSync(process.env.SCREENSHOT_DIR || "docs/phase3", {
+      recursive: true,
+    });
     const p = await b.newPage({
       viewport: { width: 390, height: 844 },
       isMobile: true,
@@ -21,7 +23,10 @@ async function test() {
     );
     const save = p.locator("a[download]");
     await save.waitFor({ timeout: 15000 });
-    await p.screenshot({ path: "docs/phase3/compare.png", fullPage: true });
+    await p.screenshot({
+      path: (process.env.SCREENSHOT_DIR || "docs/phase3") + "/compare.png",
+      fullPage: true,
+    });
     const [file] = await Promise.all([
       p.waitForEvent("download"),
       save.click(),
@@ -30,7 +35,12 @@ async function test() {
     const meta = await img.metadata();
     assert.deepEqual([meta.width, meta.height], [1080, 1350]);
 
-    await img.png().toFile("docs/phase3/comparison-poster.png");
+    await img
+      .png()
+      .toFile(
+        (process.env.SCREENSHOT_DIR || "docs/phase3") +
+          "/comparison-poster.png",
+      );
     await p.getByText("Copy link").click();
     assert.match(await p.getByLabel("Comparison link").inputValue(), /demo=1/);
     for (const [width, height] of [

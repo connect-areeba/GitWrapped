@@ -59,10 +59,7 @@ try {
   for (let j = 0; j < 20; j++) {
     await p.keyboard.press("Home");
     for (const i of [
-      ...Array.from({ length: 16 }, (_, j) => j + 1),
-      19,
-      17,
-      18,
+      1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 16, 19, 17, 18,
     ]) {
       await slide(i).waitFor();
       if (i !== 18) await p.keyboard.press("ArrowRight");
@@ -107,6 +104,7 @@ try {
   for (const title of ["The big number", "The favourite child"]) {
     await btn("Scene list").click();
     await btn(title).click();
+    if(title==="The favourite child"){await p.locator(".skipAward").click();await p.locator(".awardInfo").waitFor()}
     await p.waitForTimeout(700);
     assert(
       await p

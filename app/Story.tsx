@@ -3,56 +3,19 @@ import { useEffect, useRef, useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Recap } from "../lib/types";
 import { gesture, scenes } from "../lib/scenes";
-import { personality, roast, type RoastMode } from "../lib/identity";
+import { personality, type RoastMode } from "../lib/identity";
 import Art from "./Art";
 import Sound, { play, Mix, stopScene, pauseScene } from "./Sound";
 import "./story.css";
+import "./director.css";
+import { chapters } from "../lib/direction";
+const Award = dynamic(() => import("./Award"), { ssr: false });
 import Intro from "./Intro";
 const Music = dynamic(() => import("./Music"), { ssr: false });
 const Reveal = dynamic(() => import("./Reveal"), { ssr: false });
 const Studio = dynamic(() => import("./Studio"));
 const Collection = dynamic(() => import("./Collection"));
-function Count({
-  text,
-  freeze,
-  reduce,
-}: {
-  text: string;
-  freeze: boolean;
-  reduce: boolean;
-}) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const elapsed = useRef(0);
-  useEffect(() => {
-    const el = ref.current!;
-    const total = Number(text.replaceAll(",", ""));
-    if (reduce || matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el.textContent = text;
-      return;
-    }
-    if (freeze || !total || elapsed.current >= 850) return;
-    let frame = 0,
-      prior = performance.now();
-    const draw = (now: number) => {
-      elapsed.current += Math.max(now - prior, 0);
-      prior = now;
-      el.textContent = Math.round(
-        total * (1 - Math.pow(1 - Math.min(1, elapsed.current / 850), 3)),
-      ).toLocaleString("en-US");
-      if (elapsed.current < 850) frame = requestAnimationFrame(draw);
-    };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [freeze, reduce, text]);
-  return (
-    <span aria-label={text}>
-      <span aria-hidden ref={ref}>
-        {text}
-      </span>
-    </span>
-  );
-}
-type Panel = "Menu" | "Export" | "Badges" | "Personality" | "Aura";
+type Panel = "Video" | "Menu" | "Export" | "Badges" | "Personality" | "Aura";
 export default function Story({
   data,
   demo,
@@ -71,11 +34,14 @@ export default function Story({
     [hidden, setHidden] = useState(false),
     [paused, pause] = useState(false);
   const [mode, setMode] = useState<RoastMode>("Sarcastic");
+  const [badgeIndex, pickBadge] = useState(0);
   const [opened, setOpened] = useState(false);
   const [motion, reduce] = useState(false);
   const scene = slides[index],
     last = index === slides.length - 1,
     p = personality(data);
+  const shot = scene.direction!;
+  const duration = shot.duration;
   const frozen = hidden || hold || paused || !!panel;
   const dialog = useRef<HTMLDivElement>(null),
     sheet = useRef<HTMLDialogElement>(null);
@@ -87,7 +53,9 @@ export default function Story({
   } | null>(null);
   const timer = useRef(0),
     progress = useRef<HTMLDivElement>(null);
+  const previous = useRef(0);
   function go(i: number) {
+    previous.current = scene.id;
     setOpened(false);
     setIndex(Math.min(slides.length - 1, Math.max(0, i)));
     replay((x) => x + 1);
@@ -135,17 +103,17 @@ export default function Story({
     const bar = progress.current!;
     const animation = bar.animate(
       [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
-      { duration: 8500, fill: "forwards" },
+      { duration: duration, fill: "forwards" },
     );
     animation.currentTime = Number(bar.dataset.elapsed || 0);
     animation.onfinish = () => go(index + 1);
     return () => {
       bar.dataset.elapsed = String(animation.currentTime || 0);
       bar.style.transform =
-        "scaleX(" + Math.min(1, Number(bar.dataset.elapsed) / 8500) + ")";
+        "scaleX(" + Math.min(1, Number(bar.dataset.elapsed) / duration) + ")";
       animation.cancel();
     };
-  }, [index, auto, frozen, last, run]);
+  }, [index, auto, frozen, last, run, duration]);
   useEffect(() => {
     const adjacent = slides[index + 1]?.id;
     if (adjacent === 9 || adjacent === 18) {
@@ -175,6 +143,40 @@ export default function Story({
     }
     document.addEventListener("keydown", navigate);
     return () => document.removeEventListener("keydown", navigate);
+  });
+  const wheel = useRef({ last: 0, sum: 0, locked: false });
+  useEffect(() => {
+    function scroll(e: WheelEvent) {
+      if (
+        panel ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.defaultPrevented ||
+        Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
+        (e.target as Element).closest("[data-interactive],input,select,dialog")
+      )
+        return;
+      const w = wheel.current,
+        now = performance.now();
+      if (now - w.last > 240) {
+        w.sum = 0;
+        w.locked = false;
+      }
+      w.last = now;
+      if (w.locked) return;
+      w.sum += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+      dialog.current?.style.setProperty(
+        "--push",
+        String(Math.min(1, Math.abs(w.sum) / 90)),
+      );
+      if (Math.abs(w.sum) < 90) return;
+      w.locked = true;
+      dialog.current?.style.setProperty("--push", "0");
+      if (w.sum > 0 ? !last : index > 0) go(index + Math.sign(w.sum));
+    }
+    const el = dialog.current!;
+    el.addEventListener("wheel", scroll, { passive: true });
+    return () => el.removeEventListener("wheel", scroll);
   });
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
@@ -206,7 +208,7 @@ export default function Story({
         <span>
           {data.stale ? "Cached · " : ""}
           {data.partial ? "Partial · " : ""}
-          {index ? "@" + data.username : ""}
+          {index && scene.id !== 5 ? "@" + data.username : ""}
         </span>
         <Sound />
         <button aria-label="Story menu" onClick={() => show("Menu")}>
@@ -273,17 +275,50 @@ export default function Story({
         <article
           key={run}
           data-slide={scene.id}
-          style={{
-            background: scene.color,
-            color: [1, 2, 5, 10, 13, 15].includes(scene.id)
-              ? "var(--milk)"
-              : "var(--ink)",
-          }}
+          data-cut={shot.entry}
+          data-from={previous.current}
+          data-chapter={shot.chapter}
+          data-open={opened}
+          style={
+            {
+              background: shot.base,
+              color: shot.ink,
+              "--accent": shot.accent,
+              "--delay": shot.reveal + "ms",
+            } as React.CSSProperties
+          }
         >
+          {scene.id !== 1 &&
+            scene.id !== 18 &&
+            scene.id !== 19 &&
+            scene.id !== 5 && (
+              <div className="slate">
+                <span>{chapters[shot.chapter]}</span>
+                <b>
+                  {String(index + 1).padStart(2, "0")} / {scene.title}
+                </b>
+              </div>
+            )}
+          {!motion && <i className="handoff" aria-hidden />}
           {scene.id === 1 ? (
             <Intro data={data} />
           ) : scene.id === 19 ? (
-            <Music data={data} paused={frozen} />
+            <Music
+              reduced={motion}
+              data={data}
+              paused={frozen}
+              onShare={() => show("Export")}
+            />
+          ) : scene.id === 5 ? (
+            <Award
+              data={data}
+              demo={demo}
+              paused={frozen}
+              reduced={motion}
+              auto={auto}
+              poster={() => show("Export")}
+              next={() => go(index + 1)}
+            />
           ) : scene.id === 18 ? (
             <div className="trading">
               <Reveal
@@ -296,43 +331,22 @@ export default function Story({
               />
             </div>
           ) : (
-            <>
-              <div className="sceneText">
-                <strong>
-                  {String(index + 1).padStart(2, "0")} / {scene.title}
-                </strong>
-                <h1
-                  style={{
-                    fontSize:
-                      (scene.value.length > 24
-                        ? 4.4
-                        : scene.value.length > 16
-                          ? 6
-                          : scene.value.length > 11
-                            ? 8
-                            : scene.value.length > 8
-                              ? 10
-                              : scene.value.length > 6
-                                ? 12
-                                : scene.value.length > 4
-                                  ? 15
-                                  : 20) + "em",
-                  }}
-                >
-                  {[2, 3, 8, 11, 13].includes(scene.id) ? (
-                    <Count text={scene.value} freeze={frozen} reduce={motion} />
-                  ) : (
-                    scene.value
-                  )}
-                </h1>
-                <p>
-                  {scene.id === 17
-                    ? roast(data, mode) || scene.caption
-                    : scene.caption}
-                </p>
-              </div>
-              <Art scene={scene} data={data} stopped={frozen || motion} />
-            </>
+            <Art
+              scene={scene}
+              data={data}
+              mode={mode}
+              frozen={frozen}
+              motion={motion}
+              prize={(i) => {
+                pickBadge(i);
+                show("Badges");
+              }}
+            />
+          )}
+          {last && opened && (
+            <strong className="credits">
+              That was your year. Now go build the next one.
+            </strong>
           )}
           {([16, 17].includes(scene.id) || (last && opened)) && (
             <div className="sceneActions">
@@ -346,7 +360,9 @@ export default function Story({
               ) : (
                 <>
                   <button onClick={() => show("Export")}>Save & share</button>
+                  <button onClick={() => show("Video")}>Video</button>
                   <a href={url}>Compare</a>
+                  <button onClick={onClose}>New recap</button>
                 </>
               )}
             </div>
@@ -437,7 +453,7 @@ export default function Story({
               ))}
             </div>
           ) : panel === "Badges" ? (
-            <Collection data={data} />
+            <Collection data={data} initial={badgeIndex} />
           ) : panel === "Personality" ? (
             <div className="traits">
               <h2>{p.name}</h2>
@@ -458,7 +474,15 @@ export default function Story({
               demo={demo}
               scene={scene}
               scenes={slides}
-              initial={panel === "Aura" ? "aura" : last ? "card" : "scene"}
+              initial={
+                panel === "Video"
+                  ? "video"
+                  : panel === "Aura"
+                    ? "aura"
+                    : last
+                      ? "card"
+                      : "scene"
+              }
             />
           )}
         </dialog>

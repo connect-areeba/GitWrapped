@@ -114,16 +114,17 @@ try {
   await btn("Autoplay on").click();
   await btn("Restart").click();
   for (const i of [
-    ...Array.from({ length: 16 }, (_, j) => j + 1),
-    19,
-    17,
-    18,
+    1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 16, 19, 17, 18,
   ]) {
     await slide(i).waitFor();
     await p.evaluate(() => document.fonts.ready);
     if (i === 18) await p.locator('.gw-pack[data-ready="true"]').waitFor();
-    if (i === 19) await p.locator('.musicScene a[download]').waitFor();
+    if (i === 19) await p.locator(".musicScene a[download]").waitFor();
     await capture("scene-" + String(i).padStart(2, "0"));
+    if (i === 4) {
+      await p.locator(".silks button").nth(1).tap();assert.equal(await p.locator(".ribbons h1").textContent(),"Python");
+    }
+    if(i===11){await p.locator(".district output button").click();assert.equal(await slide(11).count(),1)}
     if (i === 16) {
       await btn("View badges ↗").click();
       await p.waitForSelector(".sheet article a[href]");

@@ -199,7 +199,17 @@ test("sample hour uses UTC and only approved repeated categories escape", () => 
       messageHeadline: "arbitrary user text",
     },
   ]);
-  assert.deepEqual(sample, { sampleSize: 3, pattern: "Fixes", hour: 4 });
+  assert.deepEqual(sample, {
+    sampleSize: 3,
+    pattern: "Fixes",
+    hour: 4,
+    hourly: sample.hourly,
+  });
+  assert.equal(sample.hourly[4], 2);
+  assert.equal(
+    sample.hourly.reduce((a, b) => a + b, 0),
+    3,
+  );
   assert.equal(analyzeSample([]).hour, null);
   assert.equal(
     analyzeSample([

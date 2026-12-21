@@ -1,3 +1,89 @@
+.collage {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+.collage i,
+.collage b {
+  position: absolute;
+  max-width: 75%;
+  font: 400 23px Anton;
+  line-height: 1.1;
+  color: #100c17;
+  background: var(--edge);
+  overflow-wrap: anywhere;
+  padding: 0.2em 0.4em;
+  animation: gather 1.3s both;
+}
+.collage i:nth-child(1) {
+  --x: -55%;
+  --y: -550%;
+  rotate: -17deg;
+}
+.collage i:nth-child(2) {
+  --x: 46%;
+  --y: 530%;
+  rotate: 12deg;
+}
+.collage i:nth-child(n + 3) {
+  width: 29%;
+  padding: 0;
+  background: none;
+}
+.collage i:nth-child(3) {
+  --x: 145%;
+  --y: -120%;
+}
+.collage i:nth-child(4) {
+  --x: -150%;
+  --y: 145%;
+}
+.collage i:nth-child(5) {
+  --x: -143%;
+  --y: -85%;
+}
+.collage i:nth-child(6) {
+  --x: 140%;
+  --y: 162%;
+}
+.collage svg {
+  width: 100%;
+  height: auto;
+}
+.collage b {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  background: #ceff00;
+  animation: implode 1s both;
+}
+@keyframes gather {
+  0% {
+    translate: var(--x) var(--y);
+    scale: 0.5;
+    opacity: 0;
+  }
+  30% {
+    translate: var(--x) var(--y);
+    opacity: 1;
+  }
+  100% {
+    scale: 0.15;
+    opacity: 0;
+  }
+}
+@keyframes implode {
+  from {
+    transform: translateY(38cqh);
+  }
+  to {
+    transform: translateY(0);
+    opacity: 0;
+  }
+}
 .stage > article[data-slide="18"] {
   background: radial-gradient(
     ellipse at 72% 40%,

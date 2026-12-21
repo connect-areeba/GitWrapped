@@ -1,9 +1,11 @@
+import { direct, order, type Direction, type Shot } from "./direction";
 import { trackTitle } from "./score";
 import type { Recap } from "./types";
 import { personality, earned } from "./identity";
 
 export type Scene = {
   id: number;
+  direction?: Direction;
   title: string;
   value: string;
   caption: string;
@@ -67,12 +69,12 @@ export function scenes(d: Recap) {
       "Public commits by current repository language",
       pink,
     );
-  if (d.repo)
+  if (d.award || (d.award === undefined && d.repo))
     add(
       5,
       "The favourite child",
-      d.repo,
-      "Your most committed-to repository",
+      d.award?.winner.fullName ?? d.repo!,
+      d.award?.title ?? "Most worked-on public project",
       violet,
     );
   if (d.commits) {
@@ -173,7 +175,15 @@ export function scenes(d: Recap) {
   );
   add(17, "The verdict", p.name, p.description, p.color);
   add(18, "That’s a wrap", "@" + d.username, d.year + " · " + p.name, paper);
-  return out;
+  const list = order.flatMap((id) => out.filter((s) => s.id === id));
+  const directed = list.map((s, i) => ({
+    ...s,
+    direction: direct(s.id as Shot, d, s.value, s.caption, list[i - 1]?.id),
+  }));
+  directed.forEach((s, i) => {
+    s.direction.exit = directed[i + 1]?.direction.entry;
+  });
+  return directed;
 }
 export function gesture(dx: number, dy: number, ms: number, right: boolean) {
   if (Math.abs(dx) > 45 && Math.abs(dx) > 1.45 * Math.abs(dy) && ms < 950)

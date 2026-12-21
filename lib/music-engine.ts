@@ -1,3 +1,4 @@
+import { order, arrangement } from "./chapters";
 import type { Recap } from "./types";
 
 type Layer = [
@@ -10,6 +11,67 @@ type Layer = [
   number?,
 ];
 export const effects: Record<string, Layer[]> = {
+  ribbon: [
+    [0, 340, 2120, 0.23, "noise", 0.11, -0.42],
+    [0.1, 410, 740, 0.32, "sine", 0.048, 0.5],
+  ],
+  page: [
+    [0, 2100, 770, 0.18, "noise", 0.14],
+    [0.07, 900, 2600, 0.08, "noise", 0.12],
+  ],
+  domino: [
+    [0, 320, 145, 0.096, "triangle"],
+    [0.009, 2260, 770, 0.063, "noise", 0.13],
+  ],
+  clock: [
+    [0, 1160, 920, 0.046, "sine"],
+    [0, 2600, 1850, 0.06, "noise", 0.11],
+  ],
+  birds: [
+    [0, 1200, 2100, 0.19, "sine", 0.06, -0.55],
+    [0.14, 1980, 1730, 0.14, "sine", 0.054, -0.55],
+    [0.72, 1580, 2290, 0.19, "sine", 0.048, 0.55],
+    [0.87, 1660, 1980, 0.12, "sine", 0.05, 0.55],
+  ],
+  merge: [
+    [0, 440, 550, 0.16, "sine"],
+    [0.13, 550, 660, 0.3, "triangle"],
+  ],
+  stamp: [
+    [0, 1020, 230, 0.13, "noise", 0.24],
+    [0, 190, 85, 0.28, "triangle", 0.18],
+  ],
+  gavel: [
+    [0, 590, 370, 0.08, "noise", 0.19],
+    [0, 635, 447, 0.22, "triangle", 0.12],
+    [0.08, 400, 140, 0.24, "sine", 0.088],
+  ],
+  envelope: [
+    [0, 1680, 5500, 0.18, "noise", 0.17, -0.3],
+    [0.08, 630, 340, 0.19, "noise", 0.15, 0.5],
+  ],
+  drum: [
+    [0, 4100, 780, 0.16, "noise", 0.15],
+    [0, 185, 125, 0.16, "triangle", 0.084],
+  ],
+  trophy: [
+    [0, 340, 59, 0.72, "sine", 0.21],
+    [0, 937, 924, 0.58, "sine", 0.059],
+    [0.01, 2700, 1150, 0.091, "noise", 0.18],
+  ],
+  sticker: [
+    [0, 1300, 3220, 0.09, "noise", 0.11],
+    [0.065, 530, 125, 0.17, "triangle", 0.13],
+  ],
+  vinyl: [
+    [0, 310, 70, 0.46, "triangle", 0.073],
+    [0, 4600, 1380, 0.4, "noise", 0.086],
+    [0.33, 2120, 1200, 0.059, "noise", 0.12],
+  ],
+  stop: [
+    [0, 190, 59, 0.31, "triangle", 0.138],
+    [0, 1000, 120, 0.19, "noise", 0.21],
+  ],
   startup: [
     [0, 220, 220, 0.4, "triangle"],
     [0.09, 330, 330, 0.5, "sine"],
@@ -145,6 +207,8 @@ const defaults = {
   fx: true,
   music: true,
   volume: 0.58,
+  fxLevel: 0.85,
+  musicLevel: 0.82,
   available: true,
   playing: false,
 };
@@ -185,6 +249,10 @@ function later(ms: number, fn: () => void) {
   timers.add(id);
 }
 function cancel() {
+  if (ctx && duck) {
+    duck.gain.cancelScheduledValues(ctx.currentTime);
+    duck.gain.setTargetAtTime(1, ctx.currentTime, 0.055);
+  }
   timers.forEach((id) => clearTimeout(id));
   timers.clear();
   for (const [node, env] of voices) {
@@ -195,15 +263,10 @@ function cancel() {
   }
   voices.clear();
 }
-function layer([
-  delay,
-  from,
-  to,
-  duration,
-  kind,
-  level = 0.092,
-  pan = 0,
-]: Layer) {
+function layer(
+  [delay, from, to, duration, kind, level = 0.092, pan = 0]: Layer,
+  route?: GainNode,
+) {
   if (
     !master ||
     !ctx ||
@@ -247,7 +310,11 @@ function layer([
     start + Math.min(0.03, duration * 0.1),
   );
   env.gain.exponentialRampToValueAtTime(0.0001, end);
-  node.connect(filter).connect(env).connect(stereo).connect(master);
+  node
+    .connect(filter)
+    .connect(env)
+    .connect(stereo)
+    .connect(route ?? foley ?? master);
   voices.set(node, env);
   node.onended = () => {
     voices.delete(node);
@@ -260,7 +327,28 @@ function layer([
   node.stop(end + 0.003);
 }
 export function cue(key: string) {
-  effects[key]?.forEach(layer);
+  if (!state.on || !state.fx) return;
+  const route =
+    key === "birds"
+      ? ambient
+      : [
+            "forward",
+            "backward",
+            "scratch",
+            "vinyl",
+            "buildup",
+            "shimmer",
+          ].includes(key)
+        ? transitions
+        : foley;
+  effects[key]?.forEach((l) => layer(l, route));
+  if (
+    ["impact", "achievement", "gavel", "stop", "scratch", "buildup"].includes(
+      key,
+    )
+  )
+    duckMusic(0.24);
+  if (key === "pack") duckMusic(1.7, 0);
 }
 export async function victory(d: Recap) {
   if (!state.on || !state.fx) return;
@@ -281,15 +369,96 @@ export async function victory(d: Recap) {
     ]);
   });
 }
-function freeze(reset = false) {
-  request++;
+
+let ambient: GainNode | undefined,
+  transitions: GainNode | undefined,
+  foley: GainNode | undefined,
+  trackGain: GainNode | undefined,
+  duck: GainNode | undefined,
+  render: AbortController | undefined;
+let tail: (() => void) | undefined;
+let align: (() => number) | undefined;
+let part = -1,
+  awardOpen = false;
+function duckMusic(seconds: number, amount = 0.28) {
+  if (!ctx || !duck) return;
+  const g = duck.gain,
+    t = ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setTargetAtTime(amount, t, 0.018);
+  g.setTargetAtTime(1, t + seconds, 0.119);
+}
+export async function awardCue(step: "open" | "win") {
+  if (scene !== 5) return;
+  awardOpen = true;
+  cancel();
+  if (step === "open") {
+    cue("envelope");
+    duckMusic(1.08, 0);
+  } else {
+    cue("trophy");
+    if (profile) {
+      const before = profile;
+      const { score } = await import("./score");
+      if (scene !== 5 || profile !== before || paused) return;
+      const { root } = score(before);
+      [0, 7, 12, 15, 19].forEach((m, i) => {
+        const f = 440 * 2 ** ((root + m - 69) / 12);
+        layer([i * 0.12, f, f, 1.1, "triangle", 0.13, i * 0.18 - 0.4]);
+        layer([i * 0.12 + 0.03, f * 1.005, f, 1.05, "sine", 0.074]);
+      });
+    }
+    duckMusic(0.87);
+    later(600, () => cue("shimmer"));
+  }
+}
+function retune() {
+  if (!ctx || !bed) return;
+  bed.gain.setTargetAtTime(
+    state.musicLevel *
+      (scene === 19 ? 1 : scene === 18 ? 0.44 : scene === 5 ? 0.28 : 0.56),
+    ctx.currentTime,
+    0.09,
+  );
+}
+function freeze(reset = false, fade = 0.045) {
+  tail?.();
+  tail = undefined;
+  align = undefined;
+  ++request;
+  render?.abort();
   if (source && ctx) {
-    offset = (offset + ctx.currentTime - started) % source.buffer!.duration;
-    bed?.gain.setTargetAtTime(0, ctx.currentTime, 0.012);
-    const old = source;
+    const t = ctx.currentTime;
+    offset = (offset + Math.max(0, t - started)) % source.buffer!.duration;
+    const old = source,
+      volume = trackGain!;
     source = undefined;
-    old.onended = () => old.disconnect();
-    old.stop(ctx.currentTime + 0.04);
+    const retire = () => {
+      const t = ctx!.currentTime;
+      volume.gain.cancelScheduledValues(t);
+      volume.gain.setTargetAtTime(0, t, fade / 4);
+      old.onended = () => {
+        old.disconnect();
+        volume.disconnect();
+      };
+      old.stop(t + fade);
+    };
+    if (fade > 0.2 && state.on && state.music && scene !== 19) {
+      tail = retire;
+      const beat = old.buffer!.duration / 48,
+        anchor = started;
+      align = () => {
+        const toBeat = beat - ((ctx!.currentTime - anchor) % beat);
+        return toBeat <= 0.07 ? toBeat : 0;
+      };
+      // Hold the previous chapter during async rendering, bounded by a short timeout.
+      later(1000, () => {
+        if (tail === retire) {
+          tail();
+          tail = undefined;
+        }
+      });
+    } else retire();
     update({ playing: false });
   }
   if (reset) offset = 0;
@@ -309,18 +478,47 @@ async function resume() {
     return;
   const id = ++request,
     d = profile;
+  render?.abort();
+  const controller = new AbortController();
+  render = controller;
   try {
-    const { music, musicSource } = await import("./music");
-    const pcm = await music(d);
+    const { music, musicSource, renderSong } = await import("./music");
     if (id !== request) return;
+    const pcm =
+      part === 5
+        ? await music(d)
+        : await renderSong(d, part, controller.signal);
+    if (id !== request) return;
+    const waitForBeat = tail ? (align?.() ?? 0) : 0;
+    tail?.();
+    tail = undefined;
     source = musicSource(ctx, pcm);
-    source.connect(bed!);
-    started = ctx.currentTime;
-    bed!.gain.setTargetAtTime(scene === 19 ? 0.8 : 0.39, started, 0.05);
-    source.start(0, offset);
+    trackGain = ctx.createGain();
+    source.connect(trackGain).connect(bed!);
+    started = ctx.currentTime + waitForBeat;
+    retune();
+    // A quieter four-bar coda follows the first pass.
+    const fade = trackGain.gain,
+      length = source.buffer!.duration;
+    if (scene !== 19) {
+      source.loopStart = (length * 2) / 3;
+      source.loopEnd = length;
+    }
+    fade.setValueAtTime(0, started);
+    fade.linearRampToValueAtTime(1, started + 0.13);
+    if (scene !== 19)
+      fade.setTargetAtTime(
+        0.35,
+        started + Math.max(0.14, length - offset - 1),
+        0.75,
+      );
+    source.start(started, offset);
     update({ playing: true });
   } catch {
-    if (id === request) update({ playing: false, music: false });
+    if (id === request) {
+      freeze();
+      update({ playing: false, music: false });
+    }
   }
 }
 export function levels(dest: Uint8Array<ArrayBuffer>) {
@@ -345,7 +543,15 @@ export function configure(changes: Partial<typeof defaults>) {
         const limiter = ctx.createDynamicsCompressor();
         limiter.threshold.value = -12;
         limiter.ratio.value = 8;
-        bed.connect(analyser).connect(master);
+        duck = ctx.createGain();
+        foley = ctx.createGain();
+        ambient = ctx.createGain();
+        transitions = ctx.createGain();
+        foley.gain.value = 0.85;
+        ambient.gain.value = 0.65;
+        transitions.gain.value = 0.72;
+        for (const b of [foley, ambient, transitions]) b.connect(master);
+        bed.connect(duck).connect(analyser).connect(master);
         master.connect(limiter).connect(ctx.destination);
       }
       if (ctx.state !== "running")
@@ -362,6 +568,14 @@ export function configure(changes: Partial<typeof defaults>) {
   if (!state.on || !state.music) freeze();
   else void resume();
   if (!ctx || !master) return;
+  foley?.gain.setTargetAtTime(state.fxLevel, ctx.currentTime, 0.015);
+  ambient?.gain.setTargetAtTime(state.fxLevel * 0.75, ctx.currentTime, 0.015);
+  transitions?.gain.setTargetAtTime(
+    state.fxLevel * 0.85,
+    ctx.currentTime,
+    0.015,
+  );
+  retune();
   master.gain.setTargetAtTime(
     state.on ? state.volume : 0,
     ctx.currentTime,
@@ -407,61 +621,92 @@ export function play(id = 0, d?: Recap) {
     cue("key" + (keyIndex++ % 3));
     return;
   }
-  const back = scene === 19 ? id === 16 : id === 19 ? scene === 17 : id < scene;
+  const sequence: readonly number[] = order;
+  const back = sequence.indexOf(id) < sequence.indexOf(scene);
+  const next = arrangement(id);
   cancel();
+  if (next !== part || scene === 19 || id === 19 || id === 1) {
+    freeze(true, 0.25);
+    manual = false;
+    part = next;
+  }
   scene = id;
   profile = d;
   paused = false;
   wait = false;
-  if (id === 1 || id === 19) {
-    freeze(true);
-    manual = false;
-  }
+  awardOpen = false;
+  retune();
   if (id === 1) {
     wait = true;
-    later(2150, () => {
+    later(1850, () => {
       wait = false;
       void resume();
     });
-  } else {
-    if (ctx)
-      bed?.gain.setTargetAtTime(
-        id === 19 ? 0.8 : id === 18 ? 0.19 : 0.39,
-        ctx.currentTime,
-        0.25,
-      );
-    void resume();
-  }
+  } else void resume();
   if (!state.on) return;
   cue(id === 1 ? "startup" : back ? "backward" : "forward");
   const cues = [
     "",
     "key1",
-    "tick",
     "block",
-    "glitch",
+    "tick",
+    "ribbon",
     "repo",
-    "flip",
-    "streak",
+    "page",
+    "domino",
     "scratch",
-    "shimmer",
+    "clock",
     "tick",
     "block",
     "branch",
     "star",
-    "glitch",
+    "stamp",
     "forward",
-    "achievement",
+    "sticker",
     "buildup",
     "bass",
-    "shimmer",
+    "vinyl",
   ];
   later(230, () => cue(cues[id]));
-  if ([2, 3, 8, 11, 13].includes(id)) {
-    for (const t of [380, 510, 630, 720]) later(t, () => cue("tick"));
-    later(850, () => cue("impact"));
+  const hits = (key: string, ...times: number[]) =>
+    times.forEach((ms) => later(ms, () => cue(key)));
+  if (id === 1) {
+    hits("key0", 427, 581, 781);
+    hits("ready", 1110);
   }
-  if (id === 17) later(850, () => cue("bass"));
+  if (id === 2) {
+    hits("block", 420, 597);
+    hits("impact", 1400);
+  }
+  if (id === 3) {
+    hits("tick", 380, 510, 630, 720, 778);
+    hits("stop", 850);
+  }
+  if (id === 5) {
+    duckMusic(1.5, 0.1);
+    for (let i = 0; i < 20; i++)
+      later(3000 + i * (130 - 2 * i), () => {
+        if (!awardOpen) cue("drum");
+      });
+  }
+  if (id === 6) hits("page", 416, 544, 660);
+  if (id === 7) hits("domino", 416, 569, 690, 780);
+  if (id === 8) hits("birds", 600, 4100);
+  if (id === 9) hits("clock", 1230, 2230);
+  if (id === 12) hits("merge", 885);
+  if (id === 14) hits("gavel", 1040, 1400);
+  if (id === 16) hits("achievement", 830);
+  if (id === 17) hits("bass", 1800);
+}
+export function releaseAudio() {
+  cancel();
+  freeze(true);
+  if (ctx) void ctx.close();
+  ctx = undefined;
+  master = bed = ambient = transitions = foley = duck = trackGain = undefined;
+  noise = undefined;
+  analyser = undefined;
+  update({ on: false });
 }
 export function visibility() {
   if (document.hidden) {

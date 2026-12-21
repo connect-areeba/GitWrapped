@@ -33,3 +33,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Read docs/phase3/REPORT.md before changing the story, sound, or cards. Scene IDs are stable. Scene 19 precedes 17 and 18. Use the slide index for sequencing.
 - Scope daily totals to the same public commits as months and weekdays. Do not use unrestricted contribution calendars. Treat profile text as untrusted.
 - Keep Web Audio opt-in and card art deterministic. Preserve the seven existing production settings on the gitwrapped Hobby project. A push to main can publish automatically.
+
+## Director’s Cut
+Read PHASE_4.md, CREATIVE_DIRECTION.md, MOTION_SYSTEM.md, AUDIO_DIRECTION.md and REPOSITORY_SCORING.md. Stable play order comes from lib/chapters.ts. Use lib/scenes.ts for actual evidence-dependent availability. Preserve gw:v4 and public-only candidate selection. Run scripts/director-qa.mjs, node --import tsx scripts/phase4-print.mjs and the existing browser suites. Record real device limits honestly.

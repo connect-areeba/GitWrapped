@@ -23,3 +23,8 @@ Run instructions, API limits and artwork notes are in README.md. No deployment w
 ## Phase 3 · Personalization and sound
 - Added public display name and daily commit history to the v3 recap cache. The intro uses the canonical login and avatar with a mascot fallback.
 - Added 30 effect cues, generated music, card reveal, two-sided studio exports, seven calendar designs and personalized comparison. See docs/phase3/REPORT.md for tests and remaining device limitations.
+
+## Phase 4 · The Director’s Cut
+- Branch codex/phase-4-directors-cut began at db920e8. See PHASE_4.md for status and rollback.
+- Director metadata, dedicated scene artwork, repository awards and previews, six audio chapters, five physical card treatments, exports and QA scripts are integrated.
+- Baseline traversal and 84 tests passed. Visual review found inherited language and album styling, poor desktop alignment, and overflow on long award names. Updated CSS, controls and fallback sizing. The second mobile, desktop and long-name capture run found no overflowing controls or page errors.

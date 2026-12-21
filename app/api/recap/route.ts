@@ -138,7 +138,11 @@ async function load(
       : ttl
     : Math.min(ttl, 300);
   const result = { value, until: Date.now() + seconds * 1000 };
-  const json = JSON.stringify(result);
+  let json = JSON.stringify(result);
+  while (Buffer.byteLength(json) > maxBytes && value?.projects?.length) {
+    value.projects.pop();
+    json = JSON.stringify(result);
+  }
   if (Buffer.byteLength(json) > maxBytes) throw new Error("Recap too large");
   await pipeline(["SET", key, json, "EX", seconds + (value ? grace : 0)]);
   return result;
@@ -159,7 +163,7 @@ export async function GET(request: Request) {
     const year = Number(
       process.env.WRAPPED_YEAR || new Date().getUTCFullYear(),
     );
-    const key = "gw:v3:" + year + ":" + username;
+    const key = "gw:v4:" + year + ":" + username;
     let entry = local.get(key);
     if (!entry || entry.until <= Date.now()) {
       let task = pending.get(key);

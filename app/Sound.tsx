@@ -8,8 +8,16 @@ import {
   configure,
   checkAudio,
   visibility,
+  releaseAudio,
 } from "../lib/music-engine";
-export { play, cue, pauseScene, stopScene, victory } from "../lib/music-engine";
+export {
+  play,
+  cue,
+  awardCue,
+  pauseScene,
+  stopScene,
+  victory,
+} from "../lib/music-engine";
 import "./music.css";
 
 export const useAudio = () => useSyncExternalStore(subscribe, snapshot, server);
@@ -19,7 +27,7 @@ function toggle() {
   if (!on) cue("startup");
 }
 export function Mix() {
-  const { on, music, fx, volume, available } = useAudio();
+  const { on, music, fx, volume, available, fxLevel, musicLevel } = useAudio();
   return (
     <fieldset className="trackMix" disabled={!available}>
       <legend>Audio mixer</legend>
@@ -56,6 +64,26 @@ export function Mix() {
           onChange={(e) => configure({ volume: +e.target.value / 100 })}
         />
       </label>
+      <label>
+        Music level {Math.round(musicLevel * 100)}%{" "}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(musicLevel * 100)}
+          onChange={(e) => configure({ musicLevel: +e.target.value / 100 })}
+        />
+      </label>
+      <label>
+        Effects level {Math.round(fxLevel * 100)}%{" "}
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(fxLevel * 100)}
+          onChange={(e) => configure({ fxLevel: +e.target.value / 100 })}
+        />
+      </label>
     </fieldset>
   );
 }
@@ -87,6 +115,7 @@ export default function Sound() {
   const { on, available } = useAudio();
   useEffect(() => {
     checkAudio();
+    window.addEventListener("pagehide", releaseAudio);
     const button = (e: Event) =>
       e.target instanceof Element ? e.target.closest("button,a") : null;
     function press(e: Event) {
@@ -105,6 +134,7 @@ export default function Sound() {
     document.addEventListener("pointerdown", press, true);
     document.addEventListener("click", up, true);
     return () => {
+      window.removeEventListener("pagehide", releaseAudio);
       document.removeEventListener("visibilitychange", visibility);
       document.removeEventListener("pointerdown", press, true);
       document.removeEventListener("click", up, true);

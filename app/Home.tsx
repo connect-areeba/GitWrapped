@@ -181,12 +181,21 @@ export default function Home({ year }: { year: number }) {
             {error ? (
               <p role="alert">{error}</p>
             ) : (
-              <span>Public activity only. No sign-in.</span>
+              <span role="status">
+                {loading
+                  ? "Fetching public GitHub activity…"
+                  : "Public activity only. No sign-in."}
+              </span>
             )}
             <button onClick={() => open("")}>Play demo ▶</button>
           </div>
         </div>
       </section>
+      <aside className="cutStrip">
+        <b>THE DIRECTOR’S CUT</b>
+        <span>Every commit has a story.</span>
+        <strong>Your code. Your chaos. Your year.</strong>
+      </aside>
       <section className="samples" aria-label="Demo highlights">
         <button
           className="lime panel"

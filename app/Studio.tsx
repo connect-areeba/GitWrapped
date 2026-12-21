@@ -24,12 +24,14 @@ const privacy: Record<Hide, string> = {
   roast: "Hide roast",
   repo: "Hide repository names",
   qr: "Hide QR code",
+  stats: "Hide award statistics",
+  cover: "Use generated award art",
 };
 
 type Props = {
   data: Recap;
   demo: boolean;
-  initial: Mode;
+  initial: Mode | "video";
   scene: Scene;
   scenes: Scene[];
   roastMode?: RoastMode;
@@ -85,17 +87,28 @@ export default function Studio({
   }
   const canFlip = mode === "card" && side !== "Both";
   const flip = () => turn(side === "Front" ? "Back" : "Front");
-  const caption =
-    (demo ? "Demo · " : "") +
-    "@" +
-    data.username +
-    " wrapped " +
-    data.year +
-    " with " +
-    data.commits.toLocaleString("en-US") +
-    " public commits and " +
-    data.activeDays +
-    " active days. #GitWrapped";
+  const isAward = mode === "scene" && current.id === 5;
+  const shareAward = isAward && !hide.includes("repo") && data.award;
+  const caption = shareAward
+    ? (demo ? "Demo · " : "") +
+      shareAward.title +
+      " / " +
+      shareAward.winner.fullName +
+      " in my " +
+      data.year +
+      " GitWrapped. #GitWrapped"
+    : isAward
+      ? "My " + data.year + " GitWrapped."
+      : (demo ? "Demo · " : "") +
+        "@" +
+        data.username +
+        " wrapped " +
+        data.year +
+        " with " +
+        data.commits.toLocaleString("en-US") +
+        " public commits and " +
+        data.activeDays +
+        " active days. #GitWrapped";
   const badge =
     "[![GitWrapped " +
     data.year +
@@ -219,6 +232,7 @@ export default function Studio({
         request.signal,
         setPct,
         music,
+        { hide, roastMode, style },
       );
       if (!request.signal.aborted)
         publish(
@@ -268,6 +282,7 @@ export default function Studio({
   }
   return (
     <article className="studio">
+      {isAward && <p className="studio-prize">★ Award poster · {data.year}</p>}
       <div className="studio-modes">
         {(["card", "aura", "scene", "video"] as const).map((m) => (
           <button
@@ -297,6 +312,36 @@ export default function Studio({
               ref={canvas}
               role={canFlip ? "button" : "img"}
               tabIndex={canFlip ? 0 : undefined}
+              onPointerMove={
+                canFlip
+                  ? (e) => {
+                      if (
+                        matchMedia("(prefers-reduced-motion: reduce)").matches
+                      )
+                        return;
+                      const el = e.currentTarget;
+                      const r = el.getBoundingClientRect();
+                      const x = (e.clientX - r.left) / r.width - 0.5;
+                      const y = (e.clientY - r.top) / r.height - 0.5;
+                      el.style.transform =
+                        "perspective(900px) rotateY(" +
+                        x * 14 +
+                        "deg) rotateX(" +
+                        -y * 12 +
+                        "deg)";
+                      el.parentElement!.style.setProperty(
+                        "--light",
+                        50 + 95 * x + "%",
+                      );
+                    }
+                  : undefined
+              }
+              onPointerLeave={(e) =>
+                e.currentTarget.style.removeProperty("transform")
+              }
+              onPointerCancel={(e) =>
+                e.currentTarget.style.removeProperty("transform")
+              }
               onClick={canFlip ? flip : undefined}
               onKeyDown={
                 canFlip
@@ -485,8 +530,16 @@ export default function Studio({
             <details>
               <summary>Export privacy</summary>
               {(Object.keys(privacy) as Hide[])
-                .filter(
-                  (key) => mode === "card" || (key !== "qr" && key !== "roast"),
+                .filter((key) =>
+                  key === "stats"
+                    ? isAward || video
+                    : key === "cover"
+                      ? !!data.award && (isAward || video || mode === "card")
+                      : key === "qr"
+                        ? mode === "card" || isAward
+                        : key === "roast"
+                          ? mode === "card" || video
+                          : true,
                 )
                 .map((key) => (
                   <label key={key}>

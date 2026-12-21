@@ -40,6 +40,7 @@ export async function record(
   signal: AbortSignal,
   progress: (pct: number) => void,
   includeMusic = false,
+  options: Parameters<typeof loadArt>[1] = {},
 ) {
   const mimeType = videoType(sound || includeMusic);
   if (!mimeType || !scenes.length) throw new Error("Recording unavailable");
@@ -57,7 +58,7 @@ export async function record(
       stream.addTrack(bus.stream.getAudioTracks()[0]);
       await audio.resume();
     }
-    const art = await loadArt(d);
+    const art = await loadArt(d, options);
     signal.throwIfAborted();
     const recorder = new MediaRecorder(stream, {
       mimeType,
@@ -65,11 +66,23 @@ export async function record(
     });
     const list = long
       ? scenes
-      : scenes.filter((s) => [1, 2, 3, 4, 7, 16, 17, 18].includes(s.id));
+      : scenes.filter((s) =>
+          [1, 2, 3, 4, 7, 8, 5, 16, 19, 17, 18].includes(s.id),
+        );
     const duration = long ? Math.max(30000, list.length * 2800) : 18000;
     const synth = includeMusic && audio ? await import("./music") : null;
     const bed =
-      synth && audio ? synth.musicSource(audio, await synth.music(d)) : null;
+      synth && audio
+        ? synth.musicSource(
+            audio,
+            await synth.cutMusic(
+              d,
+              list.map((s) => s.id),
+              duration / 1000,
+              signal,
+            ),
+          )
+        : null;
     signal.throwIfAborted();
     const chunks: Blob[] = [];
     return await new Promise<Blob>((resolve, reject) => {
@@ -85,11 +98,15 @@ export async function record(
         if (!chunks.length) return reject(new Error("Empty recording"));
         resolve(new Blob(chunks, { type: recorder.mimeType.split(";")[0] }));
       };
-      const start = performance.now();
+      const start = performance.now(),
+        audioStart = audio?.currentTime ?? 0;
       function tick(now: number) {
         if (signal.aborted) return;
         try {
-          const elapsed = Math.max(0, now - start);
+          const elapsed = Math.max(
+            0,
+            audio ? (audio.currentTime - audioStart) * 1000 : now - start,
+          );
           if (elapsed >= duration) {
             recorder.stop();
             return;
@@ -101,8 +118,12 @@ export async function record(
             const oscillator = audio.createOscillator(),
               gain = audio.createGain();
             const time = audio.currentTime;
+            oscillator.type = index % 2 ? "triangle" : "sine";
             oscillator.frequency.value = [330, 392, 493, 659][index % 4];
-            oscillator.frequency.exponentialRampToValueAtTime(790, time + 0.09);
+            oscillator.frequency.exponentialRampToValueAtTime(
+              list[index].id === 5 ? 62 : index % 2 ? 130 : 790,
+              time + 0.09,
+            );
             gain.gain.setValueAtTime(0.07, time);
             gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.28);
             oscillator.connect(gain).connect(bus);
@@ -130,6 +151,7 @@ export async function record(
         gain.gain.setValueAtTime(0.75, audio.currentTime);
         gain.gain.setValueAtTime(0.75, end - 1);
         gain.gain.linearRampToValueAtTime(0, end);
+        bed.loop = false;
         bed.start();
       }
       tick(start);

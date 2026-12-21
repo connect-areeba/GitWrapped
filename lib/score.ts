@@ -131,3 +131,5 @@ export function signature(d: Recap) {
   const { melody } = score(d);
   return [0, 3, 6, 9].map((i) => noteNames[melody[i] % 12]).join(" · ");
 }
+
+export { chapter, arrangement } from "./chapters";

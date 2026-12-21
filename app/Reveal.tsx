@@ -8,8 +8,8 @@ import {
   type PointerEvent,
 } from "react";
 import type { Recap } from "../lib/types";
-import { design, fingerprint } from "../lib/design";
-import { earned, personality, type RoastMode } from "../lib/identity";
+import { design, fingerprint, dressed } from "../lib/design";
+import { badge, earned, personality, type RoastMode } from "../lib/identity";
 import { loadArt, drawCard } from "../lib/print";
 import { cue, victory } from "./Sound";
 import "./reveal.css";
@@ -238,6 +238,28 @@ export default function Reveal({
           }}
         >
           <span className="foilAura" />
+          {step === "opening" && !reduced && !compact && (
+            <span className="collage" aria-hidden>
+              <i>{data.language}</i>
+              <i>{data.award?.winner.name}</i>
+              <i dangerouslySetInnerHTML={{ __html: dressed(data) }} />
+              {marks.slice(0, 3).map((m) => (
+                <i
+                  key={m.id}
+                  dangerouslySetInnerHTML={{ __html: badge(m.id) }}
+                />
+              ))}
+              {Array.from({ length: 10 }, (_, i) => (
+                <b
+                  key={i}
+                  style={{
+                    rotate: i * 36 + "deg",
+                    animationDelay: i * 30 + "ms",
+                  }}
+                />
+              ))}
+            </span>
+          )}
           <span className="cardLift">
             <span className="gw-reveal" data-back={reverse}>
               <canvas

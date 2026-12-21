@@ -1,12 +1,13 @@
+import {
+  buildCandidate,
+  projectResults,
+  type SourceRepo,
+} from "./server-award";
 import type { Recap } from "./types";
 
 type Day = { occurredAt: string; commitCount: number };
 type Group = {
-  repository: {
-    visibility: string;
-    nameWithOwner: string;
-    primaryLanguage?: { name: string } | null;
-  };
+  repository: SourceRepo;
   contributions: { totalCount: number; nodes?: Day[] };
 };
 type Activity = {
@@ -57,7 +58,7 @@ query($login:String!, $from:DateTime!, $to:DateTime!${partition ? "" : ", $curso
     }
     activity: contributionsCollection(from:$from,to:$to) {
       commits: commitContributionsByRepository(maxRepositories:100) {
-        repository {visibility nameWithOwner primaryLanguage {name}}
+        repository {id visibility nameWithOwner isEmpty isMirror isFork isTemplate isArchived stargazerCount forkCount description homepageUrl primaryLanguage {name}}
         contributions(first:100) { totalCount nodes {occurredAt commitCount} }
       }
       prs: pullRequestContributionsByRepository(maxRepositories:100) ${counts}
@@ -101,6 +102,7 @@ export function periods(year: number, now = new Date()) {
 export function summarizeDays(days: Map<string, number>, year: number) {
   const months = Array<number>(12).fill(0);
   const weekdays = Array<number>(7).fill(0);
+  let streakRange: [string, string] | undefined;
   let streak = 0,
     current = 0,
     last = -Infinity,
@@ -117,10 +119,16 @@ export function summarizeDays(days: Map<string, number>, year: number) {
     months[new Date(time).getUTCMonth()] += count;
     weekdays[new Date(time).getUTCDay()] += count;
     current = time - last === DAY ? current + 1 : 1;
-    streak = Math.max(streak, current);
+    if (current > streak) {
+      streak = current;
+      streakRange = [
+        new Date(time - (streak - 1) * DAY).toISOString().slice(0, 10),
+        date,
+      ];
+    }
     last = time;
   }
-  return { commits, months, streak, activeDays, weekdays };
+  return { commits, months, streak, streakRange, activeDays, weekdays };
 }
 
 export async function boundedJSON(response: Response, maximum: number) {
@@ -246,6 +254,7 @@ export function analyzeSample(commits: Commit[]) {
     common = Math.max(...matches);
   return {
     hour: peak ? hours.indexOf(peak) : null,
+    hourly: hours,
     sampleSize: commits.length,
     pattern: common >= 2 ? patterns[matches.indexOf(common)][0] : undefined,
   };
@@ -309,20 +318,32 @@ export async function fetchRecap(login: string, year: number): Promise<Recap> {
   const days = new Map<string, number>(),
     repos = new Map<string, number>(),
     languages = new Map<string, number>();
+  const details = new Map<
+    string,
+    { source: SourceRepo; dates: Set<string>; sampled: boolean }
+  >();
   let top: Group | undefined,
     best = 0,
     external = 0;
   for (const group of activities.flatMap((a) => a.commits).filter(isPublic)) {
     let score = 0;
+    const name = group.repository.nameWithOwner;
+    const detail = details.get(name) ?? {
+      source: group.repository,
+      dates: new Set<string>(),
+      sampled: false,
+    };
     for (const day of group.contributions.nodes!) {
       const date = new Date(day.occurredAt).toISOString().slice(0, 10);
       if (!date.startsWith(year + "-") || date > range.to.slice(0, 10))
         continue;
+      if (day.commitCount > 0) detail.dates.add(date);
       score += day.commitCount;
       days.set(date, (days.get(date) ?? 0) + day.commitCount);
     }
     if (!score) continue;
-    const name = group.repository.nameWithOwner;
+    detail.sampled ||= score !== group.contributions.totalCount;
+    details.set(name, detail);
     const total = (repos.get(name) ?? 0) + score;
     repos.set(name, total);
     if (total > best) {
@@ -396,7 +417,17 @@ export async function fetchRecap(login: string, year: number): Promise<Recap> {
   const partial =
     activities.some((a) => capped(a) || truncated(a)) ||
     stats.commits !== count(activities.flatMap((a) => a.commits));
+  const evidence = await projectResults(
+    [...details].map(([name, d]) =>
+      buildCandidate(d.source, repos.get(name)!, d.dates, d.sampled),
+    ),
+    user.login,
+    year,
+    partial,
+    api.remaining() ? api.query : undefined,
+  );
   return {
+    ...evidence,
     username: user.login,
     displayName:
       user.name

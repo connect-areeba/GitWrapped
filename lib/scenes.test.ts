@@ -22,7 +22,7 @@ test("demo has one ordered scene for every reveal with coherent activity totals"
     const d = demoData(2026, friend);
     assert.deepEqual(
       scenes(d).map((s) => s.id),
-      [...Array.from({ length: 16 }, (_, i) => i + 1), 19, 17, 18],
+      [1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 16, 19, 17, 18],
     );
     assert.equal(d.contributions, d.commits + d.prs + d.issues + d.reviews);
     for (const list of [d.months, d.weekdays!, Object.values(d.languages!)])

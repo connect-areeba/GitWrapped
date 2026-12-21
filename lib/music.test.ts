@@ -96,3 +96,69 @@ test("deterministic signal, bounded peaks and 16-bit mono WAV", async () => {
   assert.equal(v.getUint32(40, true), pcm.length * 2);
   assert.equal(file.size, 44 + pcm.length * 2);
 });
+
+import { chapter, order, arrangement } from "./chapters";
+import { cutMusic } from "./music";
+import { play, stopScene, releaseAudio, pauseScene } from "./music-engine";
+
+test("chapter handoffs follow story order, with a separate pasture break", () => {
+  assert.deepEqual([...new Set(order.map(chapter))], [1, 2, 3, 4, 5, 6]);
+  assert.equal(arrangement(8), 0);
+  assert.equal(chapter(5), 4);
+  assert.equal(chapter(19), 5);
+});
+test("each arrangement has a distinct rendered phrase and award pause respects skipped scenes", async () => {
+  const ids = [1, 2, 7, 8, 5, 19, 18];
+  const edit = await cutMusic(d, ids, 7);
+  assert.equal(edit.length, 7 * rate);
+  const phrases = ids.map((_, i) =>
+    edit.slice(i * rate + rate / 2, (i + 1) * rate),
+  );
+  for (let i = 0; i < phrases.length; i++) {
+    assert.ok(phrases[i].some((v) => Math.abs(v) > 0.02));
+    for (let j = 0; j < i; j++) assert.notDeepEqual(phrases[i], phrases[j]);
+  }
+  assert.equal(edit[4 * rate + Math.round(0.3 * rate)], 0);
+  const cancel = new AbortController();
+  cancel.abort();
+  await assert.rejects(cutMusic(d, ids, 7, cancel.signal), {
+    name: "AbortError",
+  });
+  await assert.rejects(renderSong(d, 4, cancel.signal), { name: "AbortError" });
+});
+test("rapid skips, holds and shutdown clear pending music timers while muted", () => {
+  const timers = new Set<number>();
+  let counter = 0;
+  const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const oldClear = globalThis.clearTimeout;
+  try {
+    Object.defineProperty(globalThis, "window", {
+      value: {
+        setTimeout() {
+          timers.add(++counter);
+          return counter;
+        },
+      },
+      configurable: true,
+    });
+    globalThis.clearTimeout = ((id: number) => {
+      timers.delete(id);
+    }) as typeof clearTimeout;
+    play(1, d);
+    assert.equal(timers.size, 1);
+    play(5, d);
+    assert.equal(timers.size, 0);
+    play(1, d);
+    pauseScene(true);
+    assert.equal(timers.size, 0);
+    stopScene();
+    assert.equal(timers.size, 1);
+    releaseAudio();
+    assert.equal(timers.size, 0);
+    assert.equal(snapshot().on, false);
+  } finally {
+    globalThis.clearTimeout = oldClear;
+    if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
+});

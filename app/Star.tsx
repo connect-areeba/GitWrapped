@@ -1,5 +1,11 @@
 import { useEffect, useRef } from "react";
-export default function Star({ stopped }: { stopped: boolean }) {
+export default function Star({
+  stopped,
+  trophy = false,
+}: {
+  stopped: boolean;
+  trophy?: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -51,7 +57,47 @@ export default function Star({ stopped }: { stopped: boolean }) {
           roughness: 0.24,
           color: 0xffd455,
         });
-        const mesh = new T.Mesh(geo, mat);
+        const mesh = new T.Group();
+        const quality = navigator.hardwareConcurrency < 7 ? 12 : 28;
+        const piece = (
+          geometry: import("three").BufferGeometry,
+          y: number,
+          material = mat,
+        ) => {
+          const m = new T.Mesh(geometry, material);
+          m.position.y = y;
+          mesh.add(m);
+          return m;
+        };
+        if (!trophy) piece(geo, 0);
+        else {
+          const dark = mat.clone();
+          dark.color.set(0x542218);
+          piece(new T.CylinderGeometry(0.78, 0.92, 0.34, quality), -1.19, dark);
+          piece(new T.CylinderGeometry(0.79, 0.84, 0.1, quality), -1.03);
+          piece(new T.CylinderGeometry(0.17, 0.47, 0.63, quality), -0.72);
+          piece(new T.CylinderGeometry(0.82, 0.18, 0.76, quality), -0.09);
+          const rim = piece(new T.TorusGeometry(0.8, 0.065, 8, quality), 0.29);
+          rim.rotation.x = Math.PI / 2;
+          const gem = piece(new T.BoxGeometry(0.72, 0.72, 0.72), 0.87);
+          gem.rotation.set(0.52, 0.71, 0.13);
+          const mark = piece(new T.BoxGeometry(0.78, 0.18, 0.06), -1.19);
+          mark.position.z = 0.845;
+          for (const sign of [-1, 1]) {
+            const curve = new T.CatmullRomCurve3(
+              [
+                [0.38, -0.32],
+                [0.94, -0.1],
+                [1, 0.24],
+                [1.24, 0.44],
+                [1.04, 0.61],
+                [0.96, 1],
+                [0.74, 1.02],
+              ].map(([x, y]) => new T.Vector3(sign * x, y, 0)),
+            );
+            piece(new T.TubeGeometry(curve, quality * 2, 0.085, 8, false), 0);
+          }
+        }
         scene.add(mesh, new T.HemisphereLight(0xffeeff, 0xff4411, 2));
         for (const x of [-3, 2]) {
           const light = new T.DirectionalLight(x < 0 ? 0xff6699 : 0xffffcc, 5);
@@ -67,7 +113,7 @@ export default function Star({ stopped }: { stopped: boolean }) {
           mesh.rotation.set(
             0.21,
             Math.sin(t * 0.001) * 0.7 + angle,
-            t * 0.00025,
+            trophy ? 0 : t * 0.00025,
           );
           r.render(scene, camera);
           frame = requestAnimationFrame(draw);
@@ -85,6 +131,12 @@ export default function Star({ stopped }: { stopped: boolean }) {
           cancelAnimationFrame(frame);
           window.removeEventListener("pointermove", pointer);
           canvas.removeEventListener("webglcontextlost", lose);
+          for (const child of mesh.children) {
+            if (child instanceof T.Mesh) {
+              child.geometry.dispose();
+              child.material.dispose();
+            }
+          }
           geo.dispose();
           mat.dispose();
           r.dispose();
@@ -98,6 +150,6 @@ export default function Star({ stopped }: { stopped: boolean }) {
       done = true;
       cleanup();
     };
-  }, [stopped]);
+  }, [stopped, trophy]);
   return <canvas hidden ref={ref} />;
 }

@@ -789,3 +789,25 @@ select {
     gap: 0;
   }
 }
+
+.cutStrip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1em 3vw;
+  background: #0b0b0f;
+  color: #f7f5ed;
+  font-size: clamp(12px, 1.65vw, 26px);
+  gap: 10px;
+}
+.cutStrip b {
+  color: #ceff00;
+}
+.cutStrip strong {
+  color: #ff48b0;
+}
+@media (max-width: 700px) {
+  .cutStrip strong {
+    display: none;
+  }
+}

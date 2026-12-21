@@ -166,3 +166,23 @@
     gap: 6px;
   }
 }
+
+.studio .studio-prize {
+  color: #ffd447;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+.studio-preview:has(canvas[role="button"]:hover)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+  background: linear-gradient(
+    115deg,
+    transparent calc(var(--light, 50%) - 15%),
+    #ffffff29 var(--light, 50%),
+    transparent calc(var(--light, 50%) + 15%)
+  );
+}

@@ -5,7 +5,7 @@ import sharp from "sharp";
 import jsQR from "jsqr";
 
 const baseURL = new URL(process.env.BASE_URL || "http://127.0.0.1:3000").origin;
-const out = "docs/phase3";
+const out = process.env.SCREENSHOT_DIR || "docs/phase3";
 const users = [
   "Ali-HF",
   "a",

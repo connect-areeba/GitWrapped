@@ -25,6 +25,11 @@ export default function Intro({ data: d }: { data: Recap }) {
         } as CSSProperties
       }
     >
+      <div className="boot" aria-hidden>
+        <span>› locating developer…</span>
+        <span>› loading memories…</span>
+        <span>› compiling {d.year}… ▋</span>
+      </div>
       <div className="intro-field" aria-hidden>
         {Array.from({ length: 18 }, (_, i) => (
           <i
@@ -81,7 +86,7 @@ export default function Intro({ data: d }: { data: Recap }) {
                 {d.activeDays} {d.activeDays === 1 ? "day" : "days"}
               </strong>{" "}
               in {d.year}.<br />
-              Let’s see what you built.
+              Remember what you built?
             </>
           ) : (
             <>

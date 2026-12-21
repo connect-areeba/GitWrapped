@@ -136,21 +136,6 @@
   font-weight: 830;
   max-width: 22em;
 }
-.sceneArt {
-  width: 43em;
-  height: 39em;
-  position: relative;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  animation: up 0.65s both;
-}
-.sceneArt svg,
-.sceneArt img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
 .sceneActions {
   display: flex;
   gap: 6px;
@@ -243,121 +228,6 @@
   rotate: -3deg;
   margin: 20px 0;
 }
-.terminal {
-  background: #15141c;
-  padding: 2em;
-  border: solid 0.5em var(--milk);
-  border-radius: 2em;
-  rotate: -5deg;
-  box-shadow: 1em 1em var(--purple);
-}
-.sceneArt code {
-  display: block;
-  font: 700 2.8em/1.3 monospace;
-  color: var(--lime);
-  animation: type 1.3s steps(15) both;
-}
-.terminal {
-  rotate: 5deg;
-  width: 95%;
-  box-shadow: 1em 1em var(--pink);
-  overflow-wrap: anywhere;
-}
-.terminal code {
-  font-size: 4em;
-}
-
-.chain,
-.pins {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  width: 38em;
-}
-
-.chain i {
-  width: 5.7em;
-  height: 5.7em;
-  background: var(--lime);
-  border: 0.45em solid black;
-  box-shadow: 0.4em 0.4em;
-  rotate: 15deg;
-  animation: pop 0.55s both;
-}
-.tower,
-.chart i {
-  transform-origin: bottom;
-  transform-box: fill-box;
-  animation: grow 0.8s both;
-}
-.ribbons {
-  width: 95%;
-  text-align: center;
-}
-.ribbons div {
-  padding: 0.2em;
-  background: var(--ink);
-  color: white;
-  font: 3.9em Anton;
-  animation: up 0.6s both;
-}
-.ribbons div:nth-child(even) {
-  background: var(--lime);
-  color: var(--ink);
-}
-.repoBox {
-  display: grid;
-  place-items: center;
-  width: 36em;
-  height: 25em;
-  border: solid black 0.55em;
-  background: var(--orange);
-  box-shadow: 1em 1em black;
-  rotate: -9deg;
-  animation: float 3s ease-in-out infinite alternate;
-}
-.repoBox:before {
-  content: "";
-  background: var(--orange);
-  width: 48%;
-  height: 4em;
-  position: absolute;
-  left: -0.5em;
-  top: -4.5em;
-  border: 0.5em solid black;
-  border-bottom: 0;
-}
-.repoBox b {
-  font-size: 10em;
-  color: black;
-}
-.repoBox small {
-  font: 3em Anton;
-  color: black;
-}
-.chart {
-  display: flex;
-  gap: 0.5em;
-  width: 100%;
-  height: 100%;
-  align-items: end;
-}
-.chart div {
-  flex: 1;
-  display: flex;
-  height: 100%;
-  flex-direction: column;
-  justify-content: end;
-  text-align: center;
-  font-size: 2.4em;
-}
-.chart i {
-  display: block;
-  background: currentColor;
-  margin-bottom: 0.3em;
-}
-.flower,
-.clock,
 .stars,
 .mascot {
   position: relative;
@@ -365,45 +235,6 @@
   height: 37em;
   display: grid;
   place-items: center;
-}
-.flower {
-  animation: spin 16s linear infinite;
-}
-.flower i {
-  position: absolute;
-  width: 10em;
-  height: 18em;
-  top: 0;
-  transform-origin: 50% 100%;
-  background: var(--pink);
-  border: 0.4em solid black;
-  border-radius: 50%;
-}
-.flower b {
-  background: var(--orange);
-  border-radius: 50%;
-  font-size: 8em;
-  padding: 0.25em;
-  border: 0.05em solid;
-  z-index: 1;
-}
-.clock b,
-.stars i {
-  position: absolute;
-  top: 0;
-  right: 0;
-  font-size: 4em;
-  animation: float 1.8s infinite alternate;
-}
-.clock i {
-  position: absolute;
-  width: 0.6em;
-  height: 7em;
-  top: 0;
-  left: 4em;
-  background: black;
-  transform-origin: bottom;
-  animation: spin 8s linear infinite;
 }
 .branch {
   stroke-dasharray: 900;
@@ -421,28 +252,6 @@
 }
 .stars:has(canvas:not([hidden])) span {
   visibility: hidden;
-}
-.stars i {
-  font-size: 2.2em;
-  right: auto;
-}
-.years {
-  font: 15em/1 Anton;
-  rotate: -8deg;
-}
-.years b {
-  display: block;
-  -webkit-text-stroke: 0.015em white;
-  color: transparent;
-}
-.years b + b {
-  color: var(--lime);
-  -webkit-text-stroke: 0;
-  animation: up 1s both;
-}
-.pins div {
-  width: 33%;
-  animation: pop 0.7s cubic-bezier(0.16, 1.6, 0.3, 1) both;
 }
 .mascot > div {
   position: absolute;
@@ -548,75 +357,6 @@
   }
 }
 
-.dial {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 10em;
-  height: 10em;
-  border: 0.5em solid;
-  border-radius: 50%;
-  background: var(--lime);
-}
-.dial i {
-  top: 1em;
-  left: 4.25em;
-  height: 3.5em;
-}
-.dial:after {
-  position: absolute;
-  content: "";
-  height: 0.5em;
-  top: 4.4em;
-  left: 4.25em;
-  background: black;
-  width: 3.3em;
-  transform-origin: left;
-  animation: spin 5s linear infinite;
-}
-[data-slide="6"] .chart {
-  background: white;
-  border-top: 3em solid var(--orange);
-  padding: 1.3em;
-  box-shadow:
-    0 1em 0 #0b0b0f,
-    0 1.5em 0 var(--purple);
-  rotate: -5deg;
-  animation: pages 0.8s both;
-}
-[data-slide="10"] .chart {
-  transform: skewY(-10deg);
-}
-[data-slide="10"] .chart > div {
-  font: 3em Anton;
-  text-transform: uppercase;
-}
-[data-slide="17"] .mascot {
-  width: 41em;
-  height: 41em;
-}
-[data-slide="17"] .sceneText h1 {
-  animation: pop 0.6s 0.2s both;
-}
-[data-slide="13"] .sceneText h1 {
-  background: linear-gradient(white 30%, #a294bd 50%, #ffac3d 51%, white 85%);
-  background-clip: text;
-  color: transparent;
-}
-[data-slide="15"] .sceneArt:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.15;
-  transform: perspective(50em) rotateX(48deg) skew(-10deg);
-  background: repeating-conic-gradient(#fff 0 25%, transparent 0 50%) 0 0/7em
-    7em;
-}
-@keyframes pages {
-  from {
-    transform: perspective(50em) rotateX(85deg);
-  }
-}
 @media (max-width: 360px) {
   .story > footer {
     font-size: 12px;
@@ -625,50 +365,6 @@
   .story > footer button:nth-child(4) {
     padding-inline: 4px;
   }
-}
-.numberGrid {
-  display: flex;
-  gap: 1em;
-  width: 44em;
-  justify-content: center;
-  rotate: -9deg;
-  transform: skewX(-9deg);
-}
-.numberGrid > div {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  width: 13em;
-  gap: 0.25em;
-}
-.numberGrid i {
-  aspect-ratio: 1;
-  border-radius: 15%;
-  box-shadow: 0 0.35em #0b0b0f;
-  animation: assemble 0.65s cubic-bezier(0.2, 0.9, 0.2, 1.4) both;
-}
-.numberGrid i:nth-child(3n) {
-  --dx: 9em;
-  --dy: -8em;
-}
-.numberGrid i:nth-child(3n + 1) {
-  --dx: -9em;
-  --dy: -4em;
-}
-@keyframes assemble {
-  from {
-    opacity: 0;
-    translate: var(--dx, 2em) var(--dy, 8em);
-    rotate: 150deg;
-  }
-}
-.sceneArt .ribbons div,
-.repoBox small {
-  overflow-wrap: anywhere;
-  text-align: center;
-  max-width: 100%;
-}
-[data-slide="5"] .sceneArt {
-  background: radial-gradient(ellipse at center, #fff9, transparent 70%);
 }
 [data-slide="12"] circle {
   transform-box: fill-box;
@@ -680,11 +376,6 @@
 }
 [data-slide="12"] circle:nth-child(4) {
   animation-delay: 0.9s;
-}
-[data-slide="17"] .mascot > div:nth-child(2) {
-  animation:
-    spotlight 1s both,
-    helloFloat 2.4s 1s alternate infinite;
 }
 @keyframes spotlight {
   0% {
@@ -729,31 +420,4 @@
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.1;
-}
-
-@container (aspect-ratio < 6/5) {
-  .stage
-    > article:is(
-      [data-slide="4"],
-      [data-slide="6"],
-      [data-slide="9"],
-      [data-slide="12"],
-      [data-slide="14"]
-    ) {
-    flex-direction: column-reverse;
-    justify-content: center;
-    gap: 8cqh;
-  }
-  :is([data-slide="6"], [data-slide="9"], [data-slide="12"]) .sceneText {
-    text-align: center;
-  }
-  :is([data-slide="6"], [data-slide="9"], [data-slide="12"]) .sceneText p {
-    margin-inline: auto;
-  }
-  :is([data-slide="7"], [data-slide="10"], [data-slide="13"]) .sceneText {
-    text-align: right;
-  }
-  :is([data-slide="7"], [data-slide="10"], [data-slide="13"]) .sceneText p {
-    margin-left: auto;
-  }
 }

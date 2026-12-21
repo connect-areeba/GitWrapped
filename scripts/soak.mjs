@@ -24,10 +24,7 @@ try {
   for (let j = 0; j < 60; j++) {
     await p.keyboard.press("Home");
     for (const i of [
-      ...Array.from({ length: 16 }, (_, j) => j + 1),
-      19,
-      17,
-      18,
+      1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 16, 19, 17, 18,
     ]) {
       await slide(i)
         .waitFor({ timeout: 6000 })
@@ -54,7 +51,7 @@ try {
     const { nodes } = await c.send("Memory.getDOMCounters");
     samples.push({ bytes: usedSize, nodes });
   }
-  console.log(samples.filter((x,i)=>i===0||i%10===9));
+  console.log(samples.filter((x, i) => i === 0 || i % 10 === 9));
   assert.deepEqual(failures, []);
   assert(
     Math.max(...samples.map((s) => s.nodes)) -
@@ -65,7 +62,6 @@ try {
     (process.env.SCREENSHOT_DIR || "docs/qa") + "/replay.json",
     JSON.stringify(samples, null, 2),
   );
-
 } finally {
   await browser.close();
 }

@@ -282,3 +282,157 @@
     font-size: 22px;
   }
 }
+.stage article:has(.musicScene) {
+  background:
+    repeating-linear-gradient(
+      117deg,
+      transparent 0 1.7cqw,
+      #ffffff15 1.72cqw 1.8cqw
+    ),
+    radial-gradient(ellipse at 20% 10%, #7047ff 0, #230549 52%, #0e0720) !important;
+}
+.pressing {
+  width: min(42cqw, 85cqh);
+  position: relative;
+  rotate: -9deg;
+  flex: none;
+}
+.pressing .album {
+  width: 68%;
+  rotate: none;
+  border: 0;
+  box-shadow: 0 8px 20px #13021fb3;
+  background: radial-gradient(
+    ellipse at 22% 10%,
+    #ff7fbf,
+    #ff48b0 35%,
+    #dd3067 60%,
+    #ff541c
+  );
+}
+.album:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 2px black,
+    inset 2px 0 3px #fff8;
+  background: linear-gradient(135deg, #fff4, transparent 40%, #0001 96%, #fff3);
+}
+.album i {
+  position: absolute;
+  right: 5%;
+  bottom: 6%;
+  width: 17%;
+  height: 10%;
+  background: repeating-linear-gradient(
+    90deg,
+    black 0 2px,
+    transparent 2px 3px,
+    black 3px 4px,
+    transparent 4px 6px
+  );
+}
+.disc {
+  position: absolute;
+  right: 0;
+  top: 2%;
+  aspect-ratio: 1;
+  width: 65%;
+  display: grid;
+  place-items: center;
+  border: 2px solid #090710;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(transparent 0 2px, #ffffff20 2px 3px),
+    conic-gradient(
+      #070714,
+      #232645 9%,
+      #080411 15%,
+      #101018 32%,
+      #6d508d 36%,
+      #161124 42%,
+      #100921 55%,
+      #33324d 63%,
+      #090814 74%,
+      #160920 85%,
+      #473759 90%,
+      #070714
+    );
+  box-shadow: 2px 6px 9px #0009;
+  animation: insertDisc 0.88s 0.2s both;
+}
+.disc b {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 39%;
+  aspect-ratio: 1;
+  color: var(--ink);
+  font: 400 min(3cqw, 7cqh)/1 Anton;
+  background: radial-gradient(
+    #0b0b0f 4%,
+    var(--lime) 5% 57%,
+    #13131f 58% 59%,
+    var(--lime) 60%
+  );
+  letter-spacing: 0.14em;
+  animation: spin 3.6s linear infinite paused;
+}
+.disc[data-spin="true"] b {
+  animation-play-state: running;
+}
+@keyframes insertDisc {
+  from {
+    transform: translateX(-50%) rotate(-150deg);
+  }
+}
+.musicBtns > * {
+  border-radius: 0;
+  font-size: clamp(12px, 1.7cqw, 16px);
+}
+.musicBtns button:first-child {
+  background: var(--lime);
+}
+.musicBtns button:nth-child(3) {
+  background: var(--pink);
+}
+.musicBars i {
+  border-radius: 0;
+}
+@container (aspect-ratio < 1/1) {
+  .pressing {
+    width: min(86cqw, 55cqh);
+  }
+  .disc b {
+    font-size: 6cqw;
+  }
+  .musicScene {
+    gap: 5.1cqh;
+  }
+  .musicCopy {
+    width: 98%;
+  }
+  .musicCopy h1 {
+    font-size: min(10.5cqw, 6.5cqh);
+  }
+}
+@container (aspect-ratio < 1/1) and (height < 550px) {
+  .pressing {
+    width: 40cqh;
+  }
+  .musicScene {
+    gap: 3.9cqh;
+  }
+  .musicCopy h1 {
+    font-size: 6cqh;
+  }
+}
+@container (aspect-ratio >= 1/1) and (height < 520px) {
+  .pressing {
+    width: min(34cqw, 74cqh);
+  }
+  .musicBtns {
+    gap: 3px;
+  }
+}

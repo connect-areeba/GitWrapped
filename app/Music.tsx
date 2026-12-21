@@ -10,9 +10,13 @@ import { useAudio } from "./Sound";
 export default function Music({
   data,
   paused,
+  onShare,
+  reduced,
 }: {
   data: Recap;
   paused: boolean;
+  onShare?: () => void;
+  reduced?: boolean;
 }) {
   const { available, playing } = useAudio();
   const bars = useRef<HTMLDivElement>(null);
@@ -37,6 +41,7 @@ export default function Music({
   }, [data]);
   useEffect(() => {
     if (
+      reduced ||
       !playing ||
       paused ||
       matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -63,16 +68,22 @@ export default function Music({
       cancelAnimationFrame(frame);
       children.forEach((el) => el.style.removeProperty("transform"));
     };
-  }, [playing, paused]);
+  }, [playing, paused, reduced]);
   return (
     <div className="musicScene">
-      <div className="album">
-        <div dangerouslySetInnerHTML={{ __html: fingerprint(data, 2) }} />
-        <span>GW / {data.year}</span>
-        <strong>{signature(data)}</strong>
+      <div className="pressing" aria-hidden>
+        <div className="disc" data-spin={playing && !paused && !reduced}>
+          <b>GW</b>
+        </div>
+        <div className="album">
+          <div dangerouslySetInnerHTML={{ __html: fingerprint(data) }} />
+          <span>STEREO ✦ GW / {data.year}</span>
+          <strong>{signature(data)}</strong>
+          <i />{" "}
+        </div>
       </div>
       <div className="musicCopy">
-        <small>Your year in sound</small>
+        <small>V / Your year in sound</small>
         <h1>{trackTitle(data)}</h1>
         <b>
           {summary.genre} · {summary.tempo} BPM · {summary.voice}
@@ -89,9 +100,9 @@ export default function Music({
         </div>
         <p>
           {data.commits
-            ? "Monthly commits shape the melody, active days set the rhythm and streaks stretch the chords."
+            ? "Monthly commits trace the melody. Active days set the beat."
             : "A quiet public year leaves a sparse, spacious melody."}{" "}
-          Repo languages colour the synth.
+          {data.language && "Repo languages colour the synth."}
         </p>
         <div className="musicBtns">
           {available && (
@@ -101,6 +112,11 @@ export default function Music({
               </button>
               <button onClick={() => listen(true, true)}>Replay</button>
             </>
+          )}
+          {onShare && (
+            <button onClick={onShare} aria-label="Share album artwork">
+              Artwork
+            </button>
           )}
           {url ? (
             <a

@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { chromium, webkit, firefox } from "playwright";
 import assert from "node:assert/strict";
 const kind = process.argv[2] || "edge";
@@ -43,6 +44,8 @@ try {
   await p.getByLabel("Master volume").fill("40");
   await p.getByLabel("Background music").check();
   await p.getByLabel("Sound effects").check();
+  await p.getByLabel("Music level").fill("75");
+  await p.getByLabel("Effects level").fill("60");
   await btn("Done").click();
   await p.locator(".hint button").click();
   await p.locator('[data-slide="1"]').waitFor();
@@ -74,6 +77,11 @@ try {
   console.log("mute, resume, replay, WAV", wav);
   const download = p.waitForEvent("download");
   await p.locator(".musicBtns a").click();
+  const out = process.env.SAMPLE_DIR;
+  if (out) {
+    await mkdir(out, { recursive: true });
+    await (await download).saveAs(out + "/soundtrack.wav");
+  }
   console.log("download", (await download).suggestedFilename());
   for (const [width, height] of [
     [320, 568],
@@ -118,6 +126,14 @@ try {
     });
     console.log("movie", result);
     assert(result[3]);
+    assert(Math.abs(result[2] - 18) < 0.6);
+    if (out) {
+      const [movie] = await Promise.all([
+        p.waitForEvent("download"),
+        p.getByText("Save video").click(),
+      ]);
+      await movie.saveAs(out + "/recap." + result[0].split("/")[1]);
+    }
   }
   assert.deepEqual(errors, []);
 } finally {
