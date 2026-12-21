@@ -1,0 +1,302 @@
+.intro {
+  --cap: 72px;
+  --space: 44cqw;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7cqw;
+  color: #fff9ed;
+  background: #100b24;
+}
+.intro-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(
+      ellipse at 25% 44%,
+      color-mix(in srgb, var(--primary) 68%, #211054),
+      transparent 54%
+    ),
+    radial-gradient(ellipse at 100% 120%, #5525ff, transparent 66%), #100921;
+  animation: helloFade 0.85s both;
+}
+.intro-field i {
+  position: absolute;
+  aspect-ratio: 1;
+  opacity: 0.25;
+  background: var(--accent);
+  animation: helloDrift 4s alternate infinite ease-in-out both;
+  border-radius: 20%;
+}
+.intro-disc {
+  position: relative;
+  width: min(33cqw, 57cqh);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  animation: helloZoom 0.7s 0.48s both cubic-bezier(0.17, 1.45, 0.42, 1);
+}
+.intro-disc:before,
+.intro-disc:after {
+  content: "";
+  position: absolute;
+  inset: -9%;
+  border-radius: 50%;
+  border: 1px solid #ffffffa6;
+  rotate: -26deg;
+  scale: 1.35 0.53;
+  z-index: -1;
+}
+.intro-disc:after {
+  scale: 1;
+  rotate: 0deg;
+  border-style: dashed;
+  opacity: 0.6;
+}
+.intro-trace {
+  position: absolute;
+  inset: -39%;
+  z-index: -2;
+  opacity: 0.52;
+  mask-image: radial-gradient(#000 30%, #0009 60%, transparent 72%);
+}
+.intro-disc :is(svg, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.intro-ring {
+  width: 91%;
+  aspect-ratio: 1;
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-shadow: 0 18px 35px #10052380;
+}
+.intro-ring:before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    #f4bfff,
+    #7fe7ff,
+    #fff,
+    #ff92c7,
+    #7649ff,
+    #fff,
+    var(--accent),
+    #fff,
+    #f4bfff
+  );
+  animation: spin 6s linear infinite;
+}
+.intro-ring > * {
+  position: absolute;
+  width: 94% !important;
+  height: 94% !important;
+  overflow: hidden;
+  background: linear-gradient(140deg, var(--primary), #19112c);
+  border: 3px solid #130e25;
+  border-radius: 50%;
+}
+.intro-disc b {
+  position: absolute;
+  bottom: 3%;
+  right: 1%;
+  font: 400 min(4.5cqw, 7cqh)/1 Anton;
+  color: #110e22;
+  padding: 0.16em 0.32em;
+  background: var(--lime);
+  rotate: -12deg;
+  border-radius: 0.12em;
+  box-shadow: 0 0.07em #100822;
+}
+.intro-disc em {
+  position: absolute;
+  font: 900 min(4cqw, 6cqh)/1 monospace;
+  animation:
+    helloFade 0.5s 1.75s both,
+    helloFloat 3s alternate infinite;
+}
+.intro-disc em:nth-of-type(1) {
+  top: 8%;
+  left: -9%;
+  rotate: -16deg;
+}
+.intro-disc em:nth-of-type(2) {
+  top: 1%;
+  right: -12%;
+  rotate: 13deg;
+  color: var(--lime);
+}
+.intro-disc em:nth-of-type(3) {
+  bottom: 7%;
+  left: -6%;
+  color: var(--accent);
+}
+.intro-disc em:nth-of-type(4) {
+  top: 45%;
+  right: -14%;
+  color: #ff7630;
+  font-size: min(8cqw, 13cqh);
+}
+.intro-copy {
+  text-shadow: 0 2px 9px #10092199;
+  width: var(--space);
+  overflow-wrap: anywhere;
+  position: relative;
+}
+.intro-copy code {
+  font: bold clamp(12px, 2.4cqh, 22px) monospace;
+  letter-spacing: 0.14em;
+  color: var(--lime);
+  animation: helloFade 0.4s 0.18s both;
+}
+.intro-copy code:after {
+  content: "";
+  display: inline-block;
+  width: 0.52em;
+  height: 0.95em;
+  background: currentColor;
+  margin-left: 0.45em;
+  vertical-align: middle;
+  animation: helloCursor 0.64s infinite steps(2);
+}
+.intro-copy h1 {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0.24em 0 0.1em;
+  font-size: clamp(
+    21px,
+    min(11cqh, calc(var(--space) * 1.48 / var(--letters))),
+    94px
+  );
+  letter-spacing: -0.065em;
+  line-height: 1.1;
+  animation: type 0.65s 0.95s steps(var(--letters)) both;
+}
+.intro-copy .intro-name {
+  font-size: max(
+    16px,
+    min(var(--cap), 7cqh, calc(var(--space) / var(--chars)))
+  );
+  letter-spacing: -0.035em;
+  line-height: 1.15;
+}
+.intro-copy div.intro-name {
+  color: #dfd6ff;
+  font-weight: 600;
+  animation: helloSlide 0.5s 1.5s both;
+}
+.intro-copy p {
+  font-size: clamp(14px, min(3.3cqh, 2cqw), 32px);
+  font-weight: 520;
+  line-height: 1.32;
+  letter-spacing: -0.025em;
+  margin: 4cqh 0 0;
+  animation: helloSlide 0.5s 1.85s both;
+}
+.intro-copy strong {
+  color: var(--lime);
+}
+@media (max-width: 1023px) {
+  .intro {
+    --cap: 56px;
+  }
+}
+@media (max-width: 599px) {
+  .intro {
+    --cap: 48px;
+  }
+}
+@media (max-width: 411px) {
+  .intro {
+    --cap: 40px;
+  }
+}
+@media (max-width: 359px) {
+  .intro {
+    --cap: 32px;
+  }
+}
+@container (aspect-ratio < 1.14) {
+  .intro {
+    --space: 88cqw;
+    flex-direction: column;
+    gap: 6cqh;
+    text-align: center;
+  }
+  .intro-field {
+    background:
+      radial-gradient(
+        ellipse at 48% 32%,
+        color-mix(in srgb, var(--primary) 65%, #3319cf),
+        transparent 51%
+      ),
+      radial-gradient(ellipse at 20% 120%, #6228fa, transparent 55%), #11092a;
+  }
+  .intro-disc {
+    width: min(58cqw, 38cqh);
+  }
+  .intro-disc b {
+    font-size: min(8cqw, 6cqh);
+  }
+  .intro-disc em {
+    font-size: min(7cqw, 5cqh);
+  }
+  .intro-copy h1 {
+    margin-inline: auto;
+    font-size: clamp(
+      21px,
+      min(8.7cqh, calc(var(--space) * 1.55 / var(--letters))),
+      84px
+    );
+  }
+  .intro-copy p {
+    margin-top: 3cqh;
+    font-size: clamp(14px, min(3cqh, 4.9cqw), 26px);
+  }
+}
+@keyframes helloZoom {
+  from {
+    scale: 0.4;
+    opacity: 0;
+  }
+}
+@keyframes helloSlide {
+  from {
+    translate: 0 14px;
+    opacity: 0;
+  }
+}
+@keyframes helloFade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes helloCursor {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes helloFloat {
+  to {
+    translate: 0 -10px;
+  }
+}
+@keyframes helloDrift {
+  from {
+    opacity: 0;
+  }
+  to {
+    translate: 0 -40px;
+    opacity: 0.34;
+  }
+}

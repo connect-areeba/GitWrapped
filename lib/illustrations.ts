@@ -37,11 +37,12 @@ const star = (x: number, y: number, c = paper, s = 1) =>
   path("M0-14Q2-2 12 0Q2 2 0 14Q-2 2-12 0Q-2-2 0-14", c) +
   "</g>";
 const eye = (x: number, y: number, c = paper) =>
+  '<g class="mascot-eye">' +
   orb(x, y, 12, c) +
   orb(x + 1, y, 5, ink) +
   '<g stroke="none">' +
   orb(x + 4, y - 3, 2.6, paper) +
-  "</g>";
+  "</g></g>";
 const pair = (y: number, c = paper, gap = 15) =>
   eye(100 - gap, y, c) + eye(100 + gap, y, c);
 const visor = (y: number, c = lime) =>

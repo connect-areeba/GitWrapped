@@ -520,7 +520,7 @@ select {
     max-height: 235vw;
     padding: env(safe-area-inset-top) 4vw env(safe-area-inset-bottom);
     display: grid;
-    grid-template-rows: clamp(46px, 7dvh, 82px) auto minmax(0, 1fr) auto;
+    grid-template-rows: clamp(46px, 7dvh, 82px) auto minmax(0, 1fr) auto auto;
     align-items: center;
     background: radial-gradient(ellipse at center, #6316f9 45%, #7047ff);
   }
@@ -756,4 +756,36 @@ select {
 .sound:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.hero > .sound-invite {
+  position: absolute;
+  top: 2vw;
+  left: 50%;
+  translate: -50%;
+  z-index: 4;
+  white-space: nowrap;
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .hero > .sound-invite {
+    font-size: 12px;
+    top: 1vw;
+    gap: 0;
+  }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .hero > .sound-invite {
+    position: relative;
+    inset: auto;
+    translate: none;
+    grid-row: 4;
+  }
+}
+@media (max-width: 700px) and (orientation: landscape) {
+  .hero > .sound-invite {
+    top: 15%;
+    left: 75%;
+    font-size: 11px;
+    gap: 0;
+  }
 }

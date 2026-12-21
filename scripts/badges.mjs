@@ -17,7 +17,7 @@ try {
   const medals = page.locator(".medals button");
   await medals.first().waitFor();
   await page.waitForTimeout(1000);
-  await mkdir("docs/qa", { recursive: true });
+  await mkdir(process.env.SCREENSHOT_DIR || "docs/qa", { recursive: true });
   console.log(
     await page
       .locator("dialog")
@@ -31,7 +31,9 @@ try {
         ]),
       ),
   );
-  await page.screenshot({ path: "docs/qa/badge-gallery.png" });
+  await page.screenshot({
+    path: (process.env.SCREENSHOT_DIR || "docs/qa") + "/badge-gallery.png",
+  });
   for (const item of [medals.first(), medals.last()]) {
     await item.click();
     const [dl] = await Promise.all([

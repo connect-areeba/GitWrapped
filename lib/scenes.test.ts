@@ -22,7 +22,7 @@ test("demo has one ordered scene for every reveal with coherent activity totals"
     const d = demoData(2026, friend);
     assert.deepEqual(
       scenes(d).map((s) => s.id),
-      Array.from({ length: 18 }, (_, i) => i + 1),
+      [...Array.from({ length: 16 }, (_, i) => i + 1), 19, 17, 18],
     );
     assert.equal(d.contributions, d.commits + d.prs + d.issues + d.reviews);
     for (const list of [d.months, d.weekdays!, Object.values(d.languages!)])
@@ -35,7 +35,7 @@ test("demo has one ordered scene for every reveal with coherent activity totals"
 test("absent fields never become invented numeric scenes", () => {
   assert.deepEqual(
     scenes(sparse).map((s) => s.id),
-    [1, 3, 12, 17, 18],
+    [1, 3, 12, 19, 17, 18],
   );
   const zero = scenes({
     ...sparse,
@@ -48,7 +48,7 @@ test("absent fields never become invented numeric scenes", () => {
   });
   assert.deepEqual(
     zero.map((s) => s.id),
-    [1, 2, 3, 8, 11, 12, 13, 15, 17, 18],
+    [1, 2, 3, 8, 11, 12, 13, 15, 19, 17, 18],
   );
   assert.equal(zero.find((s) => s.id === 8)?.value, "20");
 });

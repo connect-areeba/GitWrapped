@@ -20,6 +20,8 @@ export interface Recap {
   sampleSize?: number;
   external?: number;
   repoCount?: number;
+  daily?: number[];
+  displayName?: string;
   avatar?: string;
   partial?: boolean;
   elapsed?: number;

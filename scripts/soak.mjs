@@ -23,24 +23,49 @@ try {
   const samples = [];
   for (let j = 0; j < 60; j++) {
     await p.keyboard.press("Home");
-    for (let i = 1; i <= 18; i++) {
-      await slide(i).waitFor();
-      if (i < 18) await p.keyboard.press("ArrowRight");
+    for (const i of [
+      ...Array.from({ length: 16 }, (_, j) => j + 1),
+      19,
+      17,
+      18,
+    ]) {
+      await slide(i)
+        .waitFor({ timeout: 6000 })
+        .catch(async (e) => {
+          console.log(
+            j,
+            i,
+            failures,
+            await p.evaluate(() => [
+              document.activeElement.tagName,
+              document.querySelector("article")?.dataset.slide,
+              document.body.innerText.slice(-180),
+            ]),
+          );
+          throw e;
+        });
+      if (i !== 18) await p.keyboard.press("ArrowRight");
     }
+    // Compare the same fully loaded pack on every pass, including the lazy first load.
+    await p.locator('.gw-pack[data-ready="true"]').waitFor();
     await p.waitForTimeout(280);
     await c.send("HeapProfiler.collectGarbage");
     const { usedSize } = await c.send("Runtime.getHeapUsage");
     const { nodes } = await c.send("Memory.getDOMCounters");
     samples.push({ bytes: usedSize, nodes });
   }
+  console.log(samples.filter((x,i)=>i===0||i%10===9));
   assert.deepEqual(failures, []);
   assert(
     Math.max(...samples.map((s) => s.nodes)) -
       Math.min(...samples.map((s) => s.nodes)) <
       12,
   );
-  await writeFile("docs/qa/replay.json", JSON.stringify(samples, null, 2));
-  console.log(samples.filter((x, i) => i % 10 === 9));
+  await writeFile(
+    (process.env.SCREENSHOT_DIR || "docs/qa") + "/replay.json",
+    JSON.stringify(samples, null, 2),
+  );
+
 } finally {
   await browser.close();
 }

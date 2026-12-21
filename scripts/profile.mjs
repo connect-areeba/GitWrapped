@@ -52,13 +52,20 @@ try {
     .locator(".stars canvas")
     .evaluate((e) => [e.width, e.height, !e.hidden]);
   if (gpu[2]) assert(gpu[0] > 0);
-  await p.screenshot({ path: "docs/qa/star.png" });
+  await p.screenshot({
+    path: (process.env.SCREENSHOT_DIR || "docs/qa") + "/star.png",
+  });
   const samples = [];
   for (let j = 0; j < 20; j++) {
     await p.keyboard.press("Home");
-    for (let i = 1; i <= 18; i++) {
+    for (const i of [
+      ...Array.from({ length: 16 }, (_, j) => j + 1),
+      19,
+      17,
+      18,
+    ]) {
       await slide(i).waitFor();
-      if (i < 18) await p.keyboard.press("ArrowRight");
+      if (i !== 18) await p.keyboard.press("ArrowRight");
     }
     await p.waitForTimeout(550);
     await c.send("HeapProfiler.collectGarbage");
@@ -114,10 +121,9 @@ try {
   console.log({ gpu, samples, failures });
   assert.deepEqual(failures, []);
   await writeFile(
-    "docs/qa/profile.json",
+    (process.env.SCREENSHOT_DIR || "docs/qa") + "/profile.json",
     JSON.stringify({ gpu, samples, failures }, null, 2),
   );
 } finally {
   await browser.close();
 }
-

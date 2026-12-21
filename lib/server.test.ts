@@ -52,6 +52,8 @@ test("private repositories are excluded and the configured request budget is res
       data: {
         user: {
           login: "user",
+          name: "  Test\u202e User ",
+          avatarUrl: "https://other.invalid/avatar",
           activity: {
             commits: groups,
             issues: groups,
@@ -65,6 +67,13 @@ test("private repositories are excluded and the configured request budget is res
   const result = await fetchRecap("user", 2026);
   assert.equal(calls.mock.callCount(), 1);
   assert.equal(result.commits, 1);
+  assert.equal(result.displayName, "Test User");
+  assert.equal(result.avatar, undefined);
+  assert.equal(result.daily?.[32], 1);
+  assert.equal(
+    result.daily?.reduce((a, b) => a + b, 0),
+    1,
+  );
   assert.equal(result.repo, "user/0");
   assert.equal(result.prs, 1);
   assert.equal(result.issues, 1);

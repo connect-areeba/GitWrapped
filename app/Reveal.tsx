@@ -1,20 +1,82 @@
 "use client";
-import { useRef, useEffect, useState, type PointerEvent } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from "react";
 import type { Recap } from "../lib/types";
+import { design, fingerprint } from "../lib/design";
+import { earned, personality, type RoastMode } from "../lib/identity";
 import { loadArt, drawCard } from "../lib/print";
-import "./studio.css";
+import { cue, victory } from "./Sound";
+import "./reveal.css";
 
-export default function Reveal({ data, demo }: { data: Recap; demo: boolean }) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const [error, fail] = useState(false);
+type Props = {
+  data: Recap;
+  demo: boolean;
+  onOpen?: (open: boolean) => void;
+  paused?: boolean;
+  reduceMotion?: boolean;
+  roastMode?: RoastMode;
+};
+type Step = "sealed" | "opening" | "open";
+
+export default function Reveal({
+  data,
+  demo,
+  onOpen,
+  paused = false,
+  reduceMotion = false,
+  roastMode,
+}: Props) {
+  const front = useRef<HTMLCanvasElement>(null),
+    back = useRef<HTMLCanvasElement>(null);
+  const start = useRef<[number, number] | null>(null),
+    dragged = useRef(false);
+  const [step, setStep] = useState<Step>("sealed"),
+    [reverse, flip] = useState(false);
+  const [ready, setReady] = useState(false),
+    [error, fail] = useState(false);
+  const elapsed = useRef(0),
+    notify = useRef(onOpen);
+  const look = useMemo(() => design(data), [data]);
+  const marks = useMemo(() => earned(data), [data]);
+  const art = useMemo(
+    () =>
+      'url("data:image/svg+xml;charset=utf-8,' +
+      encodeURIComponent(fingerprint(data, look.style)) +
+      '")',
+    [data, look.style],
+  );
+  const persona = personality(data);
+  const compact =
+    typeof navigator !== "undefined" && navigator.hardwareConcurrency <= 4;
+  const reduced =
+    reduceMotion ||
+    (typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    notify.current = onOpen;
+  }, [onOpen]);
   useEffect(() => {
     let disposed = false;
-    loadArt(data)
-      .then((art) => {
+    setReady(false);
+    fail(false);
+    loadArt(data, { roastMode })
+      .then((images) => {
         if (disposed) return;
-        const ctx = canvas.current!.getContext("2d")!;
-        ctx.setTransform(1.8, 0, 0, 1.8, 0, 0);
-        drawCard(ctx, data, art, 0, demo);
+        const scale = compact ? 1.2 : 1.8;
+        for (const card of [front.current!, back.current!]) {
+          card.width = Math.round(640 * scale);
+          card.height = Math.round(1000 * scale);
+          const ctx = card.getContext("2d")!;
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          drawCard(ctx, data, images, 0, demo, card === back.current);
+        }
+        setReady(true);
       })
       .catch(() => {
         if (!disposed) fail(true);
@@ -22,57 +84,255 @@ export default function Reveal({ data, demo }: { data: Recap; demo: boolean }) {
     return () => {
       disposed = true;
     };
-  }, [data, demo]);
-  function tilt(e: PointerEvent<HTMLDivElement>) {
-    e.stopPropagation();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const card = e.currentTarget,
-      box = card.getBoundingClientRect();
-    const x = (e.clientX - box.left) / box.width,
-      y = (e.clientY - box.top) / box.height;
-    card.style.transform =
-      "perspective(900px) rotateX(" +
-      (0.5 - y) * 22 +
-      "deg) rotateY(" +
-      (x - 0.5) * 30 +
-      "deg)";
-    card.style.setProperty("--shine", x * 100 + "%");
+  }, [data, demo, compact, roastMode]);
+  useEffect(() => {
+    if (step === "sealed") cue("buildup");
+  }, [step]);
+  useEffect(() => {
+    if (step !== "opening" || paused) return;
+    const offset = elapsed.current,
+      begun = performance.now();
+    const emit = (at: number, fn: () => void) =>
+      offset > at && at < 1850
+        ? undefined
+        : window.setTimeout(fn, Math.max(0, at - offset));
+    const timers = [
+      emit(360, () => cue("bass")),
+      emit(700, () => cue("shimmer")),
+      emit(1280, () => {
+        if (marks.length) cue("achievement");
+      }),
+      emit(1850, () => {
+        setStep("open");
+        notify.current?.(true);
+        victory(data);
+      }),
+    ];
+    return () => {
+      timers.forEach((t) => clearTimeout(t));
+      elapsed.current = offset + performance.now() - begun;
+    };
+  }, [step, paused, marks.length, data]);
+  function skip() {
+    setStep("open");
+    notify.current?.(true);
   }
-  function reset(e: PointerEvent<HTMLDivElement>) {
-    e.stopPropagation();
-    e.currentTarget.style.removeProperty("transform");
-    e.currentTarget.style.removeProperty("--shine");
+  function activate() {
+    if (step === "open") {
+      flip(!reverse);
+      cue("flip");
+      return;
+    }
+    if (step !== "sealed") return;
+    if (!ready && !error) return;
+    if (reduced || error) {
+      skip();
+      victory(data);
+      return;
+    }
+    elapsed.current = 0;
+    cue("pack");
+    setStep("opening");
   }
+  function reset(el: HTMLElement) {
+    el.style.removeProperty("--pitch");
+    el.style.removeProperty("--yaw");
+    el.style.removeProperty("--shine");
+  }
+  function tilt(e: PointerEvent<HTMLButtonElement>) {
+    if (!e.isPrimary) return;
+    if (
+      start.current &&
+      Math.hypot(e.clientX - start.current[0], e.clientY - start.current[1]) >
+        10
+    )
+      dragged.current = true;
+    if (reduced || step !== "open") return;
+    const el = e.currentTarget,
+      rect = el.getBoundingClientRect();
+    const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
+      y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
+    el.style.setProperty("--pitch", (0.5 - y) * 20 + "deg");
+    el.style.setProperty("--yaw", (x - 0.5) * 26 + "deg");
+    el.style.setProperty("--shine", x * 100 + "%");
+  }
+  const style = {
+    "--seal": look.primary,
+    "--edge": look.accent,
+    "--print": art,
+  } as CSSProperties;
   return (
     <div
-      className="gw-reveal"
+      className="gw-pack"
       data-interactive=""
-      onPointerDown={tilt}
-      onPointerMove={tilt}
-      onPointerLeave={reset}
-      onPointerCancel={reset}
-      onPointerUp={reset}
-      onClick={(e) => e.stopPropagation()}
+      data-state={step}
+      data-ready={ready || error}
+      data-face={reverse ? "back" : "front"}
+      data-paused={paused}
+      style={style}
     >
-      {error ? (
-        <p>Card preview unavailable. Try exporting again.</p>
-      ) : (
-        <canvas
-          width={1152}
-          height={1800}
-          role="img"
+      <div className="foilHeading">
+        <span>
+          {data.year} / {look.serial}
+        </span>
+        <strong>
+          {step === "open" ? (
+            look.title
+          ) : (
+            <>
+              Your card
+              <br />
+              is ready.
+            </>
+          )}
+        </strong>
+        <p>
+          {step === "open"
+            ? "Flip for stats, badges and your sound."
+            : "Tap or swipe the pack to reveal your card."}
+        </p>
+      </div>
+      <div className="foilShell">
+        <button
+          type="button"
+          className="unseal"
           aria-label={
-            "GitWrapped card for @" +
-            data.username +
-            " · " +
-            data.commits +
-            " commits · " +
-            data.streak +
-            " day streak"
+            step === "open"
+              ? reverse
+                ? "Flip card to front"
+                : "Flip card to back"
+              : "Open card pack"
           }
-          ref={canvas}
-        />
-      )}
+          aria-disabled={step === "opening" || (!ready && !error)}
+          onPointerDown={(e) => {
+            if (!e.isPrimary) return;
+            dragged.current = false;
+            start.current = [e.clientX, e.clientY];
+            e.currentTarget.setPointerCapture(e.pointerId);
+          }}
+          onPointerMove={tilt}
+          onPointerLeave={(e) => reset(e.currentTarget)}
+          onPointerCancel={(e) => {
+            reset(e.currentTarget);
+            start.current = null;
+          }}
+          onPointerUp={(e) => {
+            if (!e.isPrimary) return;
+            reset(e.currentTarget);
+            if (
+              start.current &&
+              step === "sealed" &&
+              Math.hypot(
+                e.clientX - start.current[0],
+                e.clientY - start.current[1],
+              ) >= 32
+            ) {
+              dragged.current = true;
+              activate();
+            }
+            start.current = null;
+          }}
+          onClick={(e) => {
+            if (!dragged.current || e.detail === 0) activate();
+            dragged.current = false;
+          }}
+        >
+          <span className="foilAura" />
+          <span className="cardLift">
+            <span className="gw-reveal" data-back={reverse}>
+              <canvas
+                ref={front}
+                aria-label={
+                  "Card front for @" +
+                  data.username +
+                  " · " +
+                  persona.name +
+                  " · " +
+                  data.commits +
+                  " commits"
+                }
+              />
+              <canvas
+                ref={back}
+                aria-label={
+                  "Card back for @" +
+                  data.username +
+                  " · " +
+                  marks.length +
+                  " achievements"
+                }
+              />
+              {error && (
+                <span className="foilError">
+                  Preview unavailable. Try Export.
+                </span>
+              )}
+            </span>
+          </span>
+          {step !== "open" &&
+            [0, 1].map((i) => (
+              <span key={i} aria-hidden className={"packet half" + i}>
+                <span className="sealBrand">
+                  ◀◀ GitWrapped <b>{data.year}</b>
+                </span>
+                <span className="sealTitle">
+                  CODE
+                  <br />
+                  PACK<span>.</span>
+                </span>
+                <span className="sealArt" />
+                <span className="sealID">
+                  {demo ? "DEMO · " : ""}
+                  {look.serial}
+                </span>
+                <span className="sealHint">
+                  {ready || error ? "Tap or swipe to open" : "Preparing card…"}
+                </span>
+              </span>
+            ))}
+          {step === "opening" && (
+            <span className="packStamp">
+              <span>@{data.username}</span>
+              <strong>{persona.name}</strong>
+              {marks.length > 0 && (
+                <small>
+                  {marks.length}{" "}
+                  {marks.length === 1 ? "achievement" : "achievements"} unlocked
+                </small>
+              )}
+            </span>
+          )}
+        </button>
+        <div className="foilTools">
+          {step === "open" ? (
+            <>
+              <button onClick={activate}>Flip card</button>
+              <button
+                onClick={() => {
+                  flip(false);
+                  setStep("sealed");
+                  notify.current?.(false);
+                }}
+              >
+                Replay reveal
+              </button>
+            </>
+          ) : (
+            <button onClick={skip}>Skip reveal</button>
+          )}
+        </div>
+      </div>
+      <span className="foilSR" role="status">
+        {step === "open"
+          ? look.title +
+            " · " +
+            (reverse ? "Back" : "Front") +
+            " · " +
+            persona.name
+          : step === "opening"
+            ? "Opening your card"
+            : "Your " + data.year + " card pack"}
+      </span>
     </div>
   );
 }

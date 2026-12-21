@@ -2,6 +2,7 @@ import type { Recap } from "./types";
 export function demoData(year: number, friend = false): Recap {
   const demo = {
     username: "demo",
+    displayName: "Nova Reyes",
     year,
     commits: 1284,
     prs: 93,
@@ -25,10 +26,11 @@ export function demoData(year: number, friend = false): Recap {
     repoCount: 23,
     elapsed: 365,
   };
-  return friend
+  const data = friend
     ? {
         ...demo,
         username: "pixel",
+        displayName: "Kai Park",
         repo: "pixel/radio",
         language: "Python",
         languages: { Python: 601, TypeScript: 245 },
@@ -44,4 +46,20 @@ export function demoData(year: number, friend = false): Recap {
         created: 6,
       }
     : demo;
+  // Distribute the fictional monthly totals across calendar dates for demo artwork.
+  const daily = data.months.flatMap((count, m) => {
+    const days = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
+    const weights = Array.from(
+      { length: days },
+      (_, i) => ((i * 17 + m * 13 + Number(friend)) % 31) ** 2,
+    );
+    const sum = weights.reduce((a, b) => a + b);
+    let used = 0;
+    return weights.map((w) => {
+      const from = Math.round((used * count) / sum);
+      used += w;
+      return Math.round((used * count) / sum) - from;
+    });
+  });
+  return { ...data, daily, elapsed: daily.length };
 }

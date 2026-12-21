@@ -1,63 +1,114 @@
 "use client";
-import { useState, useEffect } from "react";
-let ctx: AudioContext | undefined,
-  enabled = false;
-export function play(id = 0) {
-  const engine = ctx;
-  if (!enabled || !engine || document.hidden) return;
-  const notes =
-    id === 1
-      ? [770, 750, 890, 1240]
-      : id === 16
-        ? [440, 554, 659, 880]
-        : id === 17
-          ? [130, 261, 392, 523, 784]
-          : id === 18
-            ? [523, 784, 1046]
-            : id
-              ? [220, 440]
-              : [880];
-  notes.forEach((freq, i) => {
-    const oscillator = engine.createOscillator(),
-      gain = engine.createGain(),
-      t = engine.currentTime + i * 0.087;
-    oscillator.type = id < 2 ? "triangle" : "sine";
-    oscillator.frequency.setValueAtTime(freq, t);
-    oscillator.frequency.exponentialRampToValueAtTime(
-      freq * (id ? 1.1 : 0.3),
-      t + 0.06,
+import { useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  snapshot,
+  server,
+  subscribe,
+  cue,
+  configure,
+  checkAudio,
+  visibility,
+} from "../lib/music-engine";
+export { play, cue, pauseScene, stopScene, victory } from "../lib/music-engine";
+import "./music.css";
+
+export const useAudio = () => useSyncExternalStore(subscribe, snapshot, server);
+function toggle() {
+  const { on, fx, music } = snapshot();
+  configure({ on: !on, ...(!fx && !music ? { fx: true, music: true } : {}) });
+  if (!on) cue("startup");
+}
+export function Mix() {
+  const { on, music, fx, volume, available } = useAudio();
+  return (
+    <fieldset className="trackMix" disabled={!available}>
+      <legend>Audio mixer</legend>
+      <label>
+        <input type="checkbox" checked={on} onChange={toggle} />
+        Sound
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={fx}
+          onChange={(e) => {
+            configure({ fx: e.target.checked });
+            cue("ready");
+          }}
+        />
+        Sound effects
+      </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={music}
+          onChange={(e) => configure({ music: e.target.checked })}
+        />
+        Background music
+      </label>
+      <label>
+        Master volume {Math.round(volume * 100)}%
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value={Math.round(volume * 100)}
+          onChange={(e) => configure({ volume: +e.target.value / 100 })}
+        />
+      </label>
+    </fieldset>
+  );
+}
+export function SoundInvite() {
+  const { on, available } = useAudio(),
+    ref = useRef<HTMLDialogElement>(null);
+  if (!available)
+    return (
+      <small className="sound-invite">Audio unavailable in this browser</small>
     );
-    gain.gain.setValueAtTime(0.045, t);
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      t + (id > 15 ? 0.63 : id < 2 ? 0.05 : 0.24),
-    );
-    oscillator.connect(gain).connect(engine.destination);
-    oscillator.start(t);
-    oscillator.stop(t + 0.7);
-  });
-  if (id) {
-    const hum = engine.createOscillator(),
-      v = engine.createGain();
-    hum.frequency.value = 82.41;
-    v.gain.setValueAtTime(0.008, engine.currentTime);
-    v.gain.linearRampToValueAtTime(0, engine.currentTime + 3);
-    hum.connect(v).connect(engine.destination);
-    hum.start();
-    hum.stop(engine.currentTime + 3);
-  }
+  return (
+    <div className="sound-invite">
+      <button type="button" onClick={toggle} aria-pressed={on}>
+        {on ? "Sound on · Mute" : "Turn sound on for the full experience"}
+      </button>
+      <button type="button" onClick={() => ref.current?.showModal()}>
+        Mix
+      </button>
+      <dialog ref={ref} aria-label="Audio settings">
+        <Mix />
+        <button type="button" onClick={() => ref.current?.close()}>
+          Done
+        </button>
+      </dialog>
+    </div>
+  );
 }
 export default function Sound() {
-  const [on, set] = useState(enabled);
-  const [available, support] = useState(true);
+  const { on, available } = useAudio();
   useEffect(() => {
-    support(typeof AudioContext === "function");
-    function change() {
-      if (ctx && enabled)
-        void (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {});
+    checkAudio();
+    const button = (e: Event) =>
+      e.target instanceof Element ? e.target.closest("button,a") : null;
+    function press(e: Event) {
+      if (button(e)) cue("down");
     }
-    document.addEventListener("visibilitychange", change);
-    return () => document.removeEventListener("visibilitychange", change);
+    function up(e: Event) {
+      const el = button(e);
+      if (!el) return;
+      if (el.matches("a[download]")) {
+        cue("shutter");
+        cue("download");
+      } else if (el.closest(".medals")) cue("collect");
+      else cue("up");
+    }
+    document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("pointerdown", press, true);
+    document.addEventListener("click", up, true);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("click", up, true);
+    };
   }, []);
   return (
     <button
@@ -67,23 +118,7 @@ export default function Sound() {
       aria-label={available ? "Sound" : "Sound unavailable"}
       title={available ? "Sound" : "Sound unavailable in this browser"}
       aria-pressed={on}
-      onClick={() => {
-        try {
-          ctx ??= new AudioContext();
-          enabled = !enabled;
-          set(enabled);
-          void (enabled ? ctx.resume() : ctx.suspend()).catch(() => {
-            enabled = false;
-            set(false);
-            support(false);
-          });
-          play();
-        } catch {
-          enabled = false;
-          set(false);
-          support(false);
-        }
-      }}
+      onClick={toggle}
     >
       <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
         <path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z" />

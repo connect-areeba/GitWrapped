@@ -243,7 +243,6 @@
   rotate: -3deg;
   margin: 20px 0;
 }
-.console,
 .terminal {
   background: #15141c;
   padding: 2em;
@@ -251,12 +250,6 @@
   border-radius: 2em;
   rotate: -5deg;
   box-shadow: 1em 1em var(--purple);
-}
-.console div {
-  height: 25em;
-}
-.console img {
-  border-radius: 1em;
 }
 .sceneArt code {
   display: block;
@@ -677,18 +670,6 @@
 [data-slide="5"] .sceneArt {
   background: radial-gradient(ellipse at center, #fff9, transparent 70%);
 }
-[data-slide="1"] .sceneText h1 {
-  animation: reveal 0.6s 0.3s both;
-}
-[data-slide="1"] .console {
-  animation: bootUp 0.7s both;
-}
-@keyframes bootUp {
-  from {
-    scale: 1 0.01;
-    filter: brightness(2);
-  }
-}
 [data-slide="12"] circle {
   transform-box: fill-box;
   transform-origin: center;
@@ -701,7 +682,9 @@
   animation-delay: 0.9s;
 }
 [data-slide="17"] .mascot > div:nth-child(2) {
-  animation: spotlight 1s both;
+  animation:
+    spotlight 1s both,
+    helloFloat 2.4s 1s alternate infinite;
 }
 @keyframes spotlight {
   0% {
@@ -720,5 +703,57 @@
 @media (max-height: 430px) {
   .sheet {
     max-height: 100dvh;
+  }
+}
+
+.mascot-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: mascotBlink 4s 1s infinite;
+}
+@keyframes mascotBlink {
+  0%,
+  46%,
+  52%,
+  100% {
+    scale: 1;
+  }
+  49% {
+    scale: 1 0.07;
+  }
+}
+[data-slide="5"] .sceneText h1 {
+  text-transform: none;
+}
+.story > header span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+
+@container (aspect-ratio < 6/5) {
+  .stage
+    > article:is(
+      [data-slide="4"],
+      [data-slide="6"],
+      [data-slide="9"],
+      [data-slide="12"],
+      [data-slide="14"]
+    ) {
+    flex-direction: column-reverse;
+    justify-content: center;
+    gap: 8cqh;
+  }
+  :is([data-slide="6"], [data-slide="9"], [data-slide="12"]) .sceneText {
+    text-align: center;
+  }
+  :is([data-slide="6"], [data-slide="9"], [data-slide="12"]) .sceneText p {
+    margin-inline: auto;
+  }
+  :is([data-slide="7"], [data-slide="10"], [data-slide="13"]) .sceneText {
+    text-align: right;
+  }
+  :is([data-slide="7"], [data-slide="10"], [data-slide="13"]) .sceneText p {
+    margin-left: auto;
   }
 }

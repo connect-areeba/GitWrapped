@@ -159,7 +159,7 @@ export async function GET(request: Request) {
     const year = Number(
       process.env.WRAPPED_YEAR || new Date().getUTCFullYear(),
     );
-    const key = "gw:v2:" + year + ":" + username;
+    const key = "gw:v3:" + year + ":" + username;
     let entry = local.get(key);
     if (!entry || entry.until <= Date.now()) {
       let task = pending.get(key);

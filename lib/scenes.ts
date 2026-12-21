@@ -1,3 +1,4 @@
+import { trackTitle } from "./score";
 import type { Recap } from "./types";
 import { personality, earned } from "./identity";
 
@@ -163,6 +164,13 @@ export function scenes(d: Recap) {
       pink,
     );
   const p = personality(d);
+  add(
+    19,
+    "Your year in sound",
+    trackTitle(d),
+    "Your public activity, set to music.",
+    ink,
+  );
   add(17, "The verdict", p.name, p.description, p.color);
   add(18, "That’s a wrap", "@" + d.username, d.year + " · " + p.name, paper);
   return out;

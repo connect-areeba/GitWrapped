@@ -8,3 +8,6 @@ All four phases are complete. See PROGRESS.md for validation and limitations.
 
 ## Phase 2
 See PHASE_2.md and FINAL_QA_REPORT.md for the mobile redesign, interactive recaps, comparison, local media export, production checks and outstanding hosted verification.
+
+## Phase 3
+Personalized intro, sound, contribution art, cards and exports are implemented. Recheck the mobile browser and export matrix in docs/phase3/REPORT.md on changes. Next device checks include real iPhone Safari, Android Chrome, native share targets and audio interruptions.

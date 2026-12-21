@@ -261,3 +261,61 @@
   border-top: 1px solid;
   padding: 5px 0;
 }
+
+.vs-demo {
+  background: var(--black);
+  padding: 8px;
+  text-align: center;
+}
+.vs-pair article {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.vs article b,
+.vs-lists b {
+  display: block;
+  text-transform: none;
+  font-size: clamp(13px, 2.4vw, 18px);
+  max-width: 100%;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.vs-art {
+  width: 100%;
+  position: relative;
+  margin: auto 0;
+}
+.vs .vs-art img:first-child {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  opacity: 0.64;
+  animation: none;
+}
+.vs .vs-art img:nth-child(2) {
+  position: relative;
+  width: 84%;
+  aspect-ratio: 1;
+}
+.vs .vs-art .vs-photo {
+  position: absolute;
+  left: 3%;
+  top: 6%;
+  object-fit: cover;
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 2px solid;
+}
+.vs .vs-art .vs-photo[hidden] {
+  display: none;
+}
+.vs article + article .vs-photo {
+  left: auto;
+  right: 3%;
+}
+.vs article small {
+  font-size: clamp(12px, 2.4vw, 17px);
+}

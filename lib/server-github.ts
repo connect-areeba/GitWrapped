@@ -22,6 +22,7 @@ type Owned = {
 type Profile = {
   id: string;
   login: string;
+  name?: string | null;
   avatarUrl?: string;
   activity: Activity;
   prior?: { commits: Group[] };
@@ -48,7 +49,7 @@ query($login:String!, $from:DateTime!, $to:DateTime!${partition ? "" : ", $curso
     ${
       partition
         ? ""
-        : `avatarUrl(size:192)
+        : `name avatarUrl(size:320)
     ${ownerFields}
     prior:contributionsCollection(from:$previousFrom,to:$previousTo) {
       commits:commitContributionsByRepository(maxRepositories:100) ${counts}
@@ -212,7 +213,7 @@ function github() {
     if (
       result.errors?.some(
         (e: { path?: string[] }) =>
-          !["owned", "prior", "avatarUrl"].includes(e.path?.[1] ?? ""),
+          !["owned", "prior", "name", "avatarUrl"].includes(e.path?.[1] ?? ""),
       ) ||
       !result.data
     )
@@ -397,6 +398,18 @@ export async function fetchRecap(login: string, year: number): Promise<Recap> {
     stats.commits !== count(activities.flatMap((a) => a.commits));
   return {
     username: user.login,
+    displayName:
+      user.name
+        ?.trim()
+        .replace(/[\u0000-\u001F\u202A-\u202E\u2066-\u2069]/g, "")
+        .slice(0, 100) || undefined,
+    daily: Array.from(
+      { length: elapsed },
+      (_, i) =>
+        days.get(
+          new Date(Date.UTC(year, 0, 1 + i)).toISOString().slice(0, 10),
+        ) ?? 0,
+    ),
     year,
     ...stats,
     prs,

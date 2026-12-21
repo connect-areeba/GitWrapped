@@ -1,0 +1,430 @@
+.stage > article[data-slide="18"] {
+  background: radial-gradient(
+    ellipse at 72% 40%,
+    #56338c,
+    #181227 48%,
+    #0b0b0f 85%
+  ) !important;
+  color: #fff7dd !important;
+}
+[data-slide="18"] .sceneActions > * {
+  color: var(--ink);
+  background: var(--lime);
+}
+[data-slide="18"] .sceneActions > a {
+  background: white;
+}
+[data-slide="18"] .trading {
+  width: min(43cqw, calc(59cqh - 32px));
+}
+@container (aspect-ratio < 6/5) {
+  [data-slide="18"] .trading {
+    width: min(83cqw, calc(59cqh - 66px));
+  }
+  .stage > article[data-slide="18"] {
+    background: radial-gradient(
+      ellipse at center,
+      #56338c,
+      #181227 60%,
+      #0b0b0f
+    ) !important;
+  }
+}
+.gw-pack {
+  position: relative;
+  width: 100%;
+  font:
+    bold 14px "Inter Variable",
+    sans-serif;
+}
+.foilShell {
+  container-type: inline-size;
+}
+.foilHeading {
+  display: none;
+}
+@container (aspect-ratio >= 6/5) {
+  [data-slide="18"] .trading {
+    width: 90%;
+  }
+  .gw-pack {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-right: 4%;
+  }
+  .foilShell {
+    width: min(40cqw, calc(59cqh - 38px));
+  }
+  .foilHeading {
+    display: block;
+    width: 46cqw;
+    position: relative;
+    z-index: 1;
+    margin-bottom: 7cqh;
+    pointer-events: none;
+  }
+  .foilHeading span {
+    font: 750 clamp(12px, 2.7cqh, 24px) monospace;
+    color: var(--lime);
+  }
+  .foilHeading strong {
+    display: block;
+    text-transform: uppercase;
+    font: min(8cqw, 14cqh)/1.05 Anton;
+    letter-spacing: -0.04em;
+    margin: 3cqh 0;
+    overflow-wrap: anywhere;
+  }
+  .foilHeading p {
+    font-size: clamp(14px, 3.2cqh, 32px);
+    letter-spacing: -0.04em;
+    text-wrap: balance;
+  }
+  [data-slide="18"] .sceneActions {
+    left: 5%;
+    bottom: 6%;
+  }
+}
+.gw-pack .unseal {
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  width: 100%;
+  display: block;
+  aspect-ratio: 0.64;
+  touch-action: pinch-zoom;
+  perspective: 950px;
+  isolation: isolate;
+  outline-offset: 6px;
+}
+.packet,
+.foilAura,
+.cardLift,
+.gw-pack .gw-reveal,
+.gw-pack canvas,
+.packStamp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.packet {
+  background:
+    linear-gradient(
+      108deg,
+      #fff5 0%,
+      transparent 13%,
+      #0002 18%,
+      transparent 25% 78%,
+      #fff7 84%,
+      transparent 93%
+    ),
+    linear-gradient(
+      124deg,
+      #ffb1dd,
+      #97f3fc 14%,
+      #faffb7 25%,
+      #fed0fc 39%,
+      #9f9aec 48%,
+      #f6faff 60%,
+      #b7e8ff 68%,
+      #fffab4 76%,
+      #ffbfef 89%,
+      #bc9ae8
+    );
+  color: #110c19;
+  overflow: hidden;
+  rotate: -4deg;
+}
+.packet:before,
+.packet:after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5%;
+  border-bottom: 0.4cqw solid #0005;
+  background: repeating-linear-gradient(
+    90deg,
+    #0003,
+    #fff7 0.7cqw,
+    transparent 1.5cqw
+  );
+}
+.packet:after {
+  inset: auto 0 0;
+  rotate: 180deg;
+}
+.half0 {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% 43%,
+    62% 52%,
+    59% 49%,
+    25% 57%,
+    22% 54%,
+    0 61%
+  );
+}
+.half1 {
+  clip-path: polygon(
+    0 60.8%,
+    22% 53.8%,
+    25% 56.8%,
+    59% 48.8%,
+    62% 51.8%,
+    100% 42.8%,
+    100% 100%,
+    0 100%
+  );
+}
+.sealBrand,
+.sealHint,
+.sealID,
+.sealTitle,
+.sealArt {
+  position: absolute;
+}
+.sealBrand {
+  inset: 7.5% 5% auto;
+  font-size: 6cqw;
+  display: flex;
+  justify-content: space-between;
+  letter-spacing: -0.06em;
+  font-weight: 900;
+}
+.sealTitle {
+  top: 14%;
+  left: 4%;
+  font:
+    38cqw/0.96 Anton,
+    Impact,
+    sans-serif;
+  letter-spacing: -0.045em;
+  text-align: left;
+}
+.sealTitle span {
+  color: var(--seal);
+}
+.sealArt {
+  height: 34%;
+  aspect-ratio: 1;
+  right: -6%;
+  bottom: 12%;
+  background:
+    var(--print) center/cover,
+    #141222;
+  border-radius: 50%;
+  border: 1.6cqw solid var(--edge);
+  rotate: 15deg;
+  box-shadow: -1.7cqw 1.2cqw #100c19;
+}
+.sealID {
+  bottom: 19%;
+  left: 6%;
+  font: 800 5cqw monospace;
+  letter-spacing: -0.02em;
+  background: #fff;
+  color: #110c19;
+  padding: 1.5cqw;
+  rotate: -6deg;
+}
+.sealHint {
+  inset: auto 4% 7%;
+  padding: 4cqw 0;
+  background: #110c19;
+  color: white;
+  font-size: 6cqw;
+  font-weight: 820;
+  letter-spacing: -0.03em;
+}
+.foilTools {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 10px;
+  white-space: nowrap;
+}
+.foilTools button {
+  font-size: clamp(13px, 5cqw, 17px);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  color: #fff;
+}
+.gw-pack .cardLift {
+  visibility: hidden;
+  perspective: 950px;
+  transform: rotateX(var(--pitch, 0deg)) rotateY(var(--yaw, 0deg));
+  transition: transform 0.2s;
+}
+.gw-pack:not([data-state="sealed"]) .cardLift {
+  visibility: visible;
+}
+.gw-pack .gw-reveal {
+  transform-style: preserve-3d;
+  transition: transform 0.55s;
+  overflow: visible;
+  box-shadow: none;
+  isolation: auto;
+  animation: none;
+}
+.gw-pack .gw-reveal[data-back="true"] {
+  transform: rotateY(180deg);
+}
+.gw-pack .gw-reveal canvas {
+  backface-visibility: hidden;
+  border-radius: 4cqw;
+  box-shadow:
+    0 1cqw #cac9dd,
+    0 3cqw 8cqw #050307aa;
+}
+.gw-pack canvas + canvas {
+  transform: rotateY(180deg);
+}
+.gw-pack .cardLift:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 4cqw;
+  background: linear-gradient(
+    112deg,
+    transparent 28%,
+    #b7faff30 38%,
+    #ffceff70 44%,
+    #ffffdd25 50%,
+    transparent 67%
+  );
+  background-size: 300% 100%;
+  background-position: var(--shine, 0%) 0;
+  mix-blend-mode: screen;
+}
+.foilAura {
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--seal), transparent 67%);
+  opacity: 0.5;
+  scale: 1.7;
+  pointer-events: none;
+}
+.packStamp {
+  top: 39%;
+  height: fit-content;
+  inset-inline: -3%;
+  width: 106%;
+  background: #0b0b0f;
+  color: white;
+  padding: 4cqw 2cqw;
+  font-size: 6cqw;
+  rotate: -4deg;
+  overflow-wrap: anywhere;
+}
+.packStamp strong {
+  display: block;
+  font: 10cqw Anton;
+  color: var(--lime);
+  text-transform: uppercase;
+}
+.packStamp small {
+  display: block;
+  font-size: 5cqw;
+}
+.foilSR {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.foilError {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #19182c;
+}
+.gw-pack[data-state="sealed"] .packet {
+  animation: gwBreathe 2s ease-in-out infinite alternate;
+}
+.gw-pack[data-state="opening"] .half0 {
+  animation: gwTearTop 0.62s ease-in both;
+}
+.gw-pack[data-state="opening"] .half1 {
+  animation: gwTearBottom 0.72s ease-in both;
+}
+.gw-pack[data-state="opening"] .cardLift {
+  animation: gwRise 0.86s 0.3s cubic-bezier(0.15, 1.25, 0.4, 1) both;
+}
+.gw-pack[data-state="opening"] .cardLift:after {
+  animation: gwSweep 0.98s 0.78s both;
+}
+.gw-pack[data-state="opening"] .packStamp {
+  animation: gwStamp 0.97s 0.86s both;
+}
+.gw-pack[data-state="opening"] .packStamp small {
+  animation: gwBadge 0.2s 1.28s both;
+}
+.gw-pack[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+.stage[data-reduce="true"] .gw-pack * {
+  transition: none !important;
+}
+@keyframes gwBreathe {
+  to {
+    translate: 0 -1.5%;
+    rotate: -2deg;
+  }
+}
+@keyframes gwTearTop {
+  to {
+    translate: -50% -85%;
+    rotate: -23deg;
+    opacity: 0;
+  }
+}
+@keyframes gwTearBottom {
+  to {
+    translate: 50% 85%;
+    rotate: 23deg;
+    opacity: 0;
+  }
+}
+@keyframes gwRise {
+  from {
+    translate: 0 25%;
+    rotate: 8deg;
+    scale: 0.65;
+    opacity: 0;
+  }
+}
+@keyframes gwSweep {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes gwStamp {
+  0%,
+  100% {
+    scale: 0.5;
+    opacity: 0;
+  }
+  15%,
+  85% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes gwBadge {
+  from {
+    translate: 0 2em;
+    opacity: 0;
+  }
+}

@@ -2,9 +2,29 @@
 import { useEffect, useState, useRef } from "react";
 import type { Recap } from "../lib/types";
 import type { Scene } from "../lib/scenes";
-import { type Mode, formats, themes, loadArt, print } from "../lib/print";
+import {
+  type Mode,
+  type Hide,
+  type Side,
+  recapURL,
+  formats,
+  themes,
+  loadArt,
+  print,
+} from "../lib/print";
 import { videoType, memoryLimited, record } from "../lib/reel";
+import { cue } from "./Sound";
+import { styles, design } from "../lib/design";
+import type { RoastMode } from "../lib/identity";
 import "./studio.css";
+
+const privacy: Record<Hide, string> = {
+  avatar: "Hide avatar",
+  displayName: "Hide display name",
+  roast: "Hide roast",
+  repo: "Hide repository names",
+  qr: "Hide QR code",
+};
 
 type Props = {
   data: Recap;
@@ -12,11 +32,19 @@ type Props = {
   initial: Mode;
   scene: Scene;
   scenes: Scene[];
+  roastMode?: RoastMode;
 };
 type Format = keyof typeof formats;
 type Asset = { file: File; url: string };
 
-export default function Studio({ data, demo, scene, initial, scenes }: Props) {
+export default function Studio({
+  data,
+  demo,
+  scene,
+  initial,
+  scenes,
+  roastMode,
+}: Props) {
   const [mode, setMode] = useState<Mode | "video">(initial);
   const [format, setFormat] = useState<Format>(
     initial === "card"
@@ -25,6 +53,10 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
         ? "Story"
         : "Phone wallpaper",
   );
+  const [side, setSide] = useState<Side>("Front");
+  const [hide, setHide] = useState<Hide[]>([]);
+  const [style, setStyle] = useState<number | undefined>();
+  const [music, setMusic] = useState(false);
   const [theme, setTheme] = useState(0);
   const [sceneId, setSceneId] = useState(scene.id);
   const [asset, setAsset] = useState<Asset>();
@@ -37,14 +69,22 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null),
     active = useRef<AbortController | null>(null);
   const current = scenes.find((s) => s.id === sceneId) ?? scene;
-  const [width, height] = formats[format];
+
+  const dimensions = (name: Format) =>
+    name === "Standalone card" && side === "Both"
+      ? [2304, 1800]
+      : formats[name];
+  const [width, height] = dimensions(format);
   const prefix = "GitWrapped-" + data.username + "-" + data.year;
-  const url =
-    typeof window === "undefined"
-      ? ""
-      : location.origin +
-        "/?" +
-        (demo ? "demo=1" : "user=" + encodeURIComponent(data.username));
+  const url = recapURL(data, demo);
+  function turn(to: Side) {
+    if (to === side) return;
+    cue("flip");
+    setAsset(undefined);
+    setSide(to);
+  }
+  const canFlip = mode === "card" && side !== "Both";
+  const flip = () => turn(side === "Front" ? "Back" : "Front");
   const caption =
     (demo ? "Demo · " : "") +
     "@" +
@@ -96,12 +136,21 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
     setFallback("");
     if (mode === "video") return;
     async function generate(kind: Mode) {
-      const art = await loadArt(data);
+      const art = await loadArt(data, { hide, roastMode, style });
       if (disposed) return;
       const target = canvas.current!;
       target.width = width;
       target.height = height;
-      print(target.getContext("2d")!, data, art, kind, theme, current, demo);
+      print(
+        target.getContext("2d")!,
+        data,
+        art,
+        kind,
+        theme,
+        current,
+        demo,
+        side,
+      );
       target.toBlob((blob) => {
         if (disposed) return;
         if (!blob) {
@@ -109,7 +158,11 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
           return;
         }
         const id =
-          kind === "scene" ? current.id : kind === "card" ? theme + 1 : "art";
+          kind === "scene"
+            ? current.id
+            : kind === "card"
+              ? theme + 1 + "-" + side
+              : "art";
         publish(
           blob,
           prefix + "-" + kind + "-" + id + "-" + width + "x" + height + ".png",
@@ -125,7 +178,24 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
     return () => {
       disposed = true;
     };
-  }, [mode, width, height, current, data, demo, theme, prefix]);
+  }, [
+    mode,
+    width,
+    height,
+    current,
+    data,
+    demo,
+    theme,
+    prefix,
+    side,
+    hide,
+    roastMode,
+    style,
+    music,
+    hd,
+    audio,
+    long,
+  ]);
   async function movie() {
     const request = (active.current = new AbortController());
     setAsset(undefined);
@@ -133,7 +203,14 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
     setPct(0);
     try {
       const blob = await record(
-        data,
+        {
+          ...data,
+          avatar: hide.includes("avatar") ? undefined : data.avatar,
+          displayName: hide.includes("displayName")
+            ? undefined
+            : data.displayName,
+          repo: hide.includes("repo") ? null : data.repo,
+        },
         demo,
         scenes,
         hd,
@@ -141,6 +218,7 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
         audio,
         request.signal,
         setPct,
+        music,
       );
       if (!request.signal.aborted)
         publish(
@@ -217,8 +295,25 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
           <div className="studio-preview" aria-busy={!asset && !message}>
             <canvas
               ref={canvas}
-              role="img"
-              aria-label={mode + " preview for @" + data.username}
+              role={canFlip ? "button" : "img"}
+              tabIndex={canFlip ? 0 : undefined}
+              onClick={canFlip ? flip : undefined}
+              onKeyDown={
+                canFlip
+                  ? (e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        flip();
+                      }
+                    }
+                  : undefined
+              }
+              aria-label={
+                (canFlip ? "Flip " + side + " of " : "") +
+                mode +
+                " preview for @" +
+                data.username
+              }
               style={{ visibility: asset ? "visible" : "hidden" }}
             />
             {!asset && (
@@ -235,10 +330,46 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
         ) : null}
         <div className="studio-fields">
           {mode === "card" && (
+            <>
+              <div className="card-sides" role="group" aria-label="Card sides">
+                {(["Front", "Back", "Both"] as const).map((item) => (
+                  <button
+                    key={item}
+                    aria-pressed={side === item}
+                    onClick={() => turn(item)}
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+              <label>
+                Card theme
+                <select
+                  value={theme}
+                  onChange={(e) => setTheme(+e.target.value)}
+                >
+                  {themes.map((name, i) => (
+                    <option key={name} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
+          {(mode === "aura" || mode === "card") && (
             <label>
-              Card theme
-              <select value={theme} onChange={(e) => setTheme(+e.target.value)}>
-                {themes.map((name, i) => (
+              Contribution artwork
+              <select
+                value={style ?? ""}
+                onChange={(e) =>
+                  setStyle(e.target.value === "" ? undefined : +e.target.value)
+                }
+              >
+                <option value="">
+                  Personalized · {styles[design(data).style]}
+                </option>
+                {styles.map((name, i) => (
                   <option key={name} value={i}>
                     {name}
                   </option>
@@ -274,7 +405,7 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
                   )
                   .map((name) => (
                     <option key={name} value={name}>
-                      {name} · {formats[name].join(" × ")}
+                      {name} · {dimensions(name).join(" × ")}
                     </option>
                   ))}
               </select>
@@ -323,6 +454,19 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
                 />{" "}
                 Add synth sounds
               </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={music}
+                  disabled={
+                    running ||
+                    !videoType(true) ||
+                    typeof AudioContext === "undefined"
+                  }
+                  onChange={(e) => setMusic(e.target.checked)}
+                />{" "}
+                Add personalized music
+              </label>
               {running ? (
                 <>
                   <progress aria-label="Recording" value={pct} max="100" />
@@ -336,6 +480,37 @@ export default function Studio({ data, demo, scene, initial, scenes }: Props) {
                 </button>
               )}
             </>
+          )}
+          {mode !== "aura" && (
+            <details>
+              <summary>Export privacy</summary>
+              {(Object.keys(privacy) as Hide[])
+                .filter(
+                  (key) => mode === "card" || (key !== "qr" && key !== "roast"),
+                )
+                .map((key) => (
+                  <label key={key}>
+                    <input
+                      type="checkbox"
+                      disabled={running}
+                      checked={hide.includes(key)}
+                      onChange={(e) => {
+                        setAsset(undefined);
+                        setHide(
+                          e.target.checked
+                            ? [...hide, key]
+                            : hide.filter((k) => k !== key),
+                        );
+                      }}
+                    />
+                    {privacy[key]}
+                  </label>
+                ))}
+              <p>
+                These settings affect downloads. Links and QR codes open the
+                public recap.
+              </p>
+            </details>
           )}
           {asset && (
             <>

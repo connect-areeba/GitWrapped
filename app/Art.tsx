@@ -1,8 +1,8 @@
 import type { Recap } from "../lib/types";
 import { type Scene, days, peak, months } from "../lib/scenes";
-import { earned, badge, mascot, personality } from "../lib/identity";
+import { earned, badge } from "../lib/identity";
 import { aura } from "../lib/aura";
-import Reveal from "./Reveal";
+import { dressed } from "../lib/design";
 import dynamic from "next/dynamic";
 const Star = dynamic(() => import("./Star"), { ssr: false });
 const seq = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -41,20 +41,6 @@ function Matrix({ value }: { value: string }) {
 }
 function graphic(s: Scene, d: Recap, stopped: boolean) {
   switch (s.id) {
-    case 1:
-      return (
-        <div className="console">
-          <div>
-            {d.avatar &&
-            d.avatar.startsWith("https://avatars.githubusercontent.com/") ? (
-              <img src={d.avatar} referrerPolicy="no-referrer" alt="" />
-            ) : (
-              <img src="/computer.webp" alt="" />
-            )}
-          </div>
-          <code>$ git log --oneline ▋</code>
-        </div>
-      );
     case 2:
       return <Matrix value={s.value} />;
     case 3:
@@ -258,9 +244,7 @@ function graphic(s: Scene, d: Recap, stopped: boolean) {
       return (
         <div className="mascot">
           <div dangerouslySetInnerHTML={{ __html: aura(d) }} />
-          <div
-            dangerouslySetInnerHTML={{ __html: mascot(personality(d).id) }}
-          />
+          <div dangerouslySetInnerHTML={{ __html: dressed(d) }} />
         </div>
       );
   }
@@ -268,19 +252,13 @@ function graphic(s: Scene, d: Recap, stopped: boolean) {
 export default function Art({
   scene,
   data,
-  demo,
   stopped,
 }: {
   scene: Scene;
   data: Recap;
-  demo: boolean;
   stopped: boolean;
 }) {
-  return scene.id === 18 ? (
-    <div className="trading">
-      <Reveal data={data} demo={demo} />
-    </div>
-  ) : (
+  return (
     <div className="sceneArt" aria-hidden>
       {graphic(scene, data, stopped)}
     </div>

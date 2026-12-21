@@ -18,4 +18,8 @@ Run instructions, API limits and artwork notes are in README.md. No deployment w
 - The scene registry lives in lib/scenes.ts. See lib/demo.ts for the isolated fictional pair. Story.tsx manages playback and dialogs. Art.tsx and Star.tsx render illustrations. Studio.tsx uses print.ts and reel.ts for on-device exports. The original landing card remains independently downloadable.
 - Browser QA fixed nested modal stacking, keyboard focus recovery, tap interception, wide-screen layout, simulated keyboard sizing, unsupported Web Audio and zero-size WebGL. Local production checks include all three browser engines, live GitHub queries, generated file playback and repeated traversal.
 - See FINAL_QA_REPORT.md for metrics, docs/qa for captures and README.md for reproduction. Old screenshots at docs root show the initial six-slide version only.
-- Vercel rejected the local CLI login. No public release URL is confirmed. After the account is connected, verify project settings and required private environment values in Vercel, deploy main and rerun browser checks with the public BASE_URL. Do not paste or echo values. Exercise actual OS sharing, in-app browsers, notch and keyboard behavior and field Web Vitals on devices.
+- Vercel authentication restored. Existing production is https://gitwrapped-ten.vercel.app with GitHub main connected. Do not paste or echo values. Exercise actual OS sharing, in-app browsers, notch and keyboard behavior and field Web Vitals on devices.
+
+## Phase 3 · Personalization and sound
+- Added public display name and daily commit history to the v3 recap cache. The intro uses the canonical login and avatar with a mascot fallback.
+- Added 30 effect cues, generated music, card reveal, two-sided studio exports, seven calendar designs and personalized comparison. See docs/phase3/REPORT.md for tests and remaining device limitations.

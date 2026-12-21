@@ -1,3 +1,4 @@
+import { fingerprint } from "./design";
 import { personality } from "./identity";
 import type { Recap } from "./types";
 
@@ -47,6 +48,7 @@ export function aura(data: Recap) {
   <g transform="translate(500 500) rotate(${twist})" stroke="white">
     ${many(orbitCount, (i) => `<ellipse rx="${340 + i * 18}" ry="${100 + Math.floor(random() * 200)}" fill="none" transform="rotate(${(i * 180) / orbitCount})" opacity=".55"/>`)}
   </g>
+  <g transform="translate(-100 -100)" opacity=".55">${fingerprint(data)}</g>
   <g class="${key}spin"><g transform="translate(500 500) rotate(${twist})" fill="url(#${key}f)" stroke="white" stroke-width="2">
     ${many(lobes, (i) => `<path transform="rotate(${(360 * i) / lobes})" d="M-60 0 Q-195 -280 -20 -354 C148 -400 180 -182 0 0 Q-15 -125 -60 0Z"/>`)}
     <circle r="112"/><circle r="75" fill="${tint(20, 8)}"/><path d="M0 -63Q5 -5 63 0Q5 5 0 63Q-5 5 -63 0Q-5 -5 0 -63Z" fill="#fff"/>

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Recap } from "../lib/types";
 import Card from "./Card";
 import dynamic from "next/dynamic";
-import Sound, { play } from "./Sound";
+import Sound, { play, cue, SoundInvite } from "./Sound";
 import { demoData } from "../lib/demo";
 const Story = dynamic(() => import("./Story"), {
   loading: () => (
@@ -41,6 +41,8 @@ export default function Home({ year }: { year: number }) {
         input.current?.focus();
         return;
       }
+      cue("submit");
+      cue("processing");
       setLoading(true);
     }
     try {
@@ -65,6 +67,7 @@ export default function Home({ year }: { year: number }) {
           "",
           preview ? "?demo=1" : "?user=" + encodeURIComponent(data.username),
         );
+      cue("ready");
       setStory({ data, demo: preview });
       window.scrollTo(0, 0);
     } catch {
@@ -138,6 +141,7 @@ export default function Home({ year }: { year: number }) {
         <h1>
           <span>YOUR YEAR</span> <span>IN CODE.</span>
         </h1>
+        <SoundInvite />
         <div className="lookup" aria-busy={loading}>
           <form
             onSubmit={(e) => {

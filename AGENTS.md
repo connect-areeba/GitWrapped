@@ -28,3 +28,8 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Keep real and demo inputs separate. Run pnpm lint and pnpm coverage alongside type, unit and build checks.
 - Use scripts/verify.mjs with installed Edge, WebKit and Firefox. Browser scripts default to a loopback server and write docs/qa. Review screenshot diffs before committing.
 - Treat a passing local build and a verified public deployment as separate milestones. Store no private tokens or environment dumps in reports.
+
+## Phase 3 maintenance
+- Read docs/phase3/REPORT.md before changing the story, sound, or cards. Scene IDs are stable. Scene 19 precedes 17 and 18. Use the slide index for sequencing.
+- Scope daily totals to the same public commits as months and weekdays. Do not use unrestricted contribution calendars. Treat profile text as untrusted.
+- Keep Web Audio opt-in and card art deterministic. Preserve the seven existing production settings on the gitwrapped Hobby project. A push to main can publish automatically.

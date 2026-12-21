@@ -5,8 +5,11 @@ import type { Recap } from "../lib/types";
 import { gesture, scenes } from "../lib/scenes";
 import { personality, roast, type RoastMode } from "../lib/identity";
 import Art from "./Art";
-import Sound, { play } from "./Sound";
+import Sound, { play, Mix, stopScene, pauseScene } from "./Sound";
 import "./story.css";
+import Intro from "./Intro";
+const Music = dynamic(() => import("./Music"), { ssr: false });
+const Reveal = dynamic(() => import("./Reveal"), { ssr: false });
 const Studio = dynamic(() => import("./Studio"));
 const Collection = dynamic(() => import("./Collection"));
 function Count({
@@ -68,6 +71,7 @@ export default function Story({
     [hidden, setHidden] = useState(false),
     [paused, pause] = useState(false);
   const [mode, setMode] = useState<RoastMode>("Sarcastic");
+  const [opened, setOpened] = useState(false);
   const [motion, reduce] = useState(false);
   const scene = slides[index],
     last = index === slides.length - 1,
@@ -84,6 +88,7 @@ export default function Story({
   const timer = useRef(0),
     progress = useRef<HTMLDivElement>(null);
   function go(i: number) {
+    setOpened(false);
     setIndex(Math.min(slides.length - 1, Math.max(0, i)));
     replay((x) => x + 1);
     show(null);
@@ -93,6 +98,7 @@ export default function Story({
   useEffect(() => {
     const el = dialog.current!;
     el.focus();
+
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const preference = () => reduce(media.matches);
     preference();
@@ -116,8 +122,10 @@ export default function Story({
     return () => el.close();
   }, [panel]);
   useEffect(() => {
-    play(scene.id);
-  }, [run, scene.id]);
+    play(scene.id, data);
+    return stopScene;
+  }, [run, scene.id, data]);
+  useEffect(() => pauseScene(frozen), [frozen, run]);
   useEffect(() => {
     if (!auto) {
       progress.current?.style.removeProperty("transform");
@@ -145,6 +153,29 @@ export default function Story({
       img.src = adjacent === 9 ? "/owl.webp" : "/computer.webp";
     }
   }, [slides, index]);
+  // Listen outside lazy scene boundaries so keyboard navigation survives focus loss.
+  useEffect(() => {
+    function navigate(e: KeyboardEvent) {
+      if (
+        panel ||
+        e.defaultPrevented ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        (e.target as Element)?.closest?.("input,select,textarea")
+      )
+        return;
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight" && !last) go(index + 1);
+      if (e.key === "ArrowLeft" && index) go(index - 1);
+      if (e.key === "Home" || e.key === "End") {
+        e.preventDefault();
+        go(e.key === "Home" ? 0 : slides.length - 1);
+      }
+    }
+    document.addEventListener("keydown", navigate);
+    return () => document.removeEventListener("keydown", navigate);
+  });
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
   function release() {
@@ -167,17 +198,6 @@ export default function Story({
       className="story"
       ref={dialog}
       aria-label="GitWrapped story"
-      onKeyDown={(e) => {
-        if (panel) return;
-        if (e.key === "Escape") onClose();
-        if (e.key === "ArrowRight" && !last) go(index + 1);
-        if (e.key === "ArrowLeft" && index) go(index - 1);
-        if (e.key === "Home") {
-          e.preventDefault();
-          go(0);
-        }
-        if (e.key === "End") go(slides.length - 1);
-      }}
     >
       <header>
         <b>
@@ -185,7 +205,8 @@ export default function Story({
         </b>
         <span>
           {data.stale ? "Cached · " : ""}
-          {data.partial ? "Partial · " : ""}@{data.username}
+          {data.partial ? "Partial · " : ""}
+          {index ? "@" + data.username : ""}
         </span>
         <Sound />
         <button aria-label="Story menu" onClick={() => show("Menu")}>
@@ -259,47 +280,61 @@ export default function Story({
               : "var(--ink)",
           }}
         >
-          <div className="sceneText">
-            <strong>
-              {String(scene.id).padStart(2, "0")} / {scene.title}
-            </strong>
-            <h1
-              style={{
-                fontSize:
-                  (scene.value.length > 24
-                    ? 4.4
-                    : scene.value.length > 16
-                      ? 6
-                      : scene.value.length > 11
-                        ? 8
-                        : scene.value.length > 8
-                          ? 10
-                          : scene.value.length > 6
-                            ? 12
-                            : scene.value.length > 4
-                              ? 15
-                              : 20) + "em",
-              }}
-            >
-              {[2, 3, 8, 11, 13].includes(scene.id) ? (
-                <Count text={scene.value} freeze={frozen} reduce={motion} />
-              ) : (
-                scene.value
-              )}
-            </h1>
-            <p>
-              {scene.id === 17
-                ? roast(data, mode) || scene.caption
-                : scene.caption}
-            </p>
-          </div>
-          <Art
-            scene={scene}
-            data={data}
-            demo={demo}
-            stopped={frozen || motion}
-          />
-          {[16, 17, 18].includes(scene.id) && (
+          {scene.id === 1 ? (
+            <Intro data={data} />
+          ) : scene.id === 19 ? (
+            <Music data={data} paused={frozen} />
+          ) : scene.id === 18 ? (
+            <div className="trading">
+              <Reveal
+                data={data}
+                demo={demo}
+                onOpen={setOpened}
+                paused={frozen}
+                reduceMotion={motion}
+                roastMode={mode}
+              />
+            </div>
+          ) : (
+            <>
+              <div className="sceneText">
+                <strong>
+                  {String(index + 1).padStart(2, "0")} / {scene.title}
+                </strong>
+                <h1
+                  style={{
+                    fontSize:
+                      (scene.value.length > 24
+                        ? 4.4
+                        : scene.value.length > 16
+                          ? 6
+                          : scene.value.length > 11
+                            ? 8
+                            : scene.value.length > 8
+                              ? 10
+                              : scene.value.length > 6
+                                ? 12
+                                : scene.value.length > 4
+                                  ? 15
+                                  : 20) + "em",
+                  }}
+                >
+                  {[2, 3, 8, 11, 13].includes(scene.id) ? (
+                    <Count text={scene.value} freeze={frozen} reduce={motion} />
+                  ) : (
+                    scene.value
+                  )}
+                </h1>
+                <p>
+                  {scene.id === 17
+                    ? roast(data, mode) || scene.caption
+                    : scene.caption}
+                </p>
+              </div>
+              <Art scene={scene} data={data} stopped={frozen || motion} />
+            </>
+          )}
+          {([16, 17].includes(scene.id) || (last && opened)) && (
             <div className="sceneActions">
               {scene.id === 16 ? (
                 <button onClick={() => show("Badges")}>View badges ↗</button>
@@ -359,6 +394,7 @@ export default function Story({
           </header>
           {panel === "Menu" ? (
             <div className="options">
+              <Mix />
               <button onClick={() => go(index)}>Replay scene</button>
               <button onClick={() => go(0)}>Restart</button>
               <button
@@ -417,6 +453,7 @@ export default function Story({
             </div>
           ) : (
             <Studio
+              roastMode={mode}
               data={data}
               demo={demo}
               scene={scene}

@@ -49,7 +49,7 @@ try {
       const box = document
         .querySelector(".lookup form")
         .getBoundingClientRect();
-      const field = document.querySelector("input");
+      const field = document.querySelector(".lookup form input");
       return [
         document.documentElement.scrollWidth <= innerWidth,
         box.bottom <= innerHeight + 1,
@@ -62,7 +62,7 @@ try {
       await capture("home-" + width);
   }
   await p.setViewportSize({ width: 390, height: 844 });
-  const field = p.locator("input");
+  const field = p.locator(".lookup form input");
   await field.fill("a--b");
   await field.press("Enter");
   await p.locator(".lookup [role=alert]").waitFor();
@@ -113,10 +113,16 @@ try {
   await btn("Story menu").click();
   await btn("Autoplay on").click();
   await btn("Restart").click();
-  for (let i = 1; i <= 18; i++) {
+  for (const i of [
+    ...Array.from({ length: 16 }, (_, j) => j + 1),
+    19,
+    17,
+    18,
+  ]) {
     await slide(i).waitFor();
     await p.evaluate(() => document.fonts.ready);
-    if (i === 18) await p.waitForTimeout(450);
+    if (i === 18) await p.locator('.gw-pack[data-ready="true"]').waitFor();
+    if (i === 19) await p.locator('.musicScene a[download]').waitFor();
     await capture("scene-" + String(i).padStart(2, "0"));
     if (i === 16) {
       await btn("View badges ↗").click();
@@ -167,7 +173,7 @@ try {
   await p.locator(".lookup").waitFor();
   console.log(
     type,
-    "mobile, rotation, all 18 scenes, sound, tap, drag, hold, pause, replay, keyboard",
+    "mobile, rotation, all 19 scenes, sound, tap, drag, hold, pause, replay, keyboard",
     errors,
   );
   if (!process.env.SKIP_LIVE) {

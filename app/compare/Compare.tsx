@@ -5,6 +5,10 @@ import { comparison, validPair, handle } from "../../lib/compare";
 import { demoData } from "../../lib/demo";
 import { mascot } from "../../lib/identity";
 
+import { dressed, design, fingerprint } from "../../lib/design";
+const vector = (svg: string) =>
+  "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+
 type Match = { pair: [Recap, Recap]; demo: boolean };
 function character(id: number) {
   return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(mascot(id));
@@ -16,21 +20,11 @@ async function poster({ pair, demo }: Match) {
   canvas.width = 1080;
   canvas.height = 1350;
   const ctx = canvas.getContext("2d")!;
-  const sprites = await Promise.all(
-    people.map(async (person) => {
-      const image = new Image();
-      image.src = character(person.persona.id);
-      await image.decode();
-      return image;
-    }),
-  );
-  await Promise.all([
-    document.fonts.load("64px Anton"),
-    document.fonts.load('800 36px "Inter Variable"'),
-  ]);
+  const { loadArt } = await import("../../lib/print");
+  const art = await Promise.all(pair.map((d) => loadArt(d)));
   const ink = "#0B0B0F",
     paper = "#F7F5ED",
-    colors = ["#CEFF00", "#FF48B0"];
+    colors = art.map((a) => a.profile.accent);
   function rectangle(
     x: number,
     y: number,
@@ -53,6 +47,13 @@ async function poster({ pair, demo }: Match) {
     ctx.fillStyle = color;
     ctx.textAlign = "center";
     ctx.font = big ? size + "px Anton" : "800 " + size + 'px "Inter Variable"';
+
+    const natural = ctx.measureText(value).width;
+    if (!big && natural > max)
+      ctx.font =
+        "800 " +
+        Math.max(size * 0.62, (size * max) / natural) +
+        'px "Inter Variable"';
     ctx.fillText(value, x, y, max);
   }
   rectangle(0, 0, 1080, 1350, ink);
@@ -67,9 +68,29 @@ async function poster({ pair, demo }: Match) {
   people.forEach(({ name, persona }, i) => {
     const x = 270 + i * 540;
     rectangle(10 + 535 * i, 100, 525, 460, colors[i]);
-    text("@" + name, x, 162, 460, 42);
-    ctx.drawImage(sprites[i], x - 150, 170, 300, 300);
-    text(persona.name.toUpperCase(), x, 526, 460, 51, ink, true);
+
+    const { profile, photo, trace, icon } = art[i];
+    text("@" + name, x, 146, 470, 32);
+    ctx.save();
+    ctx.globalAlpha = 0.69;
+    ctx.drawImage(trace, x - 170, 147, 340, 340);
+    ctx.restore();
+    ctx.drawImage(icon, x - 146, 164, 292, 292);
+    if (photo) {
+      const cx = x + (i ? 1 : -1) * 193;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, 208, 43, 0, 2 * Math.PI);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(cx, 208, 39, 0, 2 * Math.PI);
+      ctx.clip();
+      ctx.drawImage(photo, cx - 39, 169, 78, 78);
+      ctx.restore();
+    }
+    text(persona.name.toUpperCase(), x, 499, 460, 49, ink, true);
+    text(profile.title, x, 541, 460, 29);
   });
   ctx.save();
   ctx.translate(540, 312);
@@ -151,13 +172,31 @@ function Result({ match }: { match: Match }) {
   }
   return (
     <section className="vs-result" aria-label="Comparison">
+      {demo && <p className="vs-demo">DEMO · {pair[0].year}</p>}
       <div className="vs-pair">
         {people.map((p, i) => (
-          <article key={p.name}>
+          <article
+            key={p.name}
+            style={{ backgroundColor: design(pair[i]).accent }}
+          >
             <b>@{p.name}</b>
-            <img src={character(p.persona.id)} alt="" />
+            <div className="vs-art">
+              <img src={vector(fingerprint(pair[i]))} alt="" />
+              <img src={vector(dressed(pair[i]))} alt="" />
+              {pair[i].avatar?.startsWith(
+                "https://avatars.githubusercontent.com/",
+              ) && (
+                <img
+                  className="vs-photo"
+                  src={pair[i].avatar}
+                  alt=""
+                  referrerPolicy="no-referrer"
+                  onError={(e) => (e.currentTarget.hidden = true)}
+                />
+              )}
+            </div>
             <h2>{p.persona.name}</h2>
-            <small>{demo ? "DEMO" : pair[i].year}</small>
+            <small>{design(pair[i]).title}</small>
           </article>
         ))}
         <strong aria-hidden="true">VS</strong>
@@ -203,8 +242,8 @@ function Result({ match }: { match: Match }) {
           : "No shared language found in this sample."}
       </p>
       <div className="vs-lists">
-        {people.map((p) => (
-          <div key={p.name}>
+        {people.map((p, i) => (
+          <div key={p.name} style={{ backgroundColor: design(pair[i]).accent }}>
             <b>@{p.name}</b>
             <p>{p.languages.join(", ") || "Languages unavailable"}</p>
             {p.badges.length ? (

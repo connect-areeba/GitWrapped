@@ -39,15 +39,16 @@ export async function record(
   sound: boolean,
   signal: AbortSignal,
   progress: (pct: number) => void,
+  includeMusic = false,
 ) {
-  const mimeType = videoType(sound);
+  const mimeType = videoType(sound || includeMusic);
   if (!mimeType || !scenes.length) throw new Error("Recording unavailable");
   const canvas = document.createElement("canvas");
   canvas.width = hd ? 1080 : 720;
   canvas.height = hd ? 1920 : 1280;
   const c = canvas.getContext("2d", { alpha: false });
   if (!c) throw new Error();
-  const audio = sound ? new AudioContext() : null;
+  const audio = sound || includeMusic ? new AudioContext() : null;
   const stream = canvas.captureStream(30);
   let frame = 0;
   try {
@@ -66,6 +67,10 @@ export async function record(
       ? scenes
       : scenes.filter((s) => [1, 2, 3, 4, 7, 16, 17, 18].includes(s.id));
     const duration = long ? Math.max(30000, list.length * 2800) : 18000;
+    const synth = includeMusic && audio ? await import("./music") : null;
+    const bed =
+      synth && audio ? synth.musicSource(audio, await synth.music(d)) : null;
+    signal.throwIfAborted();
     const chunks: Blob[] = [];
     return await new Promise<Blob>((resolve, reject) => {
       let last = -1;
@@ -92,7 +97,7 @@ export async function record(
           const position = (elapsed / duration) * list.length;
           const index = Math.floor(position);
           const local = position - index;
-          if (last !== index && audio && bus) {
+          if (last !== index && sound && audio && bus) {
             const oscillator = audio.createOscillator(),
               gain = audio.createGain();
             const time = audio.currentTime;
@@ -118,6 +123,15 @@ export async function record(
         }
       }
       recorder.start(1000);
+      if (bed && audio && bus) {
+        const gain = audio.createGain(),
+          end = audio.currentTime + duration / 1000;
+        bed.connect(gain).connect(bus);
+        gain.gain.setValueAtTime(0.75, audio.currentTime);
+        gain.gain.setValueAtTime(0.75, end - 1);
+        gain.gain.linearRampToValueAtTime(0, end);
+        bed.start();
+      }
       tick(start);
     });
   } finally {
