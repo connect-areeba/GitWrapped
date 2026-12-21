@@ -104,7 +104,10 @@ try {
   for (const title of ["The big number", "The favourite child"]) {
     await btn("Scene list").click();
     await btn(title).click();
-    if(title==="The favourite child"){await p.locator(".skipAward").click();await p.locator(".awardInfo").waitFor()}
+    if (title === "The favourite child") {
+      await p.locator(".skipAward").click();
+      await p.locator(".awardInfo").waitFor();
+    }
     await p.waitForTimeout(700);
     assert(
       await p

@@ -26,3 +26,11 @@ next-env.d.ts
 *.log
 .DS_Store
 Thumbs.db
+
+# Keep full-resolution browser runs local and publish compact evidence
+/docs/phase4/*
+!/docs/phase4/*.md
+!/docs/phase4/*.webp
+!/docs/phase4/*.json
+!/docs/phase4/soundtrack.wav
+!/docs/phase4/recap.mp4

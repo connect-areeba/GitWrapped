@@ -122,9 +122,13 @@ try {
     if (i === 19) await p.locator(".musicScene a[download]").waitFor();
     await capture("scene-" + String(i).padStart(2, "0"));
     if (i === 4) {
-      await p.locator(".silks button").nth(1).tap();assert.equal(await p.locator(".ribbons h1").textContent(),"Python");
+      await p.locator(".silks button").nth(1).tap();
+      assert.equal(await p.locator(".ribbons h1").textContent(), "Python");
     }
-    if(i===11){await p.locator(".district output button").click();assert.equal(await slide(11).count(),1)}
+    if (i === 11) {
+      await p.locator(".district output button").click();
+      assert.equal(await slide(11).count(), 1);
+    }
     if (i === 16) {
       await btn("View badges ↗").click();
       await p.waitForSelector(".sheet article a[href]");

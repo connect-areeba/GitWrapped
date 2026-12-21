@@ -12,3 +12,5 @@ Branch codex/phase-4-directors-cut starts at db920e8 on main. Preserve that comm
 
 ## Release and rollback
 Verify the branch on the existing gitwrapped project before merging. Confirm production deployment SHA and alias after main advances. If a release needs rollback, promote the retained db920e8 deployment in the same Vercel project, then revert the merge on main in a reviewed corrective commit. Never reset shared history. Keep previous cache namespaces isolated until expiry.
+
+See [Phase 4 release evidence](docs/phase4/REPORT.md) for the three review passes, 98 tests, browser checks, decoded samples, hardware gaps and Lighthouse results.

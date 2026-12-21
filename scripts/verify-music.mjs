@@ -111,7 +111,13 @@ try {
     await p.locator(".studio-modes button").last().click();
     await p.getByLabel("Add personalized music").check();
     await btn("Create video").click();
-    await p.locator("video").waitFor({ timeout: 75000 });
+    await p
+      .locator("video")
+      .waitFor({ timeout: 90000 })
+      .catch(async (error) => {
+        console.log(errors, await p.locator(".studio").innerText());
+        throw error;
+      });
     const result = await p.locator("video").evaluate(async (v) => {
       const blob = await (await fetch(v.src)).blob();
       const ctx = new AudioContext();

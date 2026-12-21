@@ -28,3 +28,5 @@ Run instructions, API limits and artwork notes are in README.md. No deployment w
 - Branch codex/phase-4-directors-cut began at db920e8. See PHASE_4.md for status and rollback.
 - Director metadata, dedicated scene artwork, repository awards and previews, six audio chapters, five physical card treatments, exports and QA scripts are integrated.
 - Baseline traversal and 84 tests passed. Visual review found inherited language and album styling, poor desktop alignment, and overflow on long award names. Updated CSS, controls and fallback sizing. The second mobile, desktop and long-name capture run found no overflowing controls or page errors.
+
+See [Phase 4 release evidence](docs/phase4/REPORT.md) for the three review passes, 98 tests, browser checks, decoded samples, hardware gaps and Lighthouse results.

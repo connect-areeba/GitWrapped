@@ -135,6 +135,8 @@ try {
       return [v.videoWidth, v.videoHeight, v.currentTime, v.duration];
     });
     assert.deepEqual(info.slice(0, 2), full ? [1080, 1920] : [720, 1280]);
+    if (!full && Number.isFinite(info[3]))
+      assert(Math.abs(info[3] - 18) < 0.75, String(info));
     if (full) {
       assert(info[3] > 48);
       assert(

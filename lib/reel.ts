@@ -47,10 +47,10 @@ export async function record(
   const canvas = document.createElement("canvas");
   canvas.width = hd ? 1080 : 720;
   canvas.height = hd ? 1920 : 1280;
-  const c = canvas.getContext("2d", { alpha: false });
+  const c = canvas.getContext("2d", { alpha: false, willReadFrequently: true });
   if (!c) throw new Error();
   const audio = sound || includeMusic ? new AudioContext() : null;
-  const stream = canvas.captureStream(30);
+  const stream = canvas.captureStream(24);
   let frame = 0;
   try {
     const bus = audio?.createMediaStreamDestination();
@@ -86,7 +86,8 @@ export async function record(
     signal.throwIfAborted();
     const chunks: Blob[] = [];
     return await new Promise<Blob>((resolve, reject) => {
-      let last = -1;
+      let last = -1,
+        lastPaint = -Infinity;
       const cancel = () => reject(new Error("Recording cancelled"));
       signal.addEventListener("abort", cancel, { once: true });
       recorder.ondataavailable = (e) => {
@@ -98,8 +99,8 @@ export async function record(
         if (!chunks.length) return reject(new Error("Empty recording"));
         resolve(new Blob(chunks, { type: recorder.mimeType.split(";")[0] }));
       };
-      const start = performance.now(),
-        audioStart = audio?.currentTime ?? 0;
+      let start = 0,
+        audioStart = 0;
       function tick(now: number) {
         if (signal.aborted) return;
         try {
@@ -108,9 +109,17 @@ export async function record(
             audio ? (audio.currentTime - audioStart) * 1000 : now - start,
           );
           if (elapsed >= duration) {
-            recorder.stop();
+            // Let the encoder drain its last frame before closing the track.
+            setTimeout(() => {
+              if (recorder.state === "recording") recorder.stop();
+            }, 120);
             return;
           }
+          if (elapsed - lastPaint < 1000 / 24 - 2) {
+            frame = requestAnimationFrame(tick);
+            return;
+          }
+          lastPaint = elapsed;
           const position = (elapsed / duration) * list.length;
           const index = Math.floor(position);
           const local = position - index;
@@ -143,18 +152,39 @@ export async function record(
           reject(error);
         }
       }
-      recorder.start(1000);
-      if (bed && audio && bus) {
-        const gain = audio.createGain(),
-          end = audio.currentTime + duration / 1000;
-        bed.connect(gain).connect(bus);
-        gain.gain.setValueAtTime(0.75, audio.currentTime);
-        gain.gain.setValueAtTime(0.75, end - 1);
-        gain.gain.linearRampToValueAtTime(0, end);
-        bed.loop = false;
-        bed.start();
+      // Warm up the canvas and wait for encoder startup before advancing the cut.
+      // The first painting can be expensive on devices with software rendering.
+      drawScene(c!, d, art, list[0], demo, 0.14);
+      c!.getImageData(0, 0, 1, 1);
+      const begin = () => {
+        if (signal.aborted || start || recorder.state !== "recording") return;
+        cancelAnimationFrame(frame);
+        start = performance.now();
+        audioStart = audio?.currentTime ?? 0;
+        if (bed && audio && bus) {
+          const gain = audio.createGain(),
+            end = audio.currentTime + duration / 1000;
+          bed.connect(gain).connect(bus);
+          gain.gain.setValueAtTime(0.75, audio.currentTime);
+          gain.gain.setValueAtTime(0.75, end - 1);
+          gain.gain.linearRampToValueAtTime(0, end);
+          bed.loop = false;
+          bed.start();
+        }
+        tick(start);
+      };
+      // Some encoders need fresh frames before firing the start event.
+      function prime() {
+        if (signal.aborted || start || recorder.state !== "recording") return;
+        c!.fillStyle = list[0].color;
+        c!.fillRect(0, 0, 1, 1);
+        frame = requestAnimationFrame(prime);
       }
-      tick(start);
+      recorder.onstart = begin;
+      recorder.start();
+      // Browsers may defer start until audio samples arrive.
+      setTimeout(begin, 60);
+      prime();
     });
   } finally {
     cancelAnimationFrame(frame);
