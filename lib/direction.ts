@@ -277,7 +277,6 @@ export function direct(
     reveal: id === 2 ? 1120 : id === 10 ? 970 : id === 17 ? 1920 : 160,
     description: [setup, value, caption].join(" "),
     reduce: "still",
-    arrangement: chapter(id),
   };
 }
 export type Direction = ReturnType<typeof direct>;

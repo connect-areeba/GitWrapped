@@ -222,7 +222,6 @@ export default function Story({
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
 
-  const reverse = !!pair && pair.from > pair.to;
   return (
     <div
       role="dialog"
@@ -315,7 +314,6 @@ export default function Story({
             from={slides[pair.from]}
             to={slides[pair.to]}
             data={data}
-            reverse={reverse}
             quality={quality}
           />
         )}

@@ -38,7 +38,9 @@ function Prize({ item, data }: { item: Badge; data: Recap }) {
       c.fillStyle = "#f7f5ed";
       c.font = '800 53px "Inter Variable", sans-serif';
       c.fillText("@" + data.username, 540, 996, 960);
-      setSrc(canvas.toDataURL());
+      const url = canvas.toDataURL();
+      canvas.width = canvas.height = 0;
+      setSrc(url);
     }
     draw().catch(() => {
       if (active) setError(true);

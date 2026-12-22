@@ -127,7 +127,11 @@ async function poster({ pair, demo }: Match) {
     paper,
   );
   return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject())),
+    canvas.toBlob((b) => {
+      canvas.width = canvas.height = 0;
+      if (b) resolve(b);
+      else reject();
+    }),
   );
 }
 

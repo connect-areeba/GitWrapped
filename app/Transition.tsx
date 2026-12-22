@@ -71,7 +71,6 @@ export default function Transition({
   to: Scene;
   data: Recap;
   quality: Quality;
-  reverse: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const { kind } = transitionPair(from.id, to.id);

@@ -56,3 +56,8 @@ Thumbs.db
 !/docs/phase6c/*.md
 !/docs/phase6c/*.json
 !/docs/phase6c/*.webp
+
+/docs/phase6d/*
+!/docs/phase6d/*.md
+!/docs/phase6d/*.json
+!/docs/phase6d/*.webp

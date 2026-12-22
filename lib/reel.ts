@@ -52,7 +52,9 @@ export async function record(
   if (!c) throw new Error();
   const audio = sound || includeMusic ? new AudioContext() : null;
   const stream = canvas.captureStream(24);
-  let frame = 0;
+  let frame = 0,
+    startTimer = 0,
+    stopTimer = 0;
   try {
     const bus = audio?.createMediaStreamDestination();
     if (audio && bus) {
@@ -111,7 +113,7 @@ export async function record(
           );
           if (elapsed >= duration) {
             // Let the encoder drain its last frame before closing the track.
-            setTimeout(() => {
+            stopTimer = window.setTimeout(() => {
               if (recorder.state === "recording") recorder.stop();
             }, 120);
             return;
@@ -178,6 +180,7 @@ export async function record(
       drawScene(c!, d, art, list[0], demo, 0.14);
       c!.getImageData(0, 0, 1, 1);
       const begin = () => {
+        clearTimeout(startTimer);
         if (signal.aborted || start || recorder.state !== "recording") return;
         cancelAnimationFrame(frame);
         start = performance.now();
@@ -204,10 +207,12 @@ export async function record(
       recorder.onstart = begin;
       recorder.start();
       // Browsers may defer start until audio samples arrive.
-      setTimeout(begin, 60);
+      startTimer = window.setTimeout(begin, 60);
       prime();
     });
   } finally {
+    clearTimeout(startTimer);
+    clearTimeout(stopTimer);
     cancelAnimationFrame(frame);
     stream.getTracks().forEach((t) => t.stop());
     if (audio) void audio.close();
