@@ -189,34 +189,36 @@ export default function Story({
     };
   }, [index, auto, tracking, frozen, last, run, duration, ready]);
   // Listen outside lazy scene boundaries so keyboard navigation survives focus loss.
-  useEffect(() => {
-    function navigate(e: KeyboardEvent) {
-      if (
-        panel ||
-        e.defaultPrevented ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
-        (e.target as Element)?.closest?.("input,select,textarea")
-      )
-        return;
-      if (e.key === "Escape") onClose();
-      if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
-        e.preventDefault();
-        if (!e.repeat) step(e.key === "ArrowRight" ? 1 : -1);
-      }
-      if (e.code === "Space" && !(e.target as Element)?.closest("button,a")) {
-        e.preventDefault();
-        if (!e.repeat) toggle();
-      }
-      if (e.key === "Home" || e.key === "End") {
-        e.preventDefault();
-        go(e.key === "Home" ? 0 : slides.length - 1);
-      }
+  const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyHandler.current = (e: KeyboardEvent) => {
+    if (
+      panel ||
+      e.defaultPrevented ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      (e.target as Element)?.closest?.("input,select,textarea")
+    )
+      return;
+    if (e.key === "Escape") onClose();
+    if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
+      e.preventDefault();
+      if (!e.repeat) step(e.key === "ArrowRight" ? 1 : -1);
     }
+    if (e.code === "Space" && !(e.target as Element)?.closest("button,a")) {
+      e.preventDefault();
+      if (!e.repeat) toggle();
+    }
+    if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      go(e.key === "Home" ? 0 : slides.length - 1);
+    }
+  };
+  useEffect(() => {
+    const navigate = (e: KeyboardEvent) => keyHandler.current(e);
     document.addEventListener("keydown", navigate);
     return () => document.removeEventListener("keydown", navigate);
-  });
+  }, []);
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
 

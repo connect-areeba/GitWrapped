@@ -131,12 +131,9 @@ body:has(.story) {
   translate: var(--pull, 0px) 0;
   transition: translate 0.15s ease-out;
 }
-.stage[data-motion="exit"] > article {
-  opacity: calc(1 - var(--fraction) * var(--fraction));
-  transform: translateX(
-      calc(-7% * var(--fraction) * var(--fraction) * var(--sign))
-    )
-    scale(calc(1 - 0.045 * var(--fraction)));
+.stage[data-motion="exit"] > article,
+.stage[data-motion="enter"] > article {
+  will-change: transform, opacity;
 }
 .stage[data-motion="cut"] > article {
   visibility: hidden;
@@ -144,22 +141,13 @@ body:has(.story) {
 .stage[data-motion="cut"] {
   background: linear-gradient(
     calc(90deg * var(--sign) + 20deg),
-    var(--next) calc(var(--fraction) * 150% - 50%),
-    var(--base) calc(var(--fraction) * 150%)
+    var(--next) calc(var(--fraction, 0) * 150% - 50%),
+    var(--base) calc(var(--fraction, 0) * 150%)
   );
 }
 .stage[data-motion="cut"] .travelFx {
-  transform: translateX(calc((0.5 - var(--fraction)) * 10% * var(--sign)))
+  transform: translateX(calc((0.5 - var(--fraction, 0)) * 10% * var(--sign)))
     scale(1.1);
-}
-.stage[data-motion="enter"] > article {
-  opacity: calc(
-    1 - 0.8 * (1 - var(--fraction)) * (1 - var(--fraction)) *
-      (1 - var(--fraction))
-  );
-  transform: translateX(
-    calc(4% * var(--sign) * (1 - var(--fraction)) * (1 - var(--fraction)))
-  );
 }
 .stage .take .sceneText p {
   animation-delay: calc(var(--delay) + 100ms);

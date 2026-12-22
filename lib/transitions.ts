@@ -3,24 +3,24 @@ import type { Scene } from "./scenes";
 import type { Recap } from "./types";
 
 const cuts = [
-  ["pixels", 715],
-  ["tunnel", 570],
-  ["liquid", 608],
-  ["page", 608],
-  ["domino", 657],
-  ["tear", 570],
-  ["night", 650],
-  ["wax", 645],
-  ["fold", 627],
-  ["branch", 570],
-  ["stars", 650],
-  ["terminal", 570],
-  ["split", 570],
-  ["velvet", 960],
-  ["gold", 745],
-  ["spiral", 666],
-  ["wave", 780],
-  ["assemble", 960],
+  ["pixels", 560],
+  ["tunnel", 460],
+  ["liquid", 490],
+  ["page", 490],
+  ["domino", 520],
+  ["tear", 470],
+  ["night", 520],
+  ["wax", 510],
+  ["fold", 500],
+  ["branch", 470],
+  ["stars", 520],
+  ["terminal", 470],
+  ["split", 470],
+  ["velvet", 680],
+  ["gold", 540],
+  ["spiral", 520],
+  ["wave", 600],
+  ["assemble", 700],
 ] as const;
 export type Quality = "low" | "medium" | "high";
 export function transitionPair(from: number, to: number) {
@@ -30,7 +30,7 @@ export function transitionPair(from: number, to: number) {
   const [kind, duration] =
     a >= 0 && b >= 0 && Math.abs(a - b) === 1
       ? cuts[Math.min(a, b)]
-      : (["iris", 540] as const);
+      : (["iris", 440] as const);
   return { from, to, reverse: a > b, kind, duration };
 }
 export const transitionDuration = (from: number, to: number) =>
@@ -206,13 +206,19 @@ export function paintTravel(
     }
     case "page": {
       for (let i = 3; i >= 0; i--) {
+        const turn = clamp(1.75 * p - 0.23 * i);
+        const fold = Math.cos(Math.PI * turn);
         c.save();
-        c.translate(0, 18 * i - 100);
-        c.rotate((i - 1.5) * 0.11 * (1 - p));
-        c.scale(1, Math.cos(Math.PI * clamp(1.75 * p - 0.23 * i)));
-        fill(palette[i], -140, 0, 280, 38 + 140 * p);
-        fill(ink, -128, 9, 256, 3);
-        label(p < 0.5 ? a.value : b.value, 0, 32 + 55 * p, 30, ink, 220);
+        c.translate((i - 1.5) * 18, 0);
+        c.rotate((i - 1.5) * 0.08 * (1 - p));
+        c.scale(fold, 1);
+        fill(palette[i], -120, -145, 240, 290);
+        fill(ink, -108, -130, 216, 4);
+        fill(ink, -108, -118, 216, 2);
+        c.save();
+        if (fold < 0) c.scale(-1, 1);
+        label(turn < 0.5 ? a.value : b.value, 0, 8, 34, ink, 200);
+        c.restore();
         c.restore();
       }
       break;
@@ -234,13 +240,17 @@ export function paintTravel(
     case "tear": {
       for (const sign of [-1, 1]) {
         c.save();
-        c.scale(1, sign);
-        c.translate(0, -p * p * h * 0.46);
+        c.scale(sign, 1);
+        c.translate(-p * p * w * 0.46, 0);
         c.beginPath();
         c.moveTo(-w / 2, -h / 2);
         for (let j = 0; j <= 48; j++)
-          c.lineTo(w * (j / 48 - 0.5), Math.sin(j * 24.19) * 9 + (j - 24) * 2);
-        c.lineTo(w / 2, -h / 2);
+          c.lineTo(
+            Math.sin(j * 24.19) * 9 + (j - 24) * 1.4,
+            h * (j / 48 - 0.5),
+          );
+        c.lineTo(-w / 2, h / 2);
+        c.closePath();
         c.fillStyle = sign === 1 ? "#ff5316" : lime;
         c.fill();
         c.lineWidth = 7;

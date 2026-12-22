@@ -7,6 +7,12 @@ export let Award: typeof import("./Award").default;
 export let Reveal: typeof import("./Reveal").default;
 export let Music: typeof import("./Music").default;
 const images = new Map<string, Promise<void>>();
+const inFlight = new Map<string, Promise<void>>();
+
+function aborted() {
+  return new DOMException("Preparation aborted", "AbortError");
+}
+
 function image(src: string) {
   if (!images.has(src)) {
     if (images.size >= 5) images.delete(images.keys().next().value!);
@@ -22,8 +28,11 @@ function image(src: string) {
   }
   return images.get(src)!;
 }
-async function bounded(p: Promise<unknown>, ms: number) {
+
+async function bounded(p: Promise<unknown>, ms: number, signal?: AbortSignal) {
+  if (signal?.aborted) throw aborted();
   let timer = 0;
+  let onAbort: (() => void) | null = null;
   try {
     await Promise.race([
       p,
@@ -32,13 +41,38 @@ async function bounded(p: Promise<unknown>, ms: number) {
           () => reject(new Error("Preparation deadline")),
           ms,
         );
+        if (signal) {
+          onAbort = () => reject(aborted());
+          signal.addEventListener("abort", onAbort, { once: true });
+        }
       }),
     ]);
   } finally {
     clearTimeout(timer);
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
   }
 }
-export async function prepare(
+
+function withAbort<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return p;
+  if (signal.aborted) return Promise.reject(aborted());
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(aborted());
+    signal.addEventListener("abort", onAbort, { once: true });
+    p.then(
+      (v) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(v);
+      },
+      (err) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
+async function runPrepare(
   d: Recap,
   from: number,
   to: number,
@@ -60,7 +94,6 @@ export async function prepare(
     d.avatar?.startsWith("https://avatars.githubusercontent.com/")
   )
     work.push(image(d.avatar));
-  if (to === 9) work.push(image("/owl.webp"));
   if (!light && (to === 5 || to === 13)) work.push(import("three"));
   void prepareMusic(to, d).catch(() => {});
   if (to === 5)
@@ -92,4 +125,25 @@ export async function prepare(
     Promise.allSettled(work),
     to === 18 ? 4400 : to === 5 ? 3000 : 1100,
   ).catch(() => {});
+}
+
+export async function prepare(
+  d: Recap,
+  from: number,
+  to: number,
+  demo: boolean,
+  mode: RoastMode,
+  light: boolean,
+  signal?: AbortSignal,
+) {
+  if (signal?.aborted) throw aborted();
+  const key = `${d.username}:${d.year}:${from}:${to}:${demo ? 1 : 0}:${mode}:${light ? 1 : 0}`;
+  let task = inFlight.get(key);
+  if (!task) {
+    task = runPrepare(d, from, to, demo, mode, light).finally(() => {
+      if (inFlight.get(key) === task) inFlight.delete(key);
+    });
+    inFlight.set(key, task);
+  }
+  return withAbort(task, signal);
 }

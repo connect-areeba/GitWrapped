@@ -87,8 +87,9 @@ export default function Transition({
     const art = resources(data, from.id, to.id);
     if (kind === "pixels")
       art.photo = stage.querySelector<HTMLImageElement>(".intro-ring img");
-    let current = Number(stage.style.getPropertyValue("--travel")) || 0;
-    function paint(p: number) {
+    let current = -1;
+    function paint(p: number, force = false) {
+      if (!force && Math.abs(p - current) < 1e-4) return;
       current = p;
       ctx!.clearRect(0, 0, canvas.width, canvas.height);
       paintTravel(ctx!, from, to, data, p, art, quality);
@@ -96,7 +97,7 @@ export default function Transition({
     function resize() {
       canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio));
       canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio));
-      paint(current);
+      paint(current < 0 ? 0 : current, true);
     }
     painters.set(stage, paint);
     resize();
