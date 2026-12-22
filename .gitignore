@@ -34,3 +34,8 @@ Thumbs.db
 !/docs/phase4/*.json
 !/docs/phase4/soundtrack.wav
 !/docs/phase4/recap.mp4
+/docs/phase5/*
+!/docs/phase5/*.md
+!/docs/phase5/*.json
+!/docs/phase5/*.webp
+!/docs/phase5/continuous.wav

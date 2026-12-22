@@ -28,7 +28,9 @@ try {
   await p.goto("/?demo=1");
   const btn = (name) => p.getByRole("button", { name, exact: true });
   const slide = (n) => p.locator('[data-slide="' + n + '"]');
-  await btn("Play").click();
+  await btn("Story menu").click();
+  await btn("Autoplay off").click();
+  await btn("Back to story").click();
   await p.waitForTimeout(650);
   await btn("Export").click();
   await p.locator(".studio a[download]").waitFor();

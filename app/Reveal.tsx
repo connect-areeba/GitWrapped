@@ -36,6 +36,7 @@ export default function Reveal({
     back = useRef<HTMLCanvasElement>(null);
   const start = useRef<[number, number] | null>(null),
     dragged = useRef(false);
+  const bounds = useRef<DOMRect | null>(null);
   const [step, setStep] = useState<Step>("sealed"),
     [reverse, flip] = useState(false);
   const [ready, setReady] = useState(false),
@@ -138,6 +139,9 @@ export default function Reveal({
     el.style.removeProperty("--pitch");
     el.style.removeProperty("--yaw");
     el.style.removeProperty("--shine");
+    el.style.removeProperty("--lift");
+    delete el.dataset.tilting;
+    bounds.current = null;
   }
   function tilt(e: PointerEvent<HTMLButtonElement>) {
     if (!e.isPrimary) return;
@@ -147,14 +151,16 @@ export default function Reveal({
         10
     )
       dragged.current = true;
-    if (reduced || step !== "open") return;
+    if (reduced || paused || step !== "open") return;
     const el = e.currentTarget,
-      rect = el.getBoundingClientRect();
+      rect = (bounds.current ??= el.getBoundingClientRect());
+    el.dataset.tilting = "true";
     const x = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)),
       y = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height));
     el.style.setProperty("--pitch", (0.5 - y) * 20 + "deg");
     el.style.setProperty("--yaw", (x - 0.5) * 26 + "deg");
     el.style.setProperty("--shine", x * 100 + "%");
+    el.style.setProperty("--lift", y * 100 + "%");
   }
   const style = {
     "--seal": look.primary,
@@ -164,7 +170,6 @@ export default function Reveal({
   return (
     <div
       className="gw-pack"
-      data-interactive=""
       data-state={step}
       data-ready={ready || error}
       data-face={reverse ? "back" : "front"}
@@ -196,6 +201,7 @@ export default function Reveal({
         <button
           type="button"
           className="unseal"
+          data-interactive=""
           aria-label={
             step === "open"
               ? reverse
@@ -211,6 +217,10 @@ export default function Reveal({
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={tilt}
+          onLostPointerCapture={(e) => {
+            reset(e.currentTarget);
+            start.current = null;
+          }}
           onPointerLeave={(e) => reset(e.currentTarget)}
           onPointerCancel={(e) => {
             reset(e.currentTarget);
@@ -237,27 +247,33 @@ export default function Reveal({
             dragged.current = false;
           }}
         >
-          <span className="foilAura" />
-          {step === "opening" && !reduced && !compact && (
-            <span className="collage" aria-hidden>
-              <i>{data.language}</i>
-              <i>{data.award?.winner.name}</i>
-              <i dangerouslySetInnerHTML={{ __html: dressed(data) }} />
-              {marks.slice(0, 3).map((m) => (
-                <i
-                  key={m.id}
-                  dangerouslySetInnerHTML={{ __html: badge(m.id) }}
-                />
-              ))}
-              {Array.from({ length: 10 }, (_, i) => (
-                <b
-                  key={i}
-                  style={{
-                    rotate: i * 36 + "deg",
-                    animationDelay: i * 30 + "ms",
-                  }}
-                />
-              ))}
+          <span className="foilAura" aria-hidden />
+          {step === "opening" && !reduced && (
+            <span className="montage" aria-hidden>
+              <i className="yearMark">
+                {(data.contributions ?? data.commits).toLocaleString("en-US")}{" "}
+                {data.contributions != null ? "contributions" : "commits"}
+              </i>
+              {data.language && <i className="codeMark">{data.language}</i>}
+              {data.streak > 0 && (
+                <i className="runMark">{data.streak} day streak</i>
+              )}
+              {data.award && (
+                <i className="projectMark">{data.award.winner.name}</i>
+              )}
+              <i
+                className="faceMark"
+                dangerouslySetInnerHTML={{ __html: dressed(data) }}
+              />
+              {marks[0] && (
+                <i className="winMark">
+                  <span
+                    dangerouslySetInnerHTML={{ __html: badge(marks[0].id) }}
+                  />
+                  {marks[0].name}
+                </i>
+              )}
+              {!compact && <i className="printMark" />}
             </span>
           )}
           <span className="cardLift">
@@ -290,6 +306,9 @@ export default function Reveal({
                 </span>
               )}
             </span>
+            {step === "open" && !reduced && (
+              <span className="foilFlash" aria-hidden />
+            )}
           </span>
           {step !== "open" &&
             [0, 1].map((i) => (
@@ -325,7 +344,7 @@ export default function Reveal({
             </span>
           )}
         </button>
-        <div className="foilTools">
+        <div className="foilTools" data-interactive="">
           {step === "open" ? (
             <>
               <button onClick={activate}>Flip card</button>

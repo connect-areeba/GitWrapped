@@ -29,7 +29,9 @@ export default function Award({
   const [phase, set] = useState(reduced ? 4 : 0),
     [why, toggle] = useState(false);
   const elapsed = useRef(0),
-    finger = useRef<number | null>(null),
+    phaseClock = useRef(-1),
+    finger = useRef<{ id: number; x: number; y: number } | null>(null),
+    dragged = useRef(false),
     preview = useRef<HTMLDivElement>(null);
   const [photo, save] = useState<HTMLImageElement | null>(null);
   const owner = w?.owner ?? d.repo?.split("/")[0],
@@ -66,6 +68,10 @@ export default function Award({
       return;
     }
     if (paused || phase === 4 || (phase === 2 && !auto)) return;
+    if (phaseClock.current !== phase) {
+      elapsed.current = 0;
+      phaseClock.current = phase;
+    }
     const start = performance.now();
     const timer = setTimeout(
       () => {
@@ -81,6 +87,12 @@ export default function Award({
       elapsed.current += performance.now() - start;
     };
   }, [phase, auto, paused, reduced]);
+  function resetSeal(el: HTMLButtonElement) {
+    finger.current = null;
+    el.style.removeProperty("--seal-pull");
+    el.style.removeProperty("--drag");
+    delete el.dataset.held;
+  }
   function open(skip = false) {
     if (phase === 4) return;
     if (phase === 3 && skip) {
@@ -100,10 +112,28 @@ export default function Award({
       data-long={name.length > 32 || (owner?.length ?? 0) > 22}
       data-phase={phase}
     >
+      {!reduced && (
+        <div className="gala" aria-hidden>
+          <i className="goldDust" />
+          <i className="velvet" />
+          <i className="velvet" />
+          {phase === 4 &&
+            Array.from({ length: 32 }, (_, i) => (
+              <b
+                key={i}
+                style={{
+                  left: ((i * 37) % 100) + "%",
+                  animationDelay: ((i * 73) % 830) + "ms",
+                  animationDuration: 1850 + ((i * 127) % 1200) + "ms",
+                }}
+              />
+            ))}
+        </div>
+      )}
       <div className="marquee">✦　GitWrapped Awards　/　{d.year}　✦</div>
       {phase < 4 ? (
         <div className="ceremony">
-          <h1>
+          <h1 aria-live="polite">
             {phase < 1
               ? "Every project has a backstory."
               : phase === 1
@@ -113,7 +143,7 @@ export default function Award({
                 : "And the honour goes to…"}
           </h1>
           {phase === 1 && (
-            <div>
+            <div className="nominees" data-interactive>
               {nominees.map((n) => (
                 <p key={n.id}>{n.fullName}</p>
               ))}
@@ -124,30 +154,59 @@ export default function Award({
               className="envelope"
               aria-label="Open golden envelope"
               aria-disabled={phase === 3}
+              data-interactive=""
               onPointerDown={(e) => {
-                finger.current = e.clientX;
+                if (!e.isPrimary || e.button !== 0 || phase !== 2) return;
+                dragged.current = false;
+                finger.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  id: e.pointerId,
+                };
+                e.currentTarget.dataset.held = "true";
                 e.currentTarget.setPointerCapture(e.pointerId);
               }}
-              onPointerUp={(e) => {
-                if (
-                  finger.current !== null &&
-                  Math.abs(e.clientX - finger.current) > 24
-                )
-                  open();
-                finger.current = null;
+              onPointerMove={(e) => {
+                const f = finger.current;
+                if (!f || e.pointerId !== f.id) return;
+                const dx = e.clientX - f.x;
+                const travel = Math.hypot(dx, e.clientY - f.y);
+                if (travel > 9) dragged.current = true;
+                e.currentTarget.style.setProperty(
+                  "--seal-pull",
+                  String(Math.min(1, travel / 78)),
+                );
+                e.currentTarget.style.setProperty(
+                  "--drag",
+                  Math.max(-24, Math.min(24, dx * 0.22)) + "px",
+                );
               }}
-              onClick={() => open()}
+              onPointerCancel={(e) => resetSeal(e.currentTarget)}
+              onLostPointerCapture={(e) => resetSeal(e.currentTarget)}
+              onPointerUp={(e) => {
+                const f = finger.current;
+                if (!f || e.pointerId !== f.id) return;
+                resetSeal(e.currentTarget);
+                if (Math.hypot(e.clientX - f.x, e.clientY - f.y) >= 32) {
+                  dragged.current = true;
+                  open();
+                }
+              }}
+              onClick={(e) => {
+                if (e.detail === 0 || !dragged.current) open();
+              }}
             >
+              <span aria-hidden>✦ {d.year} ✦</span>
               <b>GW</b>
             </button>
           )}
-          {phase === 2 && <strong>Tap or swipe to reveal</strong>}
+          {phase === 2 && <strong>Tap or pull the seal to reveal</strong>}
           <button className="skipAward" onClick={() => open(true)}>
             Skip to winner ↗
           </button>
         </div>
       ) : (
-        <div className="laureate">
+        <div className="laureate" aria-live="polite">
           <div className="awardHero">
             <div
               className="awardPrint"
@@ -226,8 +285,10 @@ export default function Award({
                   {a?.reasons[0] ??
                     "The leading repository by visible commits."}
                 </p>
-                {a && a.eligible > 1 && (
-                  <em>We’ll keep this between us and your other repos.</em>
+                {w && w.days != null && w.days > 1 && (
+                  <em>
+                    You showed up for this one on {w.days} different days.
+                  </em>
                 )}
               </>
             )}

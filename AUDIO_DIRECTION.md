@@ -1,18 +1,21 @@
-# Sound direction
+# Phase 5 audio direction
 
-The soundtrack starts muted. A user gesture in Sound enables Web Audio. The shared live mixer in lib/music-engine.ts routes synthesized score, effects, transitions and ambient sounds through controlled gain and compression. The listener controls master, music and effects. Hidden tabs suspend audio. Scene changes cancel scheduled cues and fade obsolete playback.
+## Diagnosis
 
-## Score
+The original scene effect coupled visual replay to delayed teardown. The player additionally reset its offset on every arrangement boundary, including entry to and exit from the album, and on returning to the introduction. The short crossfade left that reset audible. Even same-chapter swipes triggered scene effects. The export mixer also indexed each chapter relative to its own beginning.
 
-lib/chapters.ts maps stable IDs to chapters. lib/score.ts derives the key, personality tempo, voice and melody from public statistics. lib/music.ts builds original PCM in bars. The album scene, WAV and identity chapter share a composition.
+## Live transport
 
-1. The Awakening introduces the main motif with sparse sustained tones and terminal cues.
-2. The Obsession adds a syncopated groove with number impacts, page turns and mechanical movement.
-3. The Chaos breaks up the groove. Touch Grass has its own quiet arrangement and bird sounds. A clock and weekday lineup bring the pulse back.
-4. The Spotlight uses sustained cinematic harmony. A shortened drum roll, ducked music and ascending fanfare punctuate the envelope.
-5. The Identity gives the generated composition room to play. The vinyl, clues and silhouette share a musical identity.
-6. The Legacy recalls the opening motif with fuller voices and a personalized victory cue.
+The shared browser mixer lives outside the keyed article. Sound is opt-in. Only the story lifecycle owns teardown. The first enabled recap prepares a single 24 kHz, 48-beat multichannel buffer with seven simultaneous arrangements using a common key, deterministic progression and tempo. A virtual clock runs during preparation or without audio. The source joins the elapsed position when preparation finishes. The bank uses about 24 MB for the demo and releases on story exit. Rendering yields between bars. Slow phones can have an initial preparation delay.
 
-The score changes on navigation without waiting for a bar. The online arrangement can fade to a quieter bed during long holds. The video uses a separately rendered mix. cutMusic groups the actual included scene IDs, crossfades at chapter changes, and schedules the award dip and brass cadence within its allocated segment. The video clock follows audio time when recording with sound. Silent exports need no AudioContext.
+The channel splitter sends each synchronized mono arrangement through its own gain. A transition retargets the existing gains within 160 ms, favouring the next beat. A 320 ms time constant reaches 95% after roughly one second. Cancellation supersedes obsolete automation. The musical cursor continues through mute, ducking, chapter changes and visual replay. Each four-bar phrase changes the progression or rhythmic accents. After 42 idle seconds or 20 in the finale, a filtered, quieter arrangement takes over.
 
-Audit with scripts/verify-music.mjs for opt-in, control states, WAV decoding, audio presence and duration. Use SAMPLE_DIR for evidence. Physical speaker balance, system interruptions and browser-specific restrictions still require real hardware.
+The opening hook returns over a fuller rhythm in the finale. Other arrangements cover productivity, breakbeat, reflection, orchestral awards and personalized identity. Scene-specific effects, trophy fanfare and the pack dip are separate from the transport. The album Replay action reprises the hook on the next beat. Only the full restart command restarts the transport inside a story.
+
+Pause and hidden tabs cancel transient voices and suspend the shared audio context. Resume retains the buffer and sample position. Persisted page restores keep the context. If browser resumption fails, use Sound to opt in again. Physical-device lock, calls, background restrictions and speaker balance still require device testing.
+
+## Export and validation
+
+The WAV is the complete identity arrangement. Video renders sequentially to bound memory, taking the sample at the absolute timeline position in each arrangement and crossfading over up to 1.25 seconds. The offline test compares forward and reverse windows directly with their matching PCM positions.
+
+For development or browser tests setting window.__GW_AUDIO_TEST__ before load, window.__gwClock() exposes musical time, beat, phase, bar, scene, section, active context state, cumulative starts, context count, queued cues and peak amplitude sampled at the music analyser before the master. It does not expose profile data. The analyser excludes sound effects. Master mute can keep the cursor moving silently. The exported movie uses a separate recording context.

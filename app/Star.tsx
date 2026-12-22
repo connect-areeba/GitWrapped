@@ -1,4 +1,11 @@
 import { useEffect, useRef } from "react";
+// Only one 3D subject is on stage. Move its surface between the two scenes.
+let shared: import("three").WebGLRenderer | undefined;
+export function releaseStage() {
+  shared?.dispose();
+  shared?.forceContextLoss();
+  shared = undefined;
+}
 export default function Star({
   stopped,
   trophy = false,
@@ -6,11 +13,18 @@ export default function Star({
   stopped: boolean;
   trophy?: boolean;
 }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const ref = useRef<HTMLDivElement>(null),
+    elapsed = useRef(0);
   useEffect(() => {
-    const canvas = ref.current!;
+    const host = ref.current!;
+    const stage = host.closest<HTMLElement>(".stage");
+    const mode = stage?.dataset.quality;
+    const canvas = shared?.domElement ?? document.createElement("canvas");
+    canvas.hidden = true;
+    host.replaceChildren(canvas);
     if (
       stopped ||
+      mode === "low" ||
       !window.WebGL2RenderingContext ||
       matchMedia("(prefers-reduced-motion: reduce)").matches ||
       navigator.hardwareConcurrency < 4
@@ -26,15 +40,24 @@ export default function Star({
           antialias: true,
         });
         if (!context) return;
-        const r = new T.WebGLRenderer({ canvas, context, alpha: true });
-        const size = Math.min(
-          640,
-          Math.round(
-            (canvas.parentElement?.clientWidth || 300) *
-              Math.min(devicePixelRatio, 1.5),
-          ),
-        );
-        r.setSize(size, size, false);
+        const r = (shared ??= new T.WebGLRenderer({
+          canvas,
+          context,
+          alpha: true,
+        }));
+        const resize = () => {
+          const size = Math.min(
+            640,
+            Math.round(
+              (host.parentElement?.clientWidth || 300) *
+                Math.min(devicePixelRatio, mode === "medium" ? 1.1 : 1.5),
+            ),
+          );
+          r.setSize(size, size, false);
+        };
+        resize();
+        const observer = new ResizeObserver(resize);
+        observer.observe(host.parentElement!);
         const scene = new T.Scene(),
           camera = new T.PerspectiveCamera(38, 1, 0.1, 20);
         camera.position.z = 5;
@@ -109,7 +132,14 @@ export default function Star({
         const pointer = (e: PointerEvent) => {
           angle = e.clientX / innerWidth - 0.5;
         };
-        const draw = (t: number) => {
+        let lastTime = performance.now();
+        const draw = (now: number) => {
+          if (now - lastTime < (mode === "medium" ? 31 : 15)) {
+            frame = requestAnimationFrame(draw);
+            return;
+          }
+          const t = (elapsed.current += Math.min(now - lastTime, 80));
+          lastTime = now;
           mesh.rotation.set(
             0.21,
             Math.sin(t * 0.001) * 0.7 + angle,
@@ -139,8 +169,8 @@ export default function Star({
           }
           geo.dispose();
           mat.dispose();
-          r.dispose();
-          r.forceContextLoss();
+          observer.disconnect();
+          r.renderLists.dispose();
         };
       })
       .catch(() => {
@@ -151,5 +181,5 @@ export default function Star({
       cleanup();
     };
   }, [stopped, trophy]);
-  return <canvas hidden ref={ref} />;
+  return <div aria-hidden className="glSurface" ref={ref} />;
 }

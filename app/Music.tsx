@@ -110,7 +110,12 @@ export default function Music({
               <button aria-pressed={playing} onClick={() => listen(!playing)}>
                 {playing ? "Pause track" : "Play track"}
               </button>
-              <button onClick={() => listen(true, true)}>Replay</button>
+              <button
+                title="Replay your hook on the next beat"
+                onClick={() => listen(true, true)}
+              >
+                Replay
+              </button>
             </>
           )}
           {onShare && (

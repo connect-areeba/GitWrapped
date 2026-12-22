@@ -1,6 +1,7 @@
 import { drawScene, loadArt } from "./print";
 import type { Recap } from "./types";
 import type { Scene } from "./scenes";
+import { paintTravel, transitionDuration } from "./transitions";
 
 export function selectCodec(
   supported: (mime: string) => boolean,
@@ -143,8 +144,17 @@ export async function record(
           drawScene(c!, d, art, list[index], demo, local);
           const width = canvas.width,
             height = canvas.height;
+          // Center each bridge on the actual scene cut. Accommodate shorter highlight slots.
+          const slot = duration / list.length;
+          const edge = local < 0.5 ? index : index + 1;
+          if (edge > 0 && edge < list.length) {
+            const a = list[edge - 1],
+              b = list[edge];
+            const span = Math.min(transitionDuration(a.id, b.id), slot * 0.36);
+            const t = 0.5 + ((position - edge) * slot) / span;
+            paintTravel(c!, a, b, d, t, art, hd ? "medium" : "low");
+          }
           c!.fillStyle = list[index].color;
-          c!.fillRect(0, 0, width * Math.max(0, 1 - local * 8) ** 2, height);
           c!.fillRect(0, height - 14, (width * elapsed) / duration, 14);
           progress(Math.floor((100 * elapsed) / duration));
           frame = requestAnimationFrame(tick);

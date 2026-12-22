@@ -252,8 +252,8 @@ async function fixture() {
     "39-character login, 100-character repository and blocked preview",
   );
 }
-async function journey() {
-  const p = await page(mobile, true);
+async function journey(viewport = mobile, filename = "journey") {
+  const p = await page(viewport, true);
   const video = p.video();
   await p.goto("/?demo=1");
   for (const id of ids) {
@@ -284,15 +284,26 @@ async function journey() {
       await p.locator('.gw-pack[data-state="open"]').waitFor();
     }
     await p.waitForTimeout(id === 1 || id === 17 || id === 18 ? 3400 : 2300);
-    if (id !== 18) await p.keyboard.press("ArrowRight");
+    if (id !== 18) {
+      if (viewport.width < 500) {
+        const x = 23;
+        await p.mouse.move(x, 575);
+        await p.mouse.down();
+        await p.mouse.move(x, 270, { steps: 9 });
+        await p.mouse.up();
+        await p.waitForTimeout(140);
+        if (await scene(p, id).count()) await p.keyboard.press("ArrowDown");
+      } else await p.keyboard.press("ArrowDown");
+    }
   }
   await p.context().close();
-  await video.saveAs(root + "/journey.webm");
+  await video.saveAs(root + "/" + filename + ".webm");
   await video.delete();
   console.log("Silent Playwright journey, swipe opening and skip");
 }
 try {
   const only = process.env.QA_ONLY;
+  if (only === "wide") await journey(desktop, "desktop");
   if (!only || only === "mobile") await traverse("mobile", mobile);
   if (!only || only === "desktop") await traverse("desktop", desktop);
   if (!only || only === "fixture") await fixture();

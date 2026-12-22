@@ -126,7 +126,7 @@ test("each arrangement has a distinct rendered phrase and award pause respects s
   });
   await assert.rejects(renderSong(d, 4, cancel.signal), { name: "AbortError" });
 });
-test("rapid skips, holds and shutdown clear pending music timers while muted", () => {
+test("muted intro, rapid skips, holds and shutdown allocate zero timers", () => {
   const timers = new Set<number>();
   let counter = 0;
   const oldWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -145,14 +145,14 @@ test("rapid skips, holds and shutdown clear pending music timers while muted", (
       timers.delete(id);
     }) as typeof clearTimeout;
     play(1, d);
-    assert.equal(timers.size, 1);
+    assert.equal(timers.size, 0);
     play(5, d);
     assert.equal(timers.size, 0);
     play(1, d);
     pauseScene(true);
     assert.equal(timers.size, 0);
     stopScene();
-    assert.equal(timers.size, 1);
+    assert.equal(timers.size, 0);
     releaseAudio();
     assert.equal(timers.size, 0);
     assert.equal(snapshot().on, false);
@@ -160,5 +160,24 @@ test("rapid skips, holds and shutdown clear pending music timers while muted", (
     globalThis.clearTimeout = oldClear;
     if (oldWindow) Object.defineProperty(globalThis, "window", oldWindow);
     else Reflect.deleteProperty(globalThis, "window");
+  }
+});
+
+test("offline crossfades preserve score phase in forward and reverse order", async () => {
+  const ids = [1, 2, 1];
+  const mix = await cutMusic(d, ids, 9);
+  const opening = await renderSong(d, 1);
+  const groove = await renderSong(d, 2);
+  for (const [t, phrase] of [
+    [2, opening],
+    [5, groove],
+    [7.5, opening],
+  ] as const) {
+    const start = Math.floor(t * rate);
+    assert.deepEqual(
+      mix.slice(start, start + 100),
+      phrase.slice(start, start + 100),
+    );
+    assert.notDeepEqual(mix.slice(start, start + 100), phrase.slice(0, 100));
   }
 });

@@ -3,6 +3,11 @@ import "@fontsource-variable/inter/index.css";
 import "./globals.css";
 
 export const metadata = {
+  appleWebApp: {
+    capable: true,
+    title: "GitWrapped",
+    statusBarStyle: "black-translucent",
+  },
   title: "GitWrapped — Your year in code",
   description:
     "Turn your public GitHub activity into a year of stories and a downloadable trading card.",

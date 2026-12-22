@@ -11,6 +11,8 @@ import {
   releaseAudio,
 } from "../lib/music-engine";
 export {
+  restartAudio,
+  beatClock,
   play,
   cue,
   awardCue,
@@ -24,7 +26,7 @@ export const useAudio = () => useSyncExternalStore(subscribe, snapshot, server);
 function toggle() {
   const { on, fx, music } = snapshot();
   configure({ on: !on, ...(!fx && !music ? { fx: true, music: true } : {}) });
-  if (!on) cue("startup");
+  if (!on) cue("up");
 }
 export function Mix() {
   const { on, music, fx, volume, available, fxLevel, musicLevel } = useAudio();
@@ -115,7 +117,11 @@ export default function Sound() {
   const { on, available } = useAudio();
   useEffect(() => {
     checkAudio();
-    window.addEventListener("pagehide", releaseAudio);
+    const hide = (e: PageTransitionEvent) =>
+      e.persisted ? visibility(true) : releaseAudio();
+    const refresh = () => visibility();
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", refresh);
     const button = (e: Event) =>
       e.target instanceof Element ? e.target.closest("button,a") : null;
     function press(e: Event) {
@@ -130,12 +136,13 @@ export default function Sound() {
       } else if (el.closest(".medals")) cue("collect");
       else cue("up");
     }
-    document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("visibilitychange", refresh);
     document.addEventListener("pointerdown", press, true);
     document.addEventListener("click", up, true);
     return () => {
-      window.removeEventListener("pagehide", releaseAudio);
-      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", refresh);
+      document.removeEventListener("visibilitychange", refresh);
       document.removeEventListener("pointerdown", press, true);
       document.removeEventListener("click", up, true);
     };

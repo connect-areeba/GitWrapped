@@ -2,12 +2,23 @@
 import { useEffect, useRef, useState, useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Recap } from "../lib/types";
-import { gesture, scenes } from "../lib/scenes";
+import { scenes } from "../lib/scenes";
 import { personality, type RoastMode } from "../lib/identity";
+import { releaseStage } from "./Star";
 import Art from "./Art";
-import Sound, { play, Mix, stopScene, pauseScene } from "./Sound";
+import Sound, {
+  play,
+  Mix,
+  stopScene,
+  pauseScene,
+  restartAudio,
+  beatClock,
+} from "./Sound";
 import "./story.css";
 import "./director.css";
+import "./vertical.css";
+import { useVertical } from "./useVertical";
+import Transition from "./Transition";
 import { chapters } from "../lib/direction";
 const Award = dynamic(() => import("./Award"), { ssr: false });
 import Intro from "./Intro";
@@ -45,24 +56,82 @@ export default function Story({
   const frozen = hidden || hold || paused || !!panel;
   const dialog = useRef<HTMLDivElement>(null),
     sheet = useRef<HTMLDialogElement>(null);
-  const start = useRef<{
-    x: number;
-    y: number;
-    time: number;
-    id: number;
-  } | null>(null);
-  const timer = useRef(0),
-    progress = useRef<HTMLDivElement>(null);
-  const previous = useRef(0);
-  function go(i: number) {
-    previous.current = scene.id;
+  const progress = useRef<HTMLDivElement>(null);
+  const [quality, qualitySet] = useState<"low" | "medium" | "high">("medium");
+  const [hint, hintSet] = useState(true);
+  function toggle() {
+    pause((v) => !v);
+  }
+  function visual() {
     setOpened(false);
-    setIndex(Math.min(slides.length - 1, Math.max(0, i)));
     replay((x) => x + 1);
     show(null);
-    pause(false);
-    setHold(false);
   }
+  const {
+    stage,
+    events,
+    pair,
+    go: jump,
+    tracking,
+  } = useVertical(
+    slides,
+    index,
+    (i) => {
+      setIndex(i);
+      hintSet(false);
+      visual();
+      pause(false);
+    },
+    setHold,
+    toggle,
+    visual,
+    motion,
+    hidden || !!panel,
+  );
+  function go(i: number) {
+    if (i === index) {
+      visual();
+      return;
+    }
+    jump(i);
+  }
+  function restart() {
+    restartAudio();
+    pause(false);
+    go(0);
+  }
+  useEffect(() => {
+    const cores = navigator.hardwareConcurrency || 4;
+    const memory =
+      (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 6;
+    qualitySet(
+      memory <= 3 || cores < 4
+        ? "low"
+        : cores >= 8 && memory >= 6
+          ? "high"
+          : "medium",
+    );
+  }, []);
+  useEffect(() => {
+    const el = stage.current!;
+    if (motion || frozen || quality === "low") {
+      el.style.setProperty("--beat", "0");
+      return;
+    }
+    let frame = 0,
+      prior = -1;
+    const paint = () => {
+      const clock = beatClock();
+      const pulse = Math.round((1 - clock.phase) ** 4 * clock.energy * 12);
+      if (pulse !== prior) {
+        el.style.setProperty("--beat", String(pulse / 12));
+        prior = pulse;
+      }
+      frame = requestAnimationFrame(paint);
+    };
+    paint();
+    return () => cancelAnimationFrame(frame);
+  }, [motion, frozen, quality, stage]);
   useEffect(() => {
     const el = dialog.current!;
     el.focus();
@@ -75,7 +144,8 @@ export default function Story({
     vis();
     document.addEventListener("visibilitychange", vis);
     return () => {
-      clearTimeout(timer.current);
+      stopScene();
+      releaseStage();
       media.removeEventListener("change", preference);
       document.removeEventListener("visibilitychange", vis);
     };
@@ -91,18 +161,17 @@ export default function Story({
   }, [panel]);
   useEffect(() => {
     play(scene.id, data);
-    return stopScene;
-  }, [run, scene.id, data]);
-  useEffect(() => pauseScene(frozen), [frozen, run]);
+  }, [scene.id, data]);
+  useEffect(() => pauseScene(frozen), [frozen, scene.id]);
   useEffect(() => {
     if (!auto) {
       progress.current?.style.removeProperty("transform");
       return;
     }
-    if (frozen || last) return;
+    if (tracking || frozen || last) return;
     const bar = progress.current!;
     const animation = bar.animate(
-      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
+      [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
       { duration: duration, fill: "forwards" },
     );
     animation.currentTime = Number(bar.dataset.elapsed || 0);
@@ -110,12 +179,15 @@ export default function Story({
     return () => {
       bar.dataset.elapsed = String(animation.currentTime || 0);
       bar.style.transform =
-        "scaleX(" + Math.min(1, Number(bar.dataset.elapsed) / duration) + ")";
+        "scaleY(" + Math.min(1, Number(bar.dataset.elapsed) / duration) + ")";
       animation.cancel();
     };
-  }, [index, auto, frozen, last, run, duration]);
+  }, [index, auto, tracking, frozen, last, run, duration]);
   useEffect(() => {
     const adjacent = slides[index + 1]?.id;
+    if (adjacent === 5) void import("./Award");
+    if (adjacent === 19) void import("./Music");
+    if (adjacent === 18) void import("./Reveal");
     if (adjacent === 9 || adjacent === 18) {
       const img = new Image();
       img.src = adjacent === 9 ? "/owl.webp" : "/computer.webp";
@@ -134,8 +206,33 @@ export default function Story({
       )
         return;
       if (e.key === "Escape") onClose();
-      if (e.key === "ArrowRight" && !last) go(index + 1);
-      if (e.key === "ArrowLeft" && index) go(index - 1);
+      if (e.key === " " && e.target === dialog.current) {
+        e.preventDefault();
+        if (!e.repeat) toggle();
+        return;
+      }
+      if (
+        [
+          "ArrowDown",
+          "PageDown",
+          "ArrowRight",
+          "ArrowUp",
+          "PageUp",
+          "ArrowLeft",
+        ].includes(e.key)
+      ) {
+        e.preventDefault();
+        const direction = ["ArrowDown", "PageDown", "ArrowRight"].includes(
+          e.key,
+        )
+          ? 1
+          : -1;
+        if (slides[index + direction]) go(index + direction);
+      }
+      if (e.code === "Space" && !(e.target as Element)?.closest("button,a")) {
+        e.preventDefault();
+        if (!e.repeat) toggle();
+      }
       if (e.key === "Home" || e.key === "End") {
         e.preventDefault();
         go(e.key === "Home" ? 0 : slides.length - 1);
@@ -144,57 +241,20 @@ export default function Story({
     document.addEventListener("keydown", navigate);
     return () => document.removeEventListener("keydown", navigate);
   });
-  const wheel = useRef({ last: 0, sum: 0, locked: false });
-  useEffect(() => {
-    function scroll(e: WheelEvent) {
-      if (
-        panel ||
-        e.ctrlKey ||
-        e.metaKey ||
-        e.defaultPrevented ||
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ||
-        (e.target as Element).closest("[data-interactive],input,select,dialog")
-      )
-        return;
-      const w = wheel.current,
-        now = performance.now();
-      if (now - w.last > 240) {
-        w.sum = 0;
-        w.locked = false;
-      }
-      w.last = now;
-      if (w.locked) return;
-      w.sum += e.deltaY * (e.deltaMode === 1 ? 16 : 1);
-      dialog.current?.style.setProperty(
-        "--push",
-        String(Math.min(1, Math.abs(w.sum) / 90)),
-      );
-      if (Math.abs(w.sum) < 90) return;
-      w.locked = true;
-      dialog.current?.style.setProperty("--push", "0");
-      if (w.sum > 0 ? !last : index > 0) go(index + Math.sign(w.sum));
-    }
-    const el = dialog.current!;
-    el.addEventListener("wheel", scroll, { passive: true });
-    return () => el.removeEventListener("wheel", scroll);
-  });
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
-  function release() {
-    clearTimeout(timer.current);
-    start.current = null;
-    setHold(false);
-  }
-  function toggle() {
-    if (!auto && !paused) {
-      setAuto(true);
-      return;
-    }
-    pause(!paused);
-  }
+  const preview = pair && slides[pair.to];
+  const reverse = !!pair && pair.from > pair.to;
   return (
     <div
       role="dialog"
+      style={
+        {
+          "--base": shot.base,
+          "--ink5": shot.ink,
+          "--accent": shot.accent,
+        } as React.CSSProperties
+      }
       aria-modal="true"
       tabIndex={-1}
       className="story"
@@ -203,12 +263,15 @@ export default function Story({
     >
       <header>
         <b>
-          {demo ? "DEMO" : "◀◀"} {data.year}
+          ◀◀ GitWrapped{" "}
+          <small>
+            {demo ? "DEMO " : ""}
+            {data.year}
+          </small>
         </b>
         <span>
           {data.stale ? "Cached · " : ""}
           {data.partial ? "Partial · " : ""}
-          {index && scene.id !== 5 ? "@" + data.username : ""}
         </span>
         <Sound />
         <button aria-label="Story menu" onClick={() => show("Menu")}>
@@ -218,9 +281,16 @@ export default function Story({
           ×
         </button>
       </header>
-      <div className="segments" aria-hidden>
+      <div className="segments rail" aria-hidden>
         {slides.map((s, i) => (
-          <i key={s.id} className={i < index ? "seen" : ""}>
+          <i
+            data-chapter={
+              s.direction!.chapter !== slides[i - 1]?.direction?.chapter
+            }
+            data-current={index === i}
+            key={s.id}
+            className={i < index ? "seen" : ""}
+          >
             {index === i && (
               <div
                 key={run}
@@ -233,50 +303,45 @@ export default function Story({
       </div>
       <section
         className="stage"
+        aria-label={scene.title}
         aria-live="polite"
         data-frozen={frozen}
         data-panel={!!panel}
         data-reduce={motion}
-        onPointerDown={(e) => {
-          if (
-            !e.isPrimary ||
-            e.button !== 0 ||
-            (e.target as Element).closest(
-              "button,a,input,select,[data-interactive]",
-            )
-          )
-            return;
-          e.currentTarget.setPointerCapture(e.pointerId);
-          start.current = {
-            x: e.clientX,
-            y: e.clientY,
-            time: performance.now(),
-            id: e.pointerId,
-          };
-          timer.current = window.setTimeout(() => setHold(true), 320);
-        }}
-        onPointerCancel={release}
-        onPointerUp={(e) => {
-          const a = start.current;
-          if (!a || a.id !== e.pointerId) return;
-          const dir = hold
-            ? 0
-            : gesture(
-                e.clientX - a.x,
-                e.clientY - a.y,
-                performance.now() - a.time,
-                e.clientX > innerWidth / 2,
-              );
-          release();
-          if (dir && index + dir >= 0 && index + dir < slides.length)
-            go(index + dir);
-        }}
+        ref={stage}
+        {...events}
+        data-quality={quality}
+        data-motion={pair ? (pair.committed ? "enter" : "drag") : "rest"}
+        style={{ "--sign": reverse ? -1 : 1 } as React.CSSProperties}
       >
+        {preview && !pair.committed && (
+          <div
+            className="peek"
+            aria-hidden
+            style={{
+              background: preview.direction!.base,
+              color: preview.direction!.ink,
+              justifyContent: reverse ? "end" : "start",
+            }}
+          >
+            <b>{preview.title}</b>
+            <strong>{preview.value}</strong>
+          </div>
+        )}
+        {pair && !motion && (
+          <Transition
+            from={slides[pair.from]}
+            to={slides[pair.to]}
+            data={data}
+            reverse={reverse}
+            quality={quality}
+          />
+        )}
         <article
           key={run}
           data-slide={scene.id}
           data-cut={shot.entry}
-          data-from={previous.current}
+          aria-label={index + 1 + " of " + slides.length + " · " + scene.title}
           data-chapter={shot.chapter}
           data-open={opened}
           style={
@@ -299,7 +364,7 @@ export default function Story({
                 </b>
               </div>
             )}
-          {!motion && <i className="handoff" aria-hidden />}
+
           {scene.id === 1 ? (
             <Intro data={data} />
           ) : scene.id === 19 ? (
@@ -359,9 +424,9 @@ export default function Story({
                 </>
               ) : (
                 <>
-                  <button onClick={() => show("Export")}>Save & share</button>
-                  <button onClick={() => show("Video")}>Video</button>
-                  <a href={url}>Compare</a>
+                  <button onClick={() => show("Export")}>Save my card</button>
+                  <button onClick={() => show("Video")}>Download video</button>
+                  <a href={url}>Compare with a friend</a>
                   <button onClick={onClose}>New recap</button>
                 </>
               )}
@@ -375,22 +440,30 @@ export default function Story({
           disabled={!index}
           onClick={() => go(index - 1)}
         >
-          ←
+          ↑
+        </button>
+        <button aria-label={paused ? "Play" : "Pause"} onClick={toggle}>
+          {paused ? "▶" : "Ⅱ"}
         </button>
         <button
-          aria-label={auto && !paused ? "Pause" : "Play"}
-          disabled={last}
-          onClick={toggle}
+          aria-label="Scene list"
+          title="Scene list"
+          onClick={() => show("Menu")}
         >
-          {auto && !paused ? "Ⅱ" : "▶"}
-        </button>
-        <button aria-label="Scene list" onClick={() => show("Menu")}>
           {index + 1}/{slides.length}
         </button>
-        <button onClick={() => show("Export")}>Export</button>
-        <button onClick={() => go(last ? 0 : index + 1)}>
-          {last ? "Replay" : "Next →"}
+        <button onClick={() => show("Export")}>
+          {last && opened ? "Share my Wrapped" : "Export"}
         </button>
+        <button
+          onClick={last ? restart : () => go(index + 1)}
+          aria-label={last ? "Replay" : "Next scene"}
+        >
+          {last ? "Replay" : "↓"}
+        </button>
+        {hint && index === 0 && (
+          <span className="swipeHint">↑ Swipe up to begin</span>
+        )}
       </footer>
       {panel && (
         <dialog
@@ -411,8 +484,19 @@ export default function Story({
           {panel === "Menu" ? (
             <div className="options">
               <Mix />
+              <label>
+                Visual quality
+                <select
+                  value={quality}
+                  onChange={(e) => qualitySet(e.target.value as typeof quality)}
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
               <button onClick={() => go(index)}>Replay scene</button>
-              <button onClick={() => go(0)}>Restart</button>
+              <button onClick={restart}>Restart</button>
               <button
                 aria-pressed={auto}
                 onClick={() => {
@@ -438,9 +522,10 @@ export default function Story({
               </label>
               <a href={url}>Compare ↗</a>
               <p>
-                Tap the sides or swipe to move. Hold to pause. Commit days use
-                UTC. Coverage is bounded to public repositories returned by
-                GitHub.
+                Swipe up for next, down for previous. Tap to pause or resume.
+                Double tap to replay the scene. Hold for a temporary pause.
+                Commit days use UTC. Coverage is bounded to public repositories
+                returned by GitHub.
               </p>
               {slides.map((s, i) => (
                 <button

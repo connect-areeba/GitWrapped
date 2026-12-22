@@ -45,6 +45,7 @@ try {
     }
     // Compare the same fully loaded pack on every pass, including the lazy first load.
     await p.locator('.gw-pack[data-ready="true"]').waitFor();
+    await p.locator('.stage[data-motion="rest"]').waitFor();
     await p.waitForTimeout(280);
     await c.send("HeapProfiler.collectGarbage");
     const { usedSize } = await c.send("Runtime.getHeapUsage");

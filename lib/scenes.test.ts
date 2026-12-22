@@ -68,17 +68,15 @@ test("honour missing samples and partial periods", () => {
     "12 PM",
   );
 });
-test("swipes require horizontal intent, short taps navigate and holds stay put", () => {
-  assert.equal(gesture(0, 0, 130, true), 1);
-  assert.equal(gesture(1, 0, 110, false), -1);
-  assert.equal(gesture(-51, 1, 110, false), 1);
-  assert.equal(gesture(71, 2, 110, true), -1);
+test("vertical distance and flick velocity commit exactly one step", () => {
+  assert.equal(gesture(0, -31, 40, 800), 1);
+  assert.equal(gesture(0, 130, 1300, 700), -1);
   for (const [x, y, t] of [
-    [-60, 70, 120],
-    [10, 0, 600],
-    [40, 0, 100],
-    [0, 101, 100],
-    [100, 1, 1350],
+    [0, 1, 1],
+    [200, 0, 90],
+    [25, 28, 30],
+    [2, -50, 640],
+    [0, 0, 550],
   ])
-    assert.equal(gesture(x, y, t, true), 0);
+    assert.equal(gesture(x, y, t, 720), 0);
 });

@@ -104,7 +104,7 @@ export async function renderSong(d: Recap, chapter = 5, signal?: AbortSignal) {
   for (let m = 0; m < 12; m++) {
     if (signal?.aborted) throw signal.reason;
     const section = Math.floor(m / 4);
-    const index = (section + chapter + (seed % 3)) % 4;
+    const index = (section + (seed % 3)) % 4;
     const chord = chords[m === 11 ? 0 : progressions[index][m % 4]];
     const bar = 4 * m,
       amount = song.energy[m];
@@ -245,7 +245,7 @@ export async function cutMusic(
   const out = new Float32Array(Math.round(rate * duration));
   if (!ids.length) return out;
   const width = out.length / ids.length,
-    fade = Math.round(rate * 0.145);
+    fade = Math.min(Math.round(rate * 1.25), Math.floor(width * 0.85));
   let start = 0;
   while (start < ids.length) {
     signal?.throwIfAborted();
@@ -263,7 +263,7 @@ export async function cutMusic(
           ? Math.min(1, Math.max(0, Math.abs(frac - 0.3) - 0.025) * 20)
           : 1;
       out[i] +=
-        src[(i - a) % src.length] *
+        src[i % src.length] *
         dip *
         Math.min(
           1,
@@ -291,5 +291,7 @@ export async function cutMusic(
       }
     }
   }
+  for (let i = 0; i < out.length; i++)
+    out[i] = Math.max(-0.97, Math.min(0.97, out[i]));
   return out;
 }

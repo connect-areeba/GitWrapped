@@ -97,13 +97,26 @@ try {
   const slide = (i) => p.locator('[data-slide="' + i + '"]');
   await slide(1).waitFor();
   await p.locator(".stage").tap({ position: { x: 300, y: 200 } });
+  await btn("Play").waitFor();
+  await btn("Play").click();
+  await p.mouse.move(145, 500);
+  await p.mouse.down();
+  await p.mouse.move(145, 240, { steps: 6 });
+  await p.mouse.up();
   await slide(2).waitFor();
   await p.mouse.move(40, 250);
   await p.mouse.down();
   await p.mouse.move(295, 255);
   await p.mouse.up();
+  await slide(2).waitFor();
+  await p.mouse.move(160, 220);
+  await p.mouse.down();
+  await p.mouse.move(160, 490, { steps: 6 });
+  await p.mouse.up();
   await slide(1).waitFor();
-  await btn("Play").click();
+  await btn("Story menu").click();
+  await btn("Autoplay off").click();
+  await btn("Back to story").click();
   await p.mouse.move(150, 240);
   await p.mouse.down();
   await p.waitForTimeout(460);
@@ -168,7 +181,7 @@ try {
       });
       if (overflow.length) errors.push([i, width, overflow]);
     }
-    if (i !== 18) await btn("Next →").click();
+    if (i !== 18) await btn("Next scene").click();
   }
   await btn("Replay").click();
   await slide(1).waitFor();

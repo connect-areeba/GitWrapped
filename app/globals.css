@@ -811,3 +811,11 @@ select {
     display: none;
   }
 }
+
+.installApp {text-align:center;background:#0b0b0f;color:#ceff00;padding:14px 8px 0;font:700 16px "Inter Variable",sans-serif}
+.installApp button{min-height:46px;padding:0 18px;border:1px solid;border-radius:32px}
+.installApp dialog{margin:auto;width:min(92vw,430px);text-align:left;padding:24px;color:#fff9eb;background:#131319;border:1px solid #555;border-radius:22px}
+.installApp dialog::backdrop{background:#000b}
+.installApp dialog p{margin:18px 0;font-weight:500;line-height:1.4}
+.installApp dialog button{background:#ceff00;color:#111}
+@media(display-mode:standalone){.installApp{display:none}}

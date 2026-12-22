@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Recap } from "../lib/types";
+import Install from "./Install";
 import Card from "./Card";
 import dynamic from "next/dynamic";
 import Sound, { play, cue, SoundInvite } from "./Sound";
@@ -239,6 +240,7 @@ export default function Home({ year }: { year: number }) {
           <Card data={demo} demo />
         </div>
       </section>
+      <Install />
       <footer>
         <a href="/compare">Compare ↗</a>
         <button onClick={() => open("")}>Try demo ↗</button>

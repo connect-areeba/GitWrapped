@@ -185,9 +185,10 @@ export function scenes(d: Recap) {
   });
   return directed;
 }
-export function gesture(dx: number, dy: number, ms: number, right: boolean) {
-  if (Math.abs(dx) > 45 && Math.abs(dx) > 1.45 * Math.abs(dy) && ms < 950)
-    return dx < 0 ? 1 : -1;
-  if (Math.hypot(dx, dy) < 12 && ms < 330) return right ? 1 : -1;
-  return 0;
+export function gesture(dx: number, dy: number, ms: number, height: number) {
+  const y = Math.abs(dy);
+  if (y < 24 || y < Math.abs(dx) * 1.25) return 0;
+  return y >= Math.min(105, height * 0.17) || y / Math.max(1, ms) > 0.52
+    ? -Math.sign(dy)
+    : 0;
 }

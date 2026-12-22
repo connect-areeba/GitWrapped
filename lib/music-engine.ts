@@ -1,3 +1,4 @@
+import { score } from "./score";
 import { order, arrangement } from "./chapters";
 import type { Recap } from "./types";
 
@@ -235,10 +236,7 @@ let profile: Recap | undefined,
   scene = 0,
   paused = false,
   manual = false,
-  started = 0,
-  offset = 0,
-  request = 0,
-  wait = false;
+  request = 0;
 const voices = new Map<AudioScheduledSourceNode, GainNode>(),
   timers = new Set<number>();
 function later(ms: number, fn: () => void) {
@@ -271,7 +269,8 @@ function layer(
     !master ||
     !ctx ||
     !state.on ||
-    !state.fx ||
+    (!state.fx && route !== bed) ||
+    !active() ||
     document.hidden ||
     voices.size > 24
   )
@@ -327,7 +326,7 @@ function layer(
   node.stop(end + 0.003);
 }
 export function cue(key: string) {
-  if (!state.on || !state.fx) return;
+  if (!state.on || !state.fx || !active()) return;
   const route =
     key === "birds"
       ? ambient
@@ -351,9 +350,9 @@ export function cue(key: string) {
   if (key === "pack") duckMusic(1.7, 0);
 }
 export async function victory(d: Recap) {
-  if (!state.on || !state.fx) return;
+  if (!state.on || !state.fx || !active()) return;
   const id = scene;
-  const { score } = await import("./score");
+
   if (id !== scene || paused) return;
   const { root, melody } = score(d);
   [root, root + 7, melody[3], root + 12, root + 19].forEach((m, i) => {
@@ -373,11 +372,8 @@ export async function victory(d: Recap) {
 let ambient: GainNode | undefined,
   transitions: GainNode | undefined,
   foley: GainNode | undefined,
-  trackGain: GainNode | undefined,
   duck: GainNode | undefined,
   render: AbortController | undefined;
-let tail: (() => void) | undefined;
-let align: (() => number) | undefined;
 let part = -1,
   awardOpen = false;
 function duckMusic(seconds: number, amount = 0.28) {
@@ -389,7 +385,7 @@ function duckMusic(seconds: number, amount = 0.28) {
   g.setTargetAtTime(1, t + seconds, 0.119);
 }
 export async function awardCue(step: "open" | "win") {
-  if (scene !== 5) return;
+  if (scene !== 5 || !state.on || !state.fx || !active()) return;
   awardOpen = true;
   cancel();
   if (step === "open") {
@@ -399,7 +395,7 @@ export async function awardCue(step: "open" | "win") {
     cue("trophy");
     if (profile) {
       const before = profile;
-      const { score } = await import("./score");
+
       if (scene !== 5 || profile !== before || paused) return;
       const { root } = score(before);
       [0, 7, 12, 15, 19].forEach((m, i) => {
@@ -412,56 +408,118 @@ export async function awardCue(step: "open" | "win") {
     later(600, () => cue("shimmer"));
   }
 }
-function retune() {
-  if (!ctx || !bed) return;
-  bed.gain.setTargetAtTime(
-    state.musicLevel *
-      (scene === 19 ? 1 : scene === 18 ? 0.44 : scene === 5 ? 0.28 : 0.56),
-    ctx.currentTime,
-    0.09,
+// One sample head reads all arrangements. The splitter is downstream of
+// the transport, so a scene can only automate a gain, never seek a track.
+let tone: BiquadFilterNode | undefined;
+let split: ChannelSplitterNode | undefined;
+let stems: GainNode[] = [];
+let bank: AudioBuffer | undefined;
+let starts = 0,
+  contexts = 0,
+  origin = 0,
+  idleAt = 0;
+let virtualStart = 0,
+  virtualOffset = 0,
+  tempo = 100;
+let suspended = false;
+
+const bins = new Float32Array(128);
+const active = () => !paused && !suspended && !manual;
+function elapsed() {
+  if (source && ctx) return Math.max(0, ctx.currentTime - origin);
+  return (
+    virtualOffset +
+    (active() && profile ? performance.now() / 1000 - virtualStart : 0)
   );
 }
-function freeze(reset = false, fade = 0.045) {
-  tail?.();
-  tail = undefined;
-  align = undefined;
+export function beatClock() {
+  const time = elapsed(),
+    pulse = (time * tempo) / 60,
+    beat = Math.floor(pulse);
+  let peak = 0;
+  if (analyser && source && state.playing) {
+    analyser.getFloatTimeDomainData(bins);
+    for (let i = 0; i < bins.length; i++)
+      peak = Math.max(peak, Math.abs(bins[i]));
+  }
+  return {
+    time,
+    beat,
+    bar: Math.floor(beat / 4),
+    phase: pulse - beat,
+    accent: beat % 4 === 0,
+    section: part,
+    scene,
+    energy: [0.25, 0.44, 0.8, 0.98, 0.72, 0.67, 1][part] ?? 0,
+    playing: state.playing,
+    starts,
+    contexts,
+    voices: voices.size,
+    pending: timers.size,
+    peak,
+    running: ctx?.state === "running",
+    duration: bank?.duration ?? 0,
+  };
+}
+function retune() {
+  if (!ctx || !bed) return;
+  const t = ctx.currentTime;
+  const level =
+    state.music && !manual
+      ? state.musicLevel *
+        (scene === 19 ? 1 : scene === 5 ? 0.41 : scene === 18 ? 0.78 : 0.67)
+      : 0;
+  const gain = bed.gain;
+  gain.cancelScheduledValues(t);
+  gain.setTargetAtTime(level * (t >= idleAt ? 0.32 : 1), t, 0.08);
+  if (t < idleAt) gain.setTargetAtTime(level * 0.32, idleAt, 1.2);
+}
+function arrange() {
+  if (!ctx || !source) return;
+  const t = ctx.currentTime,
+    beat = 60 / tempo;
+  const when = t + ((beat - (elapsed() % beat)) % beat);
+  if (tone) {
+    const cutoff = tone.frequency;
+    cutoff.cancelScheduledValues(t);
+    cutoff.setTargetAtTime(
+      [1700, 2800, 6200, 8500, 4700, 7400, 11200][part],
+      t,
+      0.45,
+    );
+    cutoff.setTargetAtTime(1250, idleAt, 1.8);
+  }
+  // All channels share a chord progression, tempo and the same sample.
+  // Retarget the running curves, including unfinished rapid reversals.
+  for (const [i, node] of stems.entries()) {
+    const g = node.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(i === part ? 1 : 0, Math.min(when, t + 0.16), 0.32);
+    if (part !== 0) g.setTargetAtTime(i === 0 ? 1 : 0, idleAt, 1.4);
+  }
+  retune();
+}
+function stopTransport() {
   ++request;
   render?.abort();
-  if (source && ctx) {
-    const t = ctx.currentTime;
-    offset = (offset + Math.max(0, t - started)) % source.buffer!.duration;
-    const old = source,
-      volume = trackGain!;
+  render = undefined;
+  if (source) {
+    if (source.buffer && split) source.stop();
+    source.disconnect();
     source = undefined;
-    const retire = () => {
-      const t = ctx!.currentTime;
-      volume.gain.cancelScheduledValues(t);
-      volume.gain.setTargetAtTime(0, t, fade / 4);
-      old.onended = () => {
-        old.disconnect();
-        volume.disconnect();
-      };
-      old.stop(t + fade);
-    };
-    if (fade > 0.2 && state.on && state.music && scene !== 19) {
-      tail = retire;
-      const beat = old.buffer!.duration / 48,
-        anchor = started;
-      align = () => {
-        const toBeat = beat - ((ctx!.currentTime - anchor) % beat);
-        return toBeat <= 0.07 ? toBeat : 0;
-      };
-      // Hold the previous chapter during async rendering, bounded by a short timeout.
-      later(1000, () => {
-        if (tail === retire) {
-          tail();
-          tail = undefined;
-        }
-      });
-    } else retire();
-    update({ playing: false });
   }
-  if (reset) offset = 0;
+  split?.disconnect();
+  split = undefined;
+  stems.forEach((node) => node.disconnect());
+  stems = [];
+  virtualOffset = 0;
+  virtualStart = performance.now() / 1000;
+  if (state.playing) update({ playing: false });
+}
+function status() {
+  const playing =
+    !!source && active() && state.on && state.music && ctx?.state === "running";
+  if (state.playing !== playing) update({ playing });
 }
 async function resume() {
   if (
@@ -470,56 +528,93 @@ async function resume() {
     !state.music ||
     !profile ||
     source ||
-    manual ||
-    paused ||
-    wait ||
-    document.hidden
+    render ||
+    !active()
   )
     return;
   const id = ++request,
-    d = profile;
-  render?.abort();
+    d = profile,
+    context = ctx;
   const controller = new AbortController();
   render = controller;
   try {
-    const { music, musicSource, renderSong } = await import("./music");
-    if (id !== request) return;
-    const pcm =
-      part === 5
-        ? await music(d)
-        : await renderSong(d, part, controller.signal);
-    if (id !== request) return;
-    const waitForBeat = tail ? (align?.() ?? 0) : 0;
-    tail?.();
-    tail = undefined;
-    source = musicSource(ctx, pcm);
-    trackGain = ctx.createGain();
-    source.connect(trackGain).connect(bed!);
-    started = ctx.currentTime + waitForBeat;
-    retune();
-    // A quieter four-bar coda follows the first pass.
-    const fade = trackGain.gain,
-      length = source.buffer!.duration;
-    if (scene !== 19) {
-      source.loopStart = (length * 2) / 3;
-      source.loopEnd = length;
-    }
-    fade.setValueAtTime(0, started);
-    fade.linearRampToValueAtTime(1, started + 0.13);
-    if (scene !== 19)
-      fade.setTargetAtTime(
-        0.35,
-        started + Math.max(0.14, length - offset - 1),
-        0.75,
+    if (!bank) {
+      const { renderSong, rate } = await import("./music");
+      if (id !== request) return;
+      const buffer = context.createBuffer(
+        7,
+        Math.round(rate * (60 / tempo) * 48),
+        rate,
       );
-    source.start(started, offset);
-    update({ playing: true });
+      for (let i = 0; i < 7; i++) {
+        const pcm = await renderSong(d, i, controller.signal);
+        if (id !== request) return;
+        buffer.copyToChannel(pcm, i);
+      }
+      bank = buffer;
+    }
+    if (id !== request || !active() || !state.on || !state.music) return;
+    const offset = elapsed();
+    source = context.createBufferSource();
+    source.buffer = bank;
+    source.loop = true;
+    split = context.createChannelSplitter(7);
+    source.connect(split);
+    stems = Array.from({ length: 7 }, (_, i) => {
+      const gain = context.createGain();
+      gain.gain.value = part === i ? 1 : 0;
+      split!.connect(gain, i).connect(bed!);
+      return gain;
+    });
+    origin = context.currentTime - offset;
+    idleAt = context.currentTime + (scene === 18 ? 20 : 42);
+    arrange();
+    source.start(context.currentTime, offset % bank.duration);
+    starts++;
+    status();
   } catch {
     if (id === request) {
-      freeze();
-      update({ playing: false, music: false });
+      stopTransport();
+      update({ music: false });
     }
+  } finally {
+    if (id === request) render = undefined;
   }
+}
+function sync() {
+  if (!ctx) return;
+  const context = ctx;
+  if (!active()) {
+    if (context.state === "running")
+      void context
+        .suspend()
+        .then(() => {
+          if (active() && state.on && context === ctx) sync();
+        })
+        .catch(() => {});
+  } else if (state.on || source) {
+    if (context.state !== "running") {
+      void context
+        .resume()
+        .then(() => {
+          if (!active() && context === ctx) sync();
+          status();
+        })
+        .catch(() => update({ on: false }));
+    }
+    void resume();
+  }
+  status();
+}
+function setPaused(p: boolean, hidden: boolean, stopped: boolean) {
+  const time = elapsed();
+  paused = p;
+  suspended = hidden;
+  manual = stopped;
+  virtualOffset = time;
+  virtualStart = performance.now() / 1000;
+  if (!active()) cancel();
+  sync();
 }
 export function levels(dest: Uint8Array<ArrayBuffer>) {
   if (analyser && source) analyser.getByteFrequencyData(dest);
@@ -536,6 +631,12 @@ export function configure(changes: Partial<typeof defaults>) {
     try {
       if (!ctx) {
         ctx = new AudioContext();
+        contexts++;
+        ctx.onstatechange = () => {
+          status();
+          if (String(ctx?.state) === "interrupted" && active() && state.on)
+            update({ on: false });
+        };
         master = ctx.createGain();
         bed = ctx.createGain();
         analyser = ctx.createAnalyser();
@@ -551,22 +652,22 @@ export function configure(changes: Partial<typeof defaults>) {
         ambient.gain.value = 0.65;
         transitions.gain.value = 0.72;
         for (const b of [foley, ambient, transitions]) b.connect(master);
-        bed.connect(duck).connect(analyser).connect(master);
+        tone = ctx.createBiquadFilter();
+        tone.type = "lowpass";
+        tone.frequency.value = 3500;
+        tone.Q.value = 0.4;
+        bed.connect(tone).connect(duck).connect(analyser).connect(master);
         master.connect(limiter).connect(ctx.destination);
       }
-      if (ctx.state !== "running")
-        void ctx.resume().catch(() => update({ on: false }));
     } catch {
       update({ available: false, on: false });
       return;
     }
   }
   if (!state.on || !state.fx) {
-    wait = false;
     cancel();
   }
-  if (!state.on || !state.music) freeze();
-  else void resume();
+  sync();
   if (!ctx || !master) return;
   foley?.gain.setTargetAtTime(state.fxLevel, ctx.currentTime, 0.015);
   ambient?.gain.setTargetAtTime(state.fxLevel * 0.75, ctx.currentTime, 0.015);
@@ -581,39 +682,43 @@ export function configure(changes: Partial<typeof defaults>) {
     ctx.currentTime,
     0.016,
   );
-  if (!state.on)
-    later(100, () => {
-      if (!state.on) void ctx?.suspend();
-    });
 }
-export function listen(on: boolean, restart = false) {
-  manual = !on;
-  if (!on || restart) freeze(restart);
+export function listen(on: boolean, reprise = false) {
+  setPaused(paused, suspended, !on);
   if (on) configure({ on: true, music: true });
+  if (reprise && profile) {
+    // Reprise the personal hook on the running grid without seeking the album.
+    cancel();
+    const { melody } = score(profile);
+    const seconds = 60 / tempo,
+      offset = seconds * (1 - beatClock().phase);
+    melody.slice(0, 4).forEach((m, i) => {
+      const f = 440 * 2 ** ((m + 12 - 69) / 12);
+      layer(
+        [offset + seconds * i, f, f, seconds * 0.93, "triangle", 0.14],
+        bed,
+      );
+    });
+  }
 }
 export function pauseScene(value: boolean) {
-  if (paused === value) return;
-  paused = value;
-  if (value) {
-    cancel();
-    freeze();
-  } else {
-    wait = false;
-    void resume();
-  }
+  if (paused !== value) setPaused(value, suspended, manual);
+}
+export function restartAudio() {
+  cancel();
+  stopTransport();
+  manual = false;
+  if (profile) sync();
 }
 export function stopScene() {
   cancel();
-  if (!scene) return;
-  // Preserve the music between adjacent slides. An actual exit has no successor.
-  later(0, () => {
-    if (scene) {
-      freeze(true);
-      profile = undefined;
-      scene = 0;
-      manual = false;
-    }
-  });
+  stopTransport();
+  bank = undefined;
+  profile = undefined;
+  scene = 0;
+  part = -1;
+  paused = manual = false;
+  sync();
 }
 let keyIndex = 0;
 export function play(id = 0, d?: Recap) {
@@ -625,25 +730,21 @@ export function play(id = 0, d?: Recap) {
   const back = sequence.indexOf(id) < sequence.indexOf(scene);
   const next = arrangement(id);
   cancel();
-  if (next !== part || scene === 19 || id === 19 || id === 1) {
-    freeze(true, 0.25);
-    manual = false;
-    part = next;
+
+  if (d !== profile) {
+    stopTransport();
+    bank = undefined;
+    profile = d;
+    tempo = d ? score(d).tempo : 100;
   }
+  if (scene === 19 && id !== 19) manual = false;
+  part = next;
   scene = id;
-  profile = d;
-  paused = false;
-  wait = false;
   awardOpen = false;
-  retune();
-  if (id === 1) {
-    wait = true;
-    later(1850, () => {
-      wait = false;
-      void resume();
-    });
-  } else void resume();
-  if (!state.on) return;
+  idleAt = (ctx?.currentTime ?? 0) + (id === 18 ? 20 : 42);
+  arrange();
+  sync();
+  if (!state.on || !state.fx) return;
   cue(id === 1 ? "startup" : back ? "backward" : "forward");
   const cues = [
     "",
@@ -675,14 +776,17 @@ export function play(id = 0, d?: Recap) {
     hits("ready", 1110);
   }
   if (id === 2) {
+    hits("shimmer", 115);
     hits("block", 420, 597);
     hits("impact", 1400);
   }
   if (id === 3) {
+    hits("impact", 100);
     hits("tick", 380, 510, 630, 720, 778);
     hits("stop", 850);
   }
   if (id === 5) {
+    layer([0, 350, 2300, 1.4, "noise", 0.12]);
     duckMusic(1.5, 0.1);
     for (let i = 0; i < 20; i++)
       later(3000 + i * (130 - 2 * i), () => {
@@ -691,34 +795,40 @@ export function play(id = 0, d?: Recap) {
   }
   if (id === 6) hits("page", 416, 544, 660);
   if (id === 7) hits("domino", 416, 569, 690, 780);
+  if (id === 8) hits("envelope", 50, 130);
   if (id === 8) hits("birds", 600, 4100);
   if (id === 9) hits("clock", 1230, 2230);
+  if (id === 10) hits("scratch", 100);
+  if (id === 11) hits("page", 120, 235);
+  if (id === 15) hits("glitch", 150);
   if (id === 12) hits("merge", 885);
   if (id === 14) hits("gavel", 1040, 1400);
   if (id === 16) hits("achievement", 830);
   if (id === 17) hits("bass", 1800);
 }
 export function releaseAudio() {
-  cancel();
-  freeze(true);
-  if (ctx) void ctx.close();
+  stopScene();
+  if (ctx) {
+    ctx.onstatechange = null;
+    void ctx.close();
+  }
   ctx = undefined;
-  master = bed = ambient = transitions = foley = duck = trackGain = undefined;
+  master = bed = ambient = transitions = foley = duck = undefined;
+  tone = undefined;
   noise = undefined;
   analyser = undefined;
   update({ on: false });
 }
-export function visibility() {
-  if (document.hidden) {
-    wait = false;
-    cancel();
-    freeze();
-    void ctx?.suspend().catch(() => {});
-  } else if (state.on) {
-    void ctx?.resume().catch(() => update({ on: false }));
-    void resume();
-  }
+export function visibility(hide = document.hidden) {
+  setPaused(paused, hide, manual);
 }
 export function checkAudio() {
+  const debug = window as Window & {
+    __GW_AUDIO_TEST__?: boolean;
+    __gwClock?: typeof beatClock;
+  };
+  if (debug.__GW_AUDIO_TEST__ || process.env.NODE_ENV === "development")
+    debug.__gwClock = beatClock;
+
   update({ available: typeof AudioContext === "function" });
 }
