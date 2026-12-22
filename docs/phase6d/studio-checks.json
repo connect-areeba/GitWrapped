@@ -1,0 +1,12 @@
+{
+  "awardPosterUsesDynamicHost": true,
+  "awardPosterHasNoHardcodedProdHost": true,
+  "videoCopyLabel": "Vertical reel · target 24 fps · 720 × 1280 · 18s. Stay on this tab while recording.",
+  "pngBlobsBeforeTheme": 2,
+  "pngBlobsAfterTheme": 3,
+  "pngBlobsBeforeVideoToggles": 3,
+  "pngBlobsAfterVideoToggles": 3,
+  "compareDemoPosterGenerated": true,
+  "pageErrors": [],
+  "status": "pass"
+}

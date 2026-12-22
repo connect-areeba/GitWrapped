@@ -1,0 +1,47 @@
+{
+  "baseline_70d5050": {
+    "chunkCount": 22,
+    "rawBytes": 1607470,
+    "gzipBytes": 487406
+  },
+  "phase6d": {
+    "chunkCount": 22,
+    "rawBytes": 1607804,
+    "gzipBytes": 487522,
+    "rawDeltaBytes": 334,
+    "gzipDeltaBytes": 116,
+    "serverLeakHits": []
+  },
+  "largestChunks": [
+    {
+      "file": "3zuurjg1gjr3b.js",
+      "rawBytes": 743631,
+      "gzipBytes": 186837
+    },
+    {
+      "file": "0vwkkpvh1ydxq.js",
+      "rawBytes": 229527,
+      "gzipBytes": 72256
+    },
+    {
+      "file": "3xhrjjbv-r_ut.js",
+      "rawBytes": 183122,
+      "gzipBytes": 49620
+    },
+    {
+      "file": "0cz1d0mv5g_q7.js",
+      "rawBytes": 112594,
+      "gzipBytes": 39627
+    },
+    {
+      "file": "2wd2friez5si2.js",
+      "rawBytes": 43032,
+      "gzipBytes": 17576
+    },
+    {
+      "file": "11kcnyckkxxnb.js",
+      "rawBytes": 38936,
+      "gzipBytes": 14975
+    }
+  ]
+}

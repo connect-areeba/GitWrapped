@@ -1,0 +1,34 @@
+{
+  "methodology": "3 equivalent 10-transition full-motion cycles (Scene 1->7->1) on 390x844 Edge with explicit CDP HeapProfiler.collectGarbage before each measurement",
+  "samples": [
+    {
+      "stage": "initial",
+      "nodes": 336,
+      "listeners": 336,
+      "heapMB": 3.97
+    },
+    {
+      "stage": "after_warmup_10",
+      "nodes": 334,
+      "listeners": 336,
+      "heapMB": 4.6
+    },
+    {
+      "stage": "after_cycle2_20",
+      "nodes": 334,
+      "listeners": 336,
+      "heapMB": 4.66
+    },
+    {
+      "stage": "after_cycle3_30",
+      "nodes": 334,
+      "listeners": 336,
+      "heapMB": 4.69
+    }
+  ],
+  "steadyStateDelta_cycle1_to_cycle3": {
+    "nodes": 0,
+    "listeners": 0,
+    "heapMB": 0.09
+  }
+}

@@ -1,9 +1,9 @@
 # GitWrapped — Authoritative Project Context
 
-**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A approved `331cbb8`; Phase 6B approved `e92e97f`; Phase 6C motion refinement complete, awaiting owner review)  
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A `331cbb8`, Phase 6B approved `e92e97f`, Phase 6C `70d5050`, Phase 6D technical cleanup complete — awaiting owner review)  
 **Active development branch:** `codex/phase-6-encore` (unpushed local commits ahead of `origin/codex/phase-6-encore`)  
 **Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6D.md](PHASE_6D.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 
@@ -51,9 +51,9 @@ GitWrapped turns a public GitHub username into a mobile-first, 19-scene interact
 | **Transitions & 3D** | `lib/transitions.ts`, `app/Transition.tsx`, `app/transition.css`, `app/Star.tsx` | 18 pure reversible Canvas 2D transitions (`+ iris` fallback) shared with video exports; single shared lazy Three.js WebGL2 renderer reused across Scene 13 (star) and Scene 5 (trophy). |
 | **Scene Views** | `app/Intro.tsx`, `app/Art.tsx`, `app/Music.tsx`, `app/Reveal.tsx`, `app/Collection.tsx` | Scene 1 boot/portrait iris; Scenes 2–4 & 6–17 directed visuals; Scene 19 vinyl sleeve/FFT/WAV; Scene 18 sealed pack/montage/3D-tilting two-sided card; Badges inspection + 1080×1080 badge PNG exporter. |
 | **Personalization** | `lib/identity.ts`, `lib/lines.ts`, `lib/illustrations.ts`, `lib/design.ts`, `lib/aura.ts`, `app/mascots/page.tsx` | 18 personalities & vector mascots (dev-only `/mascots`, 404 in prod), 37 badges, 162 seeded roasts (4 tones), FNV-seeded palette/serial/title, 7 fingerprint styles, mascot accessories, generative SVG aura. |
-| **Soundtrack & SFX** | `lib/score.ts`, `lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`, `app/Sound.tsx`, `app/music.css` | Opt-in single-`AudioContext` persistent beat clock, 19 scene-specific 12-bar 24 kHz mono PCM arrangements (+ 18 Scene 17 personality variants), 44 SFX cues, beat-aligned crossfades, mixer UI, offline `cutMusic()` & WAV encoder. |
-| **Export Studio & VS** | `app/Studio.tsx`, `lib/print.ts`, `lib/reel.ts`, `app/compare/Compare.tsx`, `lib/compare.ts` | 5 trading card themes (Front/Back/Both), 7 PNG formats, Award posters, 7 privacy filters, QR codes, local 24 fps MediaRecorder MP4/WebM reels (720p/1080p, short/full, optional SFX + music), sharing & `/compare` VS poster. |
-| **Tests & QA** | `lib/*.test.ts` (10 files, 106 tests), `scripts/` (19 scripts), `docs/phase6/` | Unit tests, Playwright multi-engine verification, transition frame sheets, audio continuity traces, WAV samples, and Lighthouse profiles. |
+| **Soundtrack & SFX** | `lib/score.ts`, `lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`, `app/Sound.tsx`, `app/music.css` | Opt-in single-`AudioContext` persistent beat clock, 19 scene-specific 44.1 kHz stereo 3-stem arrangements (+ 18 bespoke Scene 17 personality themes), 5-variant extended-listening & revisit evolution, 44 SFX cues, beat-aligned staggered layer crossfades, mixer UI, offline stereo `cutMusicStereo()` & stereo WAV encoder. |
+| **Export Studio & VS** | `app/Studio.tsx`, `lib/print.ts`, `lib/reel.ts`, `app/compare/Compare.tsx`, `lib/compare.ts` | 5 trading card themes (Front/Back/Both), 7 PNG formats, Award posters with dynamic trusted `siteHost()`, 7 privacy filters, QR codes, local 24 fps MediaRecorder MP4/WebM reels (720p/1080p, short/full, optional SFX + stereo music), sharing & `/compare` VS poster. |
+| **Tests & QA** | `lib/*.test.ts` (11 files, 115 tests), `scripts/` (21 scripts), `docs/phase6/`–`docs/phase6d/` | Unit tests, Playwright full-motion multi-engine verification, transition frame sheets, audio continuity traces, stereo WAV samples, GC resource profiles, bundle/security audits, and Lighthouse profiles. |
 
 > [!NOTE]
 > `app/useVertical.ts` was deleted in Phase 6 (`5879be6`). Navigation is now owned exclusively by `lib/playback.ts`, `app/usePlayback.ts`, `app/preparation.ts`, and `app/Story.tsx`.
@@ -118,16 +118,14 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 ## 7. Known Bugs, Verification Gaps & Remaining Phase 6 Work
 
-### Known Bugs & Technical Debt (Remaining for Phase 6D)
-1. `app/Studio.tsx` labels video export `"target 30 fps"`, while `lib/reel.ts` records at **24 fps** (and includes video state in the PNG `useEffect` deps).
-2. `lib/print.ts` hardcodes `"gitwrapped-ten.vercel.app"` in the Award poster footer instead of using `recapURL()`.
-3. Unused Phase 5 remnants remain in `app/Transition.tsx` (unused `reverse` prop), `lib/chapters.ts` (`arrangement`), and `lib/direction.ts` (`arrangement`).
-
-### Unverified / Remaining Release Gates
-- **Owner review of Phase 6C** (`docs/phase6c/REPORT.md`, `walkthrough.mp4`, `slow.mp4`, `forward.webp`, `reverse.webp`, and live `/?demo=1`).
-- **Phase 6D cleanup & Phase 6E QA** (Studio copy/deps, `print.ts` host, dead props/fields, refreshed Lighthouse & production bundle audit).
-- **Physical mobile QA** on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share).
-- **Vercel preview validation**, merge of `codex/phase-6-encore` → `main`, and live production verification on `https://gitwrapped-ten.vercel.app/`.
+### Known Technical Debt & Remaining Release Gates
+- **Resolved in Phase 6D ([docs/phase6d/REPORT.md](docs/phase6d/REPORT.md)):** `Studio.tsx` `target 24 fps` label & PNG/video dependency separation; dynamic trusted `siteHost()` in `lib/print.ts` Award footer; removal of unused `reverse` prop (`Transition.tsx`/`Story.tsx`) and `direction.arrangement`; offscreen canvas & `reel.ts` timer cleanup; controlled post-GC resource study (`0` steady-state node/listener growth).
+- **Intentionally retained:** `arrangement()` in `lib/chapters.ts` & `lib/score.ts` (active test/compatibility export in `lib/music.test.ts`); `2026` hero sticker until edition rollover.
+- **Remaining release gates (Phases 6E–6G):**
+  - Owner approval of Phase 6D cleanup (`docs/phase6d/REPORT.md`).
+  - Phase 6E comprehensive QA & refreshed Lighthouse sweep.
+  - Physical mobile QA on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share) + Vercel preview validation (Phase 6F).
+  - Merge of `codex/phase-6-encore` → `main` and live production verification on `https://gitwrapped-ten.vercel.app/` (Phase 6G).
 
 ---
 
@@ -135,9 +133,9 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 1. **Phase 6A — Context Consolidation** *(Completed & approved, checkpoint `331cbb8`)*
 2. **Phase 6B — Soundtrack Refinement** *(Completed & approved, checkpoint `e92e97f`)*
-3. **Phase 6C — Motion Refinement** *(Completed on `codex/phase-6-encore`; awaiting owner motion review)*
-4. **Phase 6D — Technical Cleanup** *(Next — pending Phase 6C approval)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove remaining Phase 5 dead props/fields.
-5. **Phase 6E — Comprehensive QA** *(Planned)*: Production bundle audit, refreshed Lighthouse & full regression sweep.
+3. **Phase 6C — Motion Refinement** *(Completed, checkpoint `70d5050`)*
+4. **Phase 6D — Technical Cleanup** *(Completed on `codex/phase-6-encore`; awaiting owner approval)*
+5. **Phase 6E — Comprehensive QA** *(Next — pending Phase 6D approval)*: Full regression sweep, refreshed Lighthouse audit, and final pre-preview verification.
 6. **Phase 6F — Preview Deployment & Owner Review** *(Planned)*: Vercel branch preview verification, owner final sign-off, physical iOS/Android testing.
 7. **Phase 6G — Production Release** *(Planned)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
 
