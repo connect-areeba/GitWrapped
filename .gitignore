@@ -46,3 +46,8 @@ Thumbs.db
 !/docs/phase6/*.webp
 !/docs/phase6/continuous.wav
 !/docs/phase6/samples/
+
+/docs/phase6b/*
+!/docs/phase6b/*.md
+!/docs/phase6b/*.json
+!/docs/phase6b/*.webp

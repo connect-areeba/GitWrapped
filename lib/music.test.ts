@@ -182,7 +182,26 @@ test("offline crossfades preserve score phase in forward and reverse order", asy
   }
 });
 
-import { arrangementFor } from "./arrangements";
+import {
+  arrangementFor,
+  personalitySpecs,
+  sceneEnergy,
+  specFor,
+} from "./arrangements";
+import {
+  cutMusicStereo,
+  mixStems,
+  renderStems,
+  renderStereo,
+} from "./music";
+import {
+  beatClock,
+  initialVariantFor,
+  nextVariantFor,
+  sceneCues,
+} from "./music-engine";
+import { personas } from "./identity";
+
 test("all available scenes have individual arrangement recipes and 18 personality variants", () => {
   const unique = (rows: unknown[]) =>
     new Set(rows.map((x) => JSON.stringify(x))).size;
@@ -196,4 +215,126 @@ test("all available scenes have individual arrangement recipes and 18 personalit
     assert.equal(chart[3].length, 16);
     assert(chart[6] > 0 && chart[6] <= 1);
   }
+});
+
+test("18 personality specs are bespoke, distinct, and drive Scene 17 beatClock energy", () => {
+  assert.equal(personalitySpecs.length, personas.length);
+  assert.equal(new Set(personalitySpecs.map((s) => s.title)).size, 18);
+  assert.equal(new Set(personalitySpecs.map((s) => s.motif)).size, 18);
+  const sceneMotifs = new Set(
+    order.filter((id) => id !== 17).map((id) => specFor(id, 0).motif),
+  );
+  for (const spec of personalitySpecs) {
+    assert(!sceneMotifs.has(spec.motif), "recycled motif: " + spec.title);
+  }
+  const nightOwl = d; // demo is Night Owl (style 0)
+  const ghost = {
+    ...d,
+    commits: 1,
+    prs: 0,
+    issues: 0,
+    reviews: 0,
+    activeDays: 1,
+    streak: 1,
+    months: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+    contributions: 1,
+  };
+  play(17, nightOwl);
+  const eOwl = beatClock().energy;
+  play(17, ghost);
+  const eGhost = beatClock().energy;
+  stopScene();
+  assert.equal(eOwl, sceneEnergy(17, score(nightOwl).style));
+  assert.equal(eGhost, sceneEnergy(17, score(ghost).style));
+  assert.notEqual(eOwl, eGhost);
+});
+
+test("stereo 44.1 kHz 3-stem rendering is deterministic, separated in L/R, and encodes 16-bit stereo WAV", async () => {
+  assert.equal(rate, 44100);
+  const stems = await renderStems(d, 12, { bars: 4 });
+  const again = await renderStems({ ...d }, 12, { bars: 4 });
+  assert.deepEqual(stems.rhythm, again.rhythm);
+  assert.deepEqual(stems.harmony, again.harmony);
+  assert.deepEqual(stems.melody, again.melody);
+  for (const pair of [stems.rhythm, stems.harmony, stems.melody]) {
+    let peak = 0;
+    for (let i = 0; i < pair[0].length; i++) {
+      peak = Math.max(peak, Math.abs(pair[0][i]), Math.abs(pair[1][i]));
+    }
+    assert.ok(peak > 0.05 && peak < 0.96, "stem peak out of range: " + peak);
+  }
+  const [L, R] = mixStems(stems);
+  let stereoDiff = 0;
+  for (let i = 0; i < L.length; i++)
+    stereoDiff = Math.max(stereoDiff, Math.abs(L[i] - R[i]));
+  assert.ok(stereoDiff > 0.02, "expected stereo separation, got " + stereoDiff);
+
+  const file = wav([L, R]);
+  const v = new DataView(await file.arrayBuffer());
+  assert.equal(file.type, "audio/wav");
+  assert.equal(v.getUint32(0), 0x52494646);
+  assert.equal(v.getUint32(8), 0x57415645);
+  assert.equal(v.getUint16(22, true), 2);
+  assert.equal(v.getUint32(24, true), rate);
+  assert.equal(v.getUint16(34, true), 16);
+  assert.equal(v.getUint32(40, true), L.length * 4);
+  assert.equal(file.size, 44 + L.length * 4);
+});
+
+test("extended listening produces 5 distinct deterministic variations and revisit entries advance", async () => {
+  const clips = await Promise.all(
+    [0, 1, 2, 3, 4].map((variant) => renderStereo(d, 4, { bars: 4, variant })),
+  );
+  for (let i = 0; i < clips.length; i++) {
+    for (let j = 0; j < i; j++) {
+      assert.notDeepEqual(clips[i][0].slice(0, 8000), clips[j][0].slice(0, 8000));
+    }
+  }
+  assert.equal(initialVariantFor(4, 0), 0);
+  assert.equal(initialVariantFor(4, 1), 1);
+  assert.equal(initialVariantFor(4, 2), 2);
+  assert.equal(initialVariantFor(5, 0), "suspense");
+  assert.equal(nextVariantFor(4, 0), 1);
+  assert.equal(nextVariantFor(4, 3), 4);
+  assert.equal(nextVariantFor(4, 4), 1);
+});
+
+test("Scene 5 ceremony suspense vs celebration, Scene 18 finale vs outro, and Scene 14 scratch cue", async () => {
+  const sus = await renderStems(d, 5, { bars: 4, variant: "suspense" });
+  const cel = await renderStems(d, 5, { bars: 4, variant: "celebration" });
+  const rms = (a: Float32Array) => {
+    let s = 0;
+    for (let i = 0; i < a.length; i++) s += a[i] * a[i];
+    return Math.sqrt(s / a.length);
+  };
+  assert.ok(rms(cel.melody[0]) > rms(sus.melody[0]) * 1.4);
+  assert.ok(rms(cel.rhythm[0]) > rms(sus.rhythm[0]) * 1.15);
+
+  const fin = await renderStems(d, 18, { bars: 4, variant: 0 });
+  const out = await renderStems(d, 18, { bars: 4, variant: "outro" });
+  assert.ok(rms(fin.rhythm[0]) > rms(out.rhythm[0]) * 1.3);
+  assert.equal(nextVariantFor(18, 0), "outro");
+
+  assert.equal(sceneCues[8], "birds");
+  assert.equal(sceneCues[14], "scratch");
+});
+
+test("cutMusicStereo stitches stereo scenes cleanly without clipping and honors abort", async () => {
+  const [L, R] = await cutMusicStereo(d, [1, 5, 18], 4.5, undefined, 24000);
+  assert.equal(L.length, Math.round(24000 * 4.5));
+  assert.equal(R.length, L.length);
+  let peak = 0,
+    diff = 0;
+  for (let i = 0; i < L.length; i++) {
+    peak = Math.max(peak, Math.abs(L[i]), Math.abs(R[i]));
+    diff = Math.max(diff, Math.abs(L[i] - R[i]));
+  }
+  assert.ok(peak > 0.15 && peak <= 0.96);
+  assert.ok(diff > 0.01);
+  const cancel = new AbortController();
+  cancel.abort();
+  await assert.rejects(
+    cutMusicStereo(d, [1, 2], 2, cancel.signal, 24000),
+    { name: "AbortError" },
+  );
 });
