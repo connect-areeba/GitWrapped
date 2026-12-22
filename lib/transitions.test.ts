@@ -60,3 +60,42 @@ test("scrubbing backwards retraces the same geometry and both endpoints are tran
     assert.deepEqual(forward, log(i, i - 1, 0.75));
   }
 });
+
+test("page and tear transitions use horizontal choreography in both directions", () => {
+  const d = demoData(2026);
+  const list = scenes(d);
+  function opsFor(fromId: number, toId: number, t: number) {
+    const ops: [string, ...number[]][] = [];
+    const canvas = { width: 390, height: 844 };
+    const ctx = new Proxy(
+      { canvas },
+      {
+        get: (obj, key) =>
+          key === "canvas"
+            ? obj.canvas
+            : (...args: number[]) => {
+                ops.push([String(key), ...args]);
+                return { addColorStop() {} };
+              },
+      },
+    ) as unknown as CanvasRenderingContext2D;
+    const a = list.find((s) => s.id === fromId)!;
+    const b = list.find((s) => s.id === toId)!;
+    paintTravel(ctx, a, b, d, t, {});
+    return ops;
+  }
+  // Page (4 -> 6): flips on horizontal X axis (scale(fold, 1)), not vertical scale(1, fold).
+  const pageOps = opsFor(4, 6, 0.45);
+  const pageScales = pageOps.filter(
+    ([k, sx, sy]) => k === "scale" && sy === 1 && sx !== 1 && sx !== -1,
+  );
+  assert(pageScales.length >= 2, "expected horizontal page-turn scales");
+  // Tear (7 -> 8): parts horizontally along X axis (translate(dx, 0) with dx < 0).
+  const tearOps = opsFor(7, 8, 0.5);
+  const tearTranslates = tearOps.filter(
+    ([k, x, y]) => k === "translate" && x < -10 && y === 0,
+  );
+  assert.equal(tearTranslates.length, 2, "expected two horizontal tear halves");
+  assert.deepEqual(opsFor(7, 8, 0.25), opsFor(8, 7, 0.75));
+  assert.deepEqual(opsFor(4, 6, 0.25), opsFor(6, 4, 0.75));
+});
