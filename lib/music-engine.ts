@@ -1,5 +1,6 @@
 import { score } from "./score";
 import { order } from "./chapters";
+import { sceneEnergy, type VariantMode } from "./arrangements";
 import type { Recap } from "./types";
 
 type Layer = [
@@ -11,6 +12,7 @@ type Layer = [
   number?,
   number?,
 ];
+
 export const effects: Record<string, Layer[]> = {
   anticipate: [[0, 190, 920, 0.33, "noise", 0.061]],
   ribbon: [
@@ -36,8 +38,8 @@ export const effects: Record<string, Layer[]> = {
     [0.87, 1660, 1980, 0.12, "sine", 0.05, 0.55],
   ],
   merge: [
-    [0, 440, 550, 0.16, "sine"],
-    [0.13, 550, 660, 0.3, "triangle"],
+    [0, 440, 550, 0.16, "sine", 0.092, -0.35],
+    [0.13, 550, 660, 0.3, "triangle", 0.092, 0.35],
   ],
   stamp: [
     [0, 1020, 230, 0.13, "noise", 0.24],
@@ -204,6 +206,31 @@ export const effects: Record<string, Layer[]> = {
     [0.26, 784, 784, 0.72, "sine"],
   ],
 };
+
+// Stable scene ID -> primary entry SFX cue (index 8 = Touch grass, index 14 = Famous last words).
+export const sceneCues: readonly string[] = [
+  "",
+  "key1",
+  "block",
+  "tick",
+  "ribbon",
+  "repo",
+  "page",
+  "domino",
+  "birds",
+  "clock",
+  "tick",
+  "block",
+  "branch",
+  "star",
+  "scratch",
+  "forward",
+  "sticker",
+  "buildup",
+  "bass",
+  "vinyl",
+];
+
 const defaults = {
   on: false,
   fx: true,
@@ -228,18 +255,48 @@ const update = (changes: Partial<typeof defaults>) => {
   state = { ...state, ...changes };
   listeners.forEach((fn) => fn());
 };
+
+interface StemBuffers {
+  rhythm: AudioBuffer;
+  harmony: AudioBuffer;
+  melody: AudioBuffer;
+  duration: number;
+}
+interface Deck {
+  sources: [AudioBufferSourceNode, AudioBufferSourceNode, AudioBufferSourceNode];
+  gains: { rhythm: GainNode; harmony: GainNode; melody: GainNode };
+  out: GainNode;
+  sceneId: number;
+  variant: VariantMode;
+  duration: number;
+}
+
 let ctx: AudioContext | undefined,
   master: GainNode | undefined,
   bed: GainNode | undefined,
   analyser: AnalyserNode | undefined;
-let source: AudioBufferSourceNode | undefined, noise: AudioBuffer | undefined;
+let noise: AudioBuffer | undefined;
 let profile: Recap | undefined,
   scene = 0,
   paused = false,
   manual = false,
   request = 0;
+let activeDeck: Deck | undefined,
+  retiringDeck: Deck | undefined;
+let activeVariant: VariantMode = 0;
+const visits = new Map<number, number>();
+
 const voices = new Map<AudioScheduledSourceNode, GainNode>(),
   timers = new Set<number>();
+let evolveTimer = 0;
+
+function clearEvolution() {
+  if (evolveTimer) {
+    clearTimeout(evolveTimer);
+    evolveTimer = 0;
+  }
+}
+
 function later(ms: number, fn: () => void) {
   const id = window.setTimeout(() => {
     timers.delete(id);
@@ -247,6 +304,7 @@ function later(ms: number, fn: () => void) {
   }, ms);
   timers.add(id);
 }
+
 function cancel() {
   if (ctx && duck) {
     duck.gain.cancelScheduledValues(ctx.currentTime);
@@ -262,6 +320,7 @@ function cancel() {
   }
   voices.clear();
 }
+
 function layer(
   [delay, from, to, duration, kind, level = 0.092, pan = 0]: Layer,
   route?: GainNode,
@@ -326,6 +385,7 @@ function layer(
   node.start(start);
   node.stop(end + 0.003);
 }
+
 export function cue(key: string) {
   if (!state.on || !state.fx || !active()) return;
   const route =
@@ -351,10 +411,10 @@ export function cue(key: string) {
   if (key === "anticipate") duckMusic(0.285, 0.035);
   if (key === "pack") duckMusic(0.68, 0.11);
 }
+
 export async function victory(d: Recap) {
   if (!state.on || !state.fx || !active()) return;
   const id = scene;
-
   if (id !== scene || paused) return;
   const { root, melody } = score(d);
   [root, root + 7, melody[3], root + 12, root + 19].forEach((m, i) => {
@@ -377,6 +437,7 @@ let ambient: GainNode | undefined,
   duck: GainNode | undefined;
 let part = -1,
   awardOpen = false;
+
 function duckMusic(seconds: number, amount = 0.28) {
   if (!ctx || !duck) return;
   const g = duck.gain,
@@ -385,30 +446,41 @@ function duckMusic(seconds: number, amount = 0.28) {
   g.setTargetAtTime(amount, t, 0.018);
   g.setTargetAtTime(1, t + seconds, 0.119);
 }
+
 export async function awardCue(step: "open" | "win") {
-  if (scene !== 5 || !state.on || !state.fx || !active()) return;
+  if (scene !== 5) return;
   awardOpen = true;
-  cancel();
+  if (step === "open" && profile && ctx && state.on && state.music) {
+    // Pre-warm the triumphant celebration groove during the envelope pause.
+    void bufferFor(5, profile, ctx, "celebration").catch(() => {});
+  }
+  if (!state.on || !active()) return;
+  if (state.fx) cancel();
   if (step === "open") {
-    cue("envelope");
+    if (state.fx) cue("envelope");
     duckMusic(1.08, 0);
   } else {
-    cue("trophy");
-    if (profile) {
-      const before = profile;
-
-      if (scene !== 5 || profile !== before || paused) return;
-      const { root } = score(before);
-      [0, 7, 12, 15, 19].forEach((m, i) => {
-        const f = 440 * 2 ** ((root + m - 69) / 12);
-        layer([i * 0.12, f, f, 1.1, "triangle", 0.13, i * 0.18 - 0.4]);
-        layer([i * 0.12 + 0.03, f * 1.005, f, 1.05, "sine", 0.074]);
-      });
+    if (state.fx) {
+      cue("trophy");
+      if (profile) {
+        const before = profile;
+        if (scene !== 5 || profile !== before || paused) return;
+        const { root } = score(before);
+        [0, 7, 12, 16, 19].forEach((m, i) => {
+          const f = 440 * 2 ** ((root + 3 + m - 69) / 12);
+          layer([i * 0.11, f, f, 1.15, "triangle", 0.13, i * 0.2 - 0.4]);
+          layer([i * 0.11 + 0.03, f * 1.004, f, 1.05, "sine", 0.075, 0.4 - i * 0.2]);
+        });
+      }
+      duckMusic(0.75, 0.38);
+      later(600, () => cue("shimmer"));
     }
-    duckMusic(0.87);
-    later(600, () => cue("shimmer"));
+    // Transition from ceremony suspense into the post-reveal celebration groove.
+    activeVariant = "celebration";
+    if (state.music) void resume(true);
   }
 }
+
 let tone: BiquadFilterNode | undefined;
 let starts = 0,
   contexts = 0,
@@ -421,23 +493,26 @@ let suspended = false;
 
 const bins = new Float32Array(128);
 const active = () => !paused && !suspended && !manual;
+
 function elapsed() {
-  if (source && ctx) return Math.max(0, ctx.currentTime - origin);
+  if (activeDeck && ctx) return Math.max(0, ctx.currentTime - origin);
   return (
     virtualOffset +
     (active() && profile ? performance.now() / 1000 - virtualStart : 0)
   );
 }
+
 export function beatClock() {
   const time = elapsed(),
     pulse = (time * tempo) / 60,
     beat = Math.floor(pulse);
   let peak = 0;
-  if (analyser && source && state.playing) {
+  if (analyser && activeDeck && state.playing) {
     analyser.getFloatTimeDomainData(bins);
     for (let i = 0; i < bins.length; i++)
       peak = Math.max(peak, Math.abs(bins[i]));
   }
+  const style = profile ? score(profile).style : 0;
   return {
     time,
     beat,
@@ -449,13 +524,12 @@ export function beatClock() {
     offset: lastOffset,
     crossfade: fade,
     switches,
-    layers: Number(!!source) + Number(!!retiring),
+    layers: Number(!!activeDeck) + Number(!!retiringDeck),
+    stems: activeDeck ? 3 : 0,
+    variation: activeVariant,
+    channels: 2,
     scene,
-    energy:
-      [
-        0, 0.48, 0.81, 0.77, 0.75, 0.87, 0.85, 0.94, 0.39, 0.54, 0.93, 0.7,
-        0.59, 0.4, 0.57, 0.76, 0.84, 0.66, 0.96, 0.69,
-      ][scene] ?? 0,
+    energy: sceneEnergy(scene, style),
     playing: state.playing,
     starts,
     contexts,
@@ -463,84 +537,203 @@ export function beatClock() {
     pending: timers.size,
     peak,
     running: ctx?.state === "running",
-    duration: source?.buffer?.duration ?? 0,
+    duration: activeDeck?.duration ?? 0,
   };
 }
+
 function retune() {
   if (!ctx || !bed) return;
   const t = ctx.currentTime;
   const level =
     state.music && !manual
       ? state.musicLevel *
-        (scene === 19 ? 1 : scene === 5 ? 0.41 : scene === 18 ? 0.78 : 0.67)
+        (scene === 19
+          ? 1
+          : scene === 5
+            ? activeVariant === "celebration"
+              ? 0.78
+              : 0.48
+            : scene === 18
+              ? 0.82
+              : 0.72)
       : 0;
   const gain = bed.gain;
   gain.cancelScheduledValues(t);
-  gain.setTargetAtTime(level * (t >= idleAt ? 0.32 : 1), t, 0.08);
-  if (t < idleAt) gain.setTargetAtTime(level * 0.32, idleAt, 1.2);
+  gain.setTargetAtTime(level * (t >= idleAt ? 0.42 : 1), t, 0.08);
+  if (t < idleAt) gain.setTargetAtTime(level * 0.42, idleAt, 1.4);
 }
-// Render only the active neighborhood. Cached PCM is never the clock.
+
+// Bounded LRU cache of rendered stereo 3-stem phrases.
 const cache = new Map<
-  number,
-  { promise: Promise<AudioBuffer>; abort: AbortController }
+  string,
+  { promise: Promise<StemBuffers>; abort: AbortController }
 >();
-let currentGain: GainNode | undefined;
-let retiring: AudioBufferSourceNode | undefined;
 let lastOffset = 0,
   fade = 0,
   switches = 0;
-function bufferFor(id: number, d: Recap, context: AudioContext) {
-  const hit = cache.get(id);
+
+function liveRate() {
+  if (typeof navigator === "undefined") return 44100;
+  const mem =
+    (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  return mem <= 3 ? 24000 : 44100;
+}
+
+function cacheKey(id: number, variant: VariantMode) {
+  return id + ":" + String(variant);
+}
+
+function makeStereoBuffer(
+  context: AudioContext,
+  pair: [Float32Array, Float32Array],
+  sr: number,
+) {
+  const buf = context.createBuffer(2, pair[0].length, sr);
+  buf.getChannelData(0).set(pair[0]);
+  buf.getChannelData(1).set(pair[1]);
+  return buf;
+}
+
+function bufferFor(
+  id: number,
+  d: Recap,
+  context: AudioContext,
+  variant: VariantMode = 0,
+) {
+  const key = cacheKey(id, variant);
+  const hit = cache.get(key);
   if (hit) {
-    cache.delete(id);
-    cache.set(id, hit);
+    cache.delete(key);
+    cache.set(key, hit);
     return hit.promise;
   }
   const abort = new AbortController();
+  const sr = liveRate();
+  const bars = id === 19 ? 12 : 8;
   const promise = import("./music").then(async (m) => {
-    const samples =
-      id === 19 ? await m.music(d) : await m.renderSong(d, id, abort.signal);
+    const stems = await m.renderStems(d, id, {
+      variant,
+      bars,
+      sampleRate: sr,
+      signal: abort.signal,
+    });
     abort.signal.throwIfAborted();
-    const clip = context.createBuffer(1, samples.length, m.rate);
-    clip.getChannelData(0).set(samples);
-    return clip;
+    return {
+      rhythm: makeStereoBuffer(context, stems.rhythm, sr),
+      harmony: makeStereoBuffer(context, stems.harmony, sr),
+      melody: makeStereoBuffer(context, stems.melody, sr),
+      duration: stems.duration,
+    };
   });
-  cache.set(id, { promise, abort });
+  cache.set(key, { promise, abort });
   promise.catch(() => {
-    if (cache.get(id)?.promise === promise) cache.delete(id);
+    if (cache.get(key)?.promise === promise) cache.delete(key);
   });
-  while (cache.size > 4) {
-    const first = [...cache.keys()].find((k) => k !== scene && k !== id)!;
+  const activeKey = cacheKey(scene, activeVariant);
+  while (cache.size > 3) {
+    const first = [...cache.keys()].find((k) => k !== activeKey && k !== key)!;
+    if (!first) break;
     cache.get(first)?.abort.abort();
     cache.delete(first);
   }
   return promise;
 }
-export async function prepareMusic(id: number, d: Recap) {
-  if (ctx && profile === d && state.on && state.music)
-    await bufferFor(id, d, ctx);
+
+export function initialVariantFor(id: number, visitCount: number): VariantMode {
+  if (id === 5) return "suspense";
+  if (visitCount <= 0) return 0;
+  return visitCount % 3;
 }
+
+export function nextVariantFor(id: number, current: VariantMode): VariantMode {
+  if (id === 5) {
+    if (current === "suspense") return "suspense";
+    if (current === "celebration") return 1;
+    return typeof current === "number" ? (current >= 4 ? 1 : current + 1) : 1;
+  }
+  if (id === 18) {
+    if (current === 0) return "outro";
+    if (current === "outro") return 4;
+    return "outro";
+  }
+  if (typeof current !== "number") return 1;
+  return current >= 4 ? 1 : current + 1;
+}
+
+export async function prepareMusic(id: number, d: Recap) {
+  if (ctx && profile === d && state.on && state.music) {
+    const seen = visits.get(id) ?? 0;
+    await bufferFor(id, d, ctx, initialVariantFor(id, seen));
+  }
+}
+
+function disposeDeck(deck: Deck | undefined) {
+  if (!deck) return;
+  for (const s of deck.sources) {
+    try {
+      s.onended = null;
+      s.stop();
+    } catch {
+      /* already stopped */
+    }
+    s.disconnect();
+  }
+  deck.gains.rhythm.disconnect();
+  deck.gains.harmony.disconnect();
+  deck.gains.melody.disconnect();
+  deck.out.disconnect();
+}
+
 function stopTransport() {
   ++request;
+  clearEvolution();
   for (const item of cache.values()) item.abort.abort();
   cache.clear();
-  for (const node of [source, retiring]) {
-    node?.stop();
-    node?.disconnect();
-  }
-  source = retiring = undefined;
-  currentGain = undefined;
+  visits.clear();
+  disposeDeck(activeDeck);
+  disposeDeck(retiringDeck);
+  activeDeck = retiringDeck = undefined;
   part = -1;
+  activeVariant = 0;
   virtualOffset = 0;
   virtualStart = performance.now() / 1000;
   if (state.playing) update({ playing: false });
 }
+
 function status() {
   const playing =
-    !!source && active() && state.on && state.music && ctx?.state === "running";
+    !!activeDeck &&
+    active() &&
+    state.on &&
+    state.music &&
+    ctx?.state === "running";
   if (state.playing !== playing) update({ playing });
 }
-async function resume() {
+
+function scheduleEvolution(deck: Deck) {
+  clearEvolution();
+  if (!state.on || !state.music || !active() || !profile) return;
+  const nextVar = nextVariantFor(deck.sceneId, deck.variant);
+  if (nextVar === deck.variant) return;
+  const delayMs = Math.max(4000, Math.round((deck.duration - 0.9) * 1000));
+  const targetScene = deck.sceneId;
+  const targetProfile = profile;
+  evolveTimer = window.setTimeout(() => {
+    evolveTimer = 0;
+    if (
+      scene !== targetScene ||
+      profile !== targetProfile ||
+      !state.on ||
+      !state.music ||
+      !active()
+    )
+      return;
+    activeVariant = nextVar;
+    void resume(true);
+  }, delayMs);
+}
+
+async function resume(forceVariant = false) {
   if (
     !ctx ||
     !state.on ||
@@ -548,80 +741,187 @@ async function resume() {
     !profile ||
     !active() ||
     !scene ||
-    (part === scene && source)
+    (!forceVariant &&
+      part === scene &&
+      activeDeck &&
+      activeDeck.variant === activeVariant)
   )
     return;
   const ticket = ++request,
     context = ctx,
-    id = scene;
+    id = scene,
+    variant = activeVariant;
   try {
-    const clip = await bufferFor(id, profile, context);
+    const stems = await bufferFor(id, profile, context, variant);
     if (
       ticket !== request ||
       scene !== id ||
+      activeVariant !== variant ||
       !active() ||
       !state.on ||
       !state.music ||
       !bed
     )
       return;
+
     const t = context.currentTime,
       time = elapsed(),
       beat = 60 / tempo;
     const when =
-      t + (source ? Math.min(0.09, (beat - (time % beat)) % beat) : 0);
-    const next = context.createBufferSource();
-    next.buffer = clip;
-    next.loop = true;
-    const gain = context.createGain();
-    const pan = context.createStereoPanner();
-    pan.pan.value = ((id % 5) - 2) * 0.042;
-    next.connect(gain).connect(pan).connect(bed);
-    next.onended = () => {
-      next.disconnect();
-      gain.disconnect();
-      pan.disconnect();
-      if (next === retiring) retiring = undefined;
+      t + (activeDeck ? Math.min(0.09, (beat - (time % beat)) % beat) : 0);
+
+    const out = context.createGain();
+    const gRhythm = context.createGain(),
+      gHarmony = context.createGain(),
+      gMelody = context.createGain();
+    out.connect(bed);
+    gRhythm.connect(out);
+    gHarmony.connect(out);
+    gMelody.connect(out);
+
+    const srcR = context.createBufferSource(),
+      srcH = context.createBufferSource(),
+      srcM = context.createBufferSource();
+    srcR.buffer = stems.rhythm;
+    srcH.buffer = stems.harmony;
+    srcM.buffer = stems.melody;
+    srcR.loop = srcH.loop = srcM.loop = true;
+    srcR.connect(gRhythm);
+    srcH.connect(gHarmony);
+    srcM.connect(gMelody);
+
+    const deck: Deck = {
+      sources: [srcR, srcH, srcM],
+      gains: { rhythm: gRhythm, harmony: gHarmony, melody: gMelody },
+      out,
+      sceneId: id,
+      variant,
+      duration: stems.duration,
     };
-    fade = source
-      ? Math.min(1.45, beat * ([5, 18, 13, 8].includes(id) ? 2.7 : 1.65))
+
+    srcR.onended = () => {
+      disposeDeck(deck);
+      if (deck === retiringDeck) retiringDeck = undefined;
+    };
+
+    const sameScene = activeDeck?.sceneId === id;
+    fade = activeDeck
+      ? Math.min(
+          1.45,
+          beat *
+            (sameScene
+              ? 2.0
+              : [5, 18, 13, 8].includes(id)
+                ? 2.7
+                : 1.65),
+        )
       : 0.21;
-    retiring?.stop();
-    if (source && currentGain) {
-      const old = currentGain.gain;
-      const level = old.value;
-      old.cancelScheduledValues(t);
-      old.setValueAtTime(level, when);
-      old.linearRampToValueAtTime(0, when + fade);
-      source.stop(when + fade + 0.015);
-      retiring = source;
+
+    if (retiringDeck) {
+      disposeDeck(retiringDeck);
+      retiringDeck = undefined;
+    }
+
+    if (activeDeck) {
+      const old = activeDeck;
+      // Independent layer transitions: clear outgoing melody faster so hooks never clash,
+      // while compatible rhythm and harmony crossfade across the full musical transition.
+      const melOut = Math.max(0.25, fade * 0.55);
+      for (const [node, dur] of [
+        [old.gains.melody, melOut],
+        [old.gains.rhythm, fade],
+        [old.gains.harmony, fade],
+      ] as const) {
+        const g = node.gain;
+        const cur = g.value;
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(cur, when);
+        g.linearRampToValueAtTime(0, when + dur);
+      }
+      for (const s of old.sources) s.stop(when + fade + 0.02);
+      retiringDeck = old;
       switches++;
     } else {
-      origin = t - time;
+      // Tiny 2 ms anchor ensures every started stem buffer offset is strictly > 0.
+      origin = t - Math.max(time, 0.002);
       starts++;
     }
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.setValueAtTime(0, when);
-    gain.gain.linearRampToValueAtTime(1, when + fade);
-    lastOffset = (when - origin) % clip.duration;
-    next.start(when, lastOffset);
-    source = next;
-    currentGain = gain;
+
+    // Independent incoming layer shaping for special scenes
+    const melDelay = sameScene ? 0 : Math.min(0.24, fade * 0.2);
+    out.gain.setValueAtTime(1, t);
+
+    if (id === 10 && !sameScene) {
+      // Weekday Warrior: buildup filter + rhythm first, then explosive drop at ~1.15s
+      gRhythm.gain.setValueAtTime(0, t);
+      gRhythm.gain.setValueAtTime(0, when);
+      gRhythm.gain.linearRampToValueAtTime(0.88, when + 0.35);
+      gRhythm.gain.setValueAtTime(1, when + 1.12);
+      gHarmony.gain.setValueAtTime(0, t);
+      gHarmony.gain.setValueAtTime(0, when);
+      gHarmony.gain.linearRampToValueAtTime(0.75, when + 0.72);
+      gHarmony.gain.linearRampToValueAtTime(1, when + 1.15);
+      gMelody.gain.setValueAtTime(0, t);
+      gMelody.gain.setValueAtTime(0, when);
+      gMelody.gain.linearRampToValueAtTime(0.28, when + 0.75);
+      gMelody.gain.linearRampToValueAtTime(1, when + 1.15);
+    } else if (id === 12 && !sameScene) {
+      // Team Player: layers progressively connect with the Git branch animation
+      gRhythm.gain.setValueAtTime(0, t);
+      gRhythm.gain.setValueAtTime(0, when);
+      gRhythm.gain.linearRampToValueAtTime(1, when + Math.min(0.45, fade));
+      gHarmony.gain.setValueAtTime(0, t);
+      gHarmony.gain.setValueAtTime(0, when + 0.25);
+      gHarmony.gain.linearRampToValueAtTime(1, when + 0.78);
+      gMelody.gain.setValueAtTime(0, t);
+      gMelody.gain.setValueAtTime(0, when + 0.65);
+      gMelody.gain.linearRampToValueAtTime(1, when + 1.15);
+    } else {
+      gRhythm.gain.setValueAtTime(0, t);
+      gRhythm.gain.setValueAtTime(0, when);
+      gRhythm.gain.linearRampToValueAtTime(1, when + fade);
+      gHarmony.gain.setValueAtTime(0, t);
+      gHarmony.gain.setValueAtTime(0, when);
+      gHarmony.gain.linearRampToValueAtTime(1, when + fade);
+      gMelody.gain.setValueAtTime(0, t);
+      gMelody.gain.setValueAtTime(0, when + melDelay);
+      gMelody.gain.linearRampToValueAtTime(1, when + fade);
+    }
+
+    const rawOff = (when - origin) % stems.duration;
+    lastOffset = rawOff > 0.001 ? rawOff : 0.002;
+    srcR.start(when, lastOffset);
+    srcH.start(when, lastOffset);
+    srcM.start(when, lastOffset);
+
+    activeDeck = deck;
     part = id;
+
     const cutoff = tone!.frequency;
     cutoff.cancelScheduledValues(t);
-    cutoff.setTargetAtTime([1, 9, 13].includes(id) ? 3600 : 8500, t, 0.24);
-    cutoff.setTargetAtTime(1200, Math.max(t, idleAt), 1.5);
+    if (id === 10 && !sameScene) {
+      cutoff.setValueAtTime(1400, t);
+      cutoff.exponentialRampToValueAtTime(3200, when + 0.75);
+      cutoff.setTargetAtTime(11000, when + 1.12, 0.05);
+    } else {
+      const targetHz = [1, 9, 13].includes(id) || variant === "outro" ? 4200 : 10500;
+      cutoff.setTargetAtTime(targetHz, t, 0.24);
+    }
+    cutoff.setTargetAtTime(1800, Math.max(t, idleAt), 1.8);
+
     retune();
     status();
+    scheduleEvolution(deck);
   } catch {
-    if (ticket === request && !source) update({ music: false });
+    if (ticket === request && !activeDeck) update({ music: false });
   }
 }
+
 function sync() {
   if (!ctx) return;
   const context = ctx;
   if (!active()) {
+    clearEvolution();
     if (context.state === "running")
       void context
         .suspend()
@@ -629,20 +929,25 @@ function sync() {
           if (active() && state.on && context === ctx) sync();
         })
         .catch(() => {});
-  } else if (state.on || source) {
+  } else if (state.on || activeDeck) {
     if (context.state !== "running") {
       void context
         .resume()
         .then(() => {
           if (!active() && context === ctx) sync();
+          if (activeDeck && active() && state.on && state.music)
+            scheduleEvolution(activeDeck);
           status();
         })
         .catch(() => update({ on: false }));
+    } else if (activeDeck && state.on && state.music && !evolveTimer) {
+      scheduleEvolution(activeDeck);
     }
     void resume();
   }
   status();
 }
+
 function setPaused(p: boolean, hidden: boolean, stopped: boolean) {
   const time = elapsed();
   paused = p;
@@ -650,13 +955,18 @@ function setPaused(p: boolean, hidden: boolean, stopped: boolean) {
   manual = stopped;
   virtualOffset = time;
   virtualStart = performance.now() / 1000;
-  if (!active()) cancel();
+  if (!active()) {
+    cancel();
+    clearEvolution();
+  }
   sync();
 }
+
 export function levels(dest: Uint8Array<ArrayBuffer>) {
-  if (analyser && source) analyser.getByteFrequencyData(dest);
+  if (analyser && activeDeck) analyser.getByteFrequencyData(dest);
   else dest.fill(0);
 }
+
 export function configure(changes: Partial<typeof defaults>) {
   if (changes.music === true) manual = false;
   if (changes.on && typeof AudioContext === "undefined") {
@@ -679,8 +989,11 @@ export function configure(changes: Partial<typeof defaults>) {
         analyser = ctx.createAnalyser();
         analyser.fftSize = 128;
         const limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -12;
+        limiter.threshold.value = -10;
+        limiter.knee.value = 12;
         limiter.ratio.value = 8;
+        limiter.attack.value = 0.004;
+        limiter.release.value = 0.14;
         duck = ctx.createGain();
         foley = ctx.createGain();
         ambient = ctx.createGain();
@@ -691,8 +1004,8 @@ export function configure(changes: Partial<typeof defaults>) {
         for (const b of [foley, ambient, transitions]) b.connect(master);
         tone = ctx.createBiquadFilter();
         tone.type = "lowpass";
-        tone.frequency.value = 3500;
-        tone.Q.value = 0.4;
+        tone.frequency.value = 4200;
+        tone.Q.value = 0.45;
         bed.connect(tone).connect(duck).connect(analyser).connect(master);
         master.connect(limiter).connect(ctx.destination);
         const debug = window as Window & {
@@ -715,6 +1028,9 @@ export function configure(changes: Partial<typeof defaults>) {
   if (!state.on || !state.fx) {
     cancel();
   }
+  if (!state.on || !state.music) {
+    clearEvolution();
+  }
   sync();
   if (!ctx || !master) return;
   foley?.gain.setTargetAtTime(state.fxLevel, ctx.currentTime, 0.015);
@@ -731,6 +1047,7 @@ export function configure(changes: Partial<typeof defaults>) {
     0.016,
   );
 }
+
 export function listen(on: boolean, reprise = false) {
   setPaused(paused, suspended, !on);
   if (on) configure({ on: true, music: true });
@@ -749,25 +1066,28 @@ export function listen(on: boolean, reprise = false) {
     });
   }
 }
+
 export function pauseScene(value: boolean) {
   if (paused !== value) setPaused(value, suspended, manual);
 }
+
 export function restartAudio() {
   cancel();
   stopTransport();
   manual = false;
   if (profile) sync();
 }
+
 export function stopScene() {
   cancel();
   stopTransport();
-
   profile = undefined;
   scene = 0;
   part = -1;
   paused = manual = false;
   sync();
 }
+
 let keyIndex = 0;
 export function play(id = 0, d?: Recap) {
   if (!id) {
@@ -778,46 +1098,29 @@ export function play(id = 0, d?: Recap) {
   const back = sequence.indexOf(id) < sequence.indexOf(scene);
 
   cancel();
+  clearEvolution();
 
   if (d !== profile) {
     stopTransport();
-
     profile = d;
     tempo = d ? score(d).tempo : 100;
   }
   if (scene === 19 && id !== 19) manual = false;
 
+  const seen = visits.get(id) ?? 0;
+  if (id !== scene) visits.set(id, seen + 1);
   scene = id;
+  activeVariant = initialVariantFor(id, seen);
   awardOpen = false;
-  idleAt = (ctx?.currentTime ?? 0) + (id === 18 ? 20 : 42);
+  idleAt = (ctx?.currentTime ?? 0) + (id === 18 ? 38 : 64);
   retune();
   sync();
+
   if (!state.on || !state.fx) return;
   if (id === 1) cue("startup");
   else if (back) cue("backward");
-  const cues = [
-    "",
-    "key1",
-    "block",
-    "tick",
-    "ribbon",
-    "repo",
-    "page",
-    "domino",
-    "scratch",
-    "clock",
-    "tick",
-    "block",
-    "branch",
-    "star",
-    "stamp",
-    "forward",
-    "sticker",
-    "buildup",
-    "bass",
-    "vinyl",
-  ];
-  later(230, () => cue(cues[id]));
+
+  later(230, () => cue(sceneCues[id]));
   const hits = (key: string, ...times: number[]) =>
     times.forEach((ms) => later(ms, () => cue(key)));
   if (id === 1) {
@@ -836,7 +1139,7 @@ export function play(id = 0, d?: Recap) {
   }
   if (id === 5) {
     layer([0, 350, 2300, 1.4, "noise", 0.12]);
-    duckMusic(1.5, 0.1);
+    duckMusic(1.5, 0.22);
     for (let i = 0; i < 12; i++)
       later(1800 + i * (105 - 2 * i), () => {
         if (!awardOpen) cue("drum");
@@ -844,7 +1147,6 @@ export function play(id = 0, d?: Recap) {
   }
   if (id === 6) hits("page", 416, 544, 660);
   if (id === 7) hits("domino", 416, 569, 690, 780);
-
   if (id === 8) hits("birds", 600, 4100);
   if (id === 9) hits("clock", 1230, 2230);
   if (id === 10) {
@@ -852,15 +1154,20 @@ export function play(id = 0, d?: Recap) {
     hits("impact", 1150);
   }
   if (id === 11) hits("page", 120, 235);
-  if (id === 15) hits("glitch", 150);
   if (id === 12) hits("merge", 885);
-  if (id === 14) hits("gavel", 1040, 1400);
-  if (id === 16) hits("sticker", 130, 390, 650);
+  if (id === 14) {
+    hits("stamp", 420);
+    hits("glitch", 720);
+    hits("gavel", 1040, 1400);
+  }
+  if (id === 15) hits("glitch", 150);
+  if (id === 16) hits("sticker", 130, 260, 390, 520, 650);
   if (id === 17) {
     later(1750, () => duckMusic(0.32, 0.02));
     hits("bass", 2100);
   }
 }
+
 export function releaseAudio() {
   stopScene();
   if (ctx) {
@@ -874,9 +1181,11 @@ export function releaseAudio() {
   analyser = undefined;
   update({ on: false });
 }
+
 export function visibility(hide = document.hidden) {
   setPaused(paused, hide, manual);
 }
+
 export function checkAudio() {
   const debug = window as Window & {
     __GW_AUDIO_TEST__?: boolean;
@@ -884,6 +1193,5 @@ export function checkAudio() {
   };
   if (debug.__GW_AUDIO_TEST__ || process.env.NODE_ENV === "development")
     debug.__gwClock = beatClock;
-
   update({ available: typeof AudioContext === "function" });
 }

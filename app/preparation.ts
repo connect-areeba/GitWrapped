@@ -83,7 +83,7 @@ export async function prepare(
     await bounded(
       import("./Music").then((m) => {
         Music = m.default;
-        work.push(import("../lib/music").then((mod) => mod.music(d)));
+        work.push(import("../lib/music").then((mod) => mod.musicStereo(d)));
       }),
       6500,
     );

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Recap } from "../lib/types";
 import { score, trackTitle, signature } from "../lib/score";
 import { fingerprint } from "../lib/design";
-import { music, wav } from "../lib/music";
+import { musicStereo, wav } from "../lib/music";
 import { listen, levels } from "../lib/music-engine";
 import { useAudio } from "./Sound";
 
@@ -26,7 +26,7 @@ export default function Music({
   useEffect(() => {
     let file = "",
       cancelled = false;
-    music(data)
+    musicStereo(data)
       .then((pcm) => {
         if (!cancelled) {
           file = URL.createObjectURL(wav(pcm));

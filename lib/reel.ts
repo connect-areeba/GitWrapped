@@ -74,9 +74,9 @@ export async function record(
     const synth = includeMusic && audio ? await import("./music") : null;
     const bed =
       synth && audio
-        ? synth.musicSource(
+        ? synth.musicSourceStereo(
             audio,
-            await synth.cutMusic(
+            await synth.cutMusicStereo(
               d,
               list.map((s) => s.id),
               duration / 1000,
