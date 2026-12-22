@@ -1,5 +1,12 @@
 # GitWrapped project context
 
+## Phase 6 · Encore
+
+[Release checks](PHASE_6.md) · [Motion and timings](MOTION_SYSTEM.md) · [Music and 19 samples](AUDIO_DIRECTION.md)
+
+Horizontal navigation supersedes Phase 5 vertical input. Preserve the persistent music clock, preparation gate and single foreground. The GitHub and Redis contracts and Hobby project remain unchanged. Physical iOS and Android playback still need testing.
+
+
 ## Phase 4 update
 
 The Director’s Cut supersedes the historical Phase 3 snapshot below. Read [PHASE_4.md](PHASE_4.md) for release status, tests and rollback. See [creative direction](CREATIVE_DIRECTION.md), [motion](MOTION_SYSTEM.md), [audio](AUDIO_DIRECTION.md) and [repository scoring](REPOSITORY_SCORING.md). Playback now follows 1–4, 6–15, 5, 16, 19, 17, 18, skipping missing insights. Favourite Child is a staged project award. The cache is gw:v4. Current QA outputs are in docs/phase4.

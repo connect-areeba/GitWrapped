@@ -1,0 +1,34 @@
+[
+  {
+    "label": "mobile",
+    "url": "http://127.0.0.1:3801/",
+    "time": "2026-12-22T14:26:40.589Z",
+    "version": "13.9.1",
+    "scores": {
+      "performance": 98,
+      "accessibility": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 2411.9231,
+      "cumulative-layout-shift": 0.01304555255711946,
+      "total-blocking-time": 57.5
+    }
+  },
+  {
+    "label": "desktop",
+    "url": "http://127.0.0.1:3801/",
+    "time": "2026-12-22T14:26:59.091Z",
+    "version": "13.9.1",
+    "scores": {
+      "performance": 100,
+      "accessibility": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "largest-contentful-paint": 615.6333999999999,
+      "cumulative-layout-shift": 0.01421969609467964,
+      "total-blocking-time": 24
+    }
+  }
+]

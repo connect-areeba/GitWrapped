@@ -1,5 +1,12 @@
 # Progress — 2026 edition
 
+## Phase 6 · Encore
+
+[Release checks](PHASE_6.md) · [Motion and timings](MOTION_SYSTEM.md) · [Music and 19 samples](AUDIO_DIRECTION.md)
+
+Horizontal navigation supersedes Phase 5 vertical input. Preserve the persistent music clock, preparation gate and single foreground. The GitHub and Redis contracts and Hobby project remain unchanged. Physical iOS and Android playback still need testing.
+
+
 Completed all four phases in PLAN.md. The first milestone established the app and shared schema. The second added the API, poster, six-slide story and card. The final pass refined typography, spacing, artwork clipping, errors and tests.
 
 ## Verification

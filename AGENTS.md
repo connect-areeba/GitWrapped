@@ -39,3 +39,6 @@ Read PHASE_4.md, CREATIVE_DIRECTION.md, MOTION_SYSTEM.md, AUDIO_DIRECTION.md and
 
 ## Phase 5
 Read PHASE_5.md and AUDIO_DIRECTION.md. Keep the music transport above the keyed visual article. Use scripts/continuity.mjs and scripts/phones.mjs against a local production build. Set SCREENSHOT_DIR and DIRECTOR_DIR to a new evidence directory before running browser suites. Keep real-device limitations explicit.
+
+## Phase 6
+Use PHASE_6.md, MOTION_SYSTEM.md and AUDIO_DIRECTION.md for current behavior. Run scripts/swipes.mjs, scripts/continuity.mjs and scripts/phones.mjs with BASE_URL pointing to a production build. Keep one visible foreground and one transport. Avoid wheel or vertical navigation.

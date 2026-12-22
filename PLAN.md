@@ -1,4 +1,11 @@
 # Release plan
+
+## Phase 6 · Encore
+
+[Release checks](PHASE_6.md) · [Motion and timings](MOTION_SYSTEM.md) · [Music and 19 samples](AUDIO_DIRECTION.md)
+
+Horizontal navigation supersedes Phase 5 vertical input. Preserve the persistent music clock, preparation gate and single foreground. The GitHub and Redis contracts and Hobby project remain unchanged. Physical iOS and Android playback still need testing.
+
 1. Set up the root project, shared contract and poster assets.
 2. Connect bounded public activity retrieval and caching to username lookup.
 3. Deliver the demo, interactive recap, link sharing and downloadable card.
