@@ -10,13 +10,31 @@ export type Hide =
   "avatar" | "displayName" | "roast" | "repo" | "qr" | "stats" | "cover";
 export type Side = "Front" | "Back" | "Both";
 type ArtOptions = { roastMode?: RoastMode; hide?: Hide[]; style?: number };
-export function recapURL(d: Recap, demo: boolean) {
-  const origin =
-    typeof location === "undefined"
+export function siteOrigin(raw?: string) {
+  const candidate =
+    raw ??
+    (typeof location === "undefined"
       ? process.env.NEXT_PUBLIC_SITE_URL || ""
-      : location.origin;
+      : location.origin);
+  if (!candidate) return "";
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:")
+      return parsed.origin;
+  } catch {
+    return "";
+  }
+  return "";
+}
+export function siteHost(raw?: string) {
+  const origin = siteOrigin(raw);
+  return origin ? new URL(origin).host : "gitwrapped";
+}
+export function recapURL(d: Recap, demo: boolean, origin?: string) {
   return (
-    origin + "/?" + (demo ? "demo=1" : "user=" + encodeURIComponent(d.username))
+    siteOrigin(origin) +
+    "/?" +
+    (demo ? "demo=1" : "user=" + encodeURIComponent(d.username))
   );
 }
 
@@ -1152,7 +1170,7 @@ function awardPoster(c: C, d: Recap, art: Art, demo: boolean, t: number) {
     label(c, win.description.slice(0, 64), nx, sy + 100, room, 18, cream);
   label(
     c,
-    "gitwrapped-ten.vercel.app   /   @" + d.username,
+    siteHost() + "   /   @" + d.username,
     wide ? 48 : nx,
     h - 43,
     wide ? 551 : room,

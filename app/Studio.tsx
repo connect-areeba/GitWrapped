@@ -132,6 +132,7 @@ export default function Studio({
     [asset],
   );
   useEffect(() => {
+    const el = canvas.current;
     function cancelHidden() {
       if (document.hidden) active.current?.abort();
     }
@@ -140,14 +141,22 @@ export default function Studio({
       document.removeEventListener("visibilitychange", cancelHidden);
       active.current?.abort();
       active.current = null;
+      if (el) el.width = el.height = 0;
     };
   }, []);
   useEffect(() => {
+    if (mode === "video") {
+      setAsset(undefined);
+      setMessage("");
+      setFallback("");
+    }
+  }, [mode, music, hd, audio, long]);
+  useEffect(() => {
     let disposed = false;
+    if (mode === "video") return;
     setAsset(undefined);
     setMessage("");
     setFallback("");
-    if (mode === "video") return;
     async function generate(kind: Mode) {
       const art = await loadArt(data, { hide, roastMode, style });
       if (disposed) return;
@@ -204,10 +213,6 @@ export default function Studio({
     hide,
     roastMode,
     style,
-    music,
-    hd,
-    audio,
-    long,
   ]);
   async function movie() {
     const request = (active.current = new AbortController());
@@ -463,7 +468,7 @@ export default function Studio({
           ) : (
             <>
               <p>
-                Vertical reel · target 30 fps ·{" "}
+                Vertical reel · target 24 fps ·{" "}
                 {hd ? "1080 × 1920" : "720 × 1280"} ·{" "}
                 {long ? Math.max(30, scenes.length * 2.8).toFixed(0) : 18}s.
                 Stay on this tab while recording.
