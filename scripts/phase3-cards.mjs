@@ -247,7 +247,7 @@ try {
     if (width === 1440) await snap("desktop-card");
     if (width === 844) await snap("landscape-card");
   }
-  await page.getByRole("button", { name: "Export", exact: true }).click();
+  await page.getByRole("button", { name: "Save my card", exact: true }).click();
   const studio = page.locator(".studio");
   async function download(side) {
     await studio.getByRole("button", { name: side, exact: true }).click();

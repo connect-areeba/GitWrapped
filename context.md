@@ -209,3 +209,6 @@ These are laboratory samples. They do not establish field performance, accessibi
 - Monitor real-user Web Vitals, GitHub quota and Upstash usage. The replay sample is bounded and cannot rule out long-term leaks.
 - For the next edition, change the year before building and replace the baked-in 2026 hero sticker. Recheck fixtures, date boundaries, exported artwork, links and production configuration.
 - No active deployment blocker remained at the last check. Confirm the next requested feature before starting a new product phase.
+
+## Phase 5 handoff
+Read PHASE_5.md for vertical playback, home-screen installation, QA measurements and rollback. See app/useVertical.ts for input, app/Story.tsx for navigation ownership, lib/music-engine.ts for persistent audio and lib/transitions.ts for the shared live and video painter. Production follows main in the existing Vercel project.

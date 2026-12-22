@@ -14,3 +14,6 @@ Personalized intro, sound, contribution art, cards and exports are implemented. 
 
 ## Phase 4
 The Director’s Cut keeps the existing routes and data budgets. See PHASE_4.md for release gates, rollback, tests and creative notes. Preserve chronological order through lib/chapters.ts when updating the export timeline.
+
+## Phase 5
+Preserve e59912c as the rollback release. Gate the vertical player on audio continuity, mobile touch and safe areas, playback, file decoding, performance and a verified Vercel branch preview. See PHASE_5.md.

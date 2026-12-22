@@ -30,3 +30,6 @@ Run instructions, API limits and artwork notes are in README.md. No deployment w
 - Baseline traversal and 84 tests passed. Visual review found inherited language and album styling, poor desktop alignment, and overflow on long award names. Updated CSS, controls and fallback sizing. The second mobile, desktop and long-name capture run found no overflowing controls or page errors.
 
 See [Phase 4 release evidence](docs/phase4/REPORT.md) for the three review passes, 98 tests, browser checks, decoded samples, hardware gaps and Lighthouse results.
+
+## Phase 5
+Installable home screen app, vertical controls, adaptive soundtrack, chapter transitions and final reveals integrated. First Edge pass logged one seven-channel source across the 19 scenes. Desktop and phone recordings and individual reveal clips are in docs/phase5. See PHASE_5.md for release checks and limitations.

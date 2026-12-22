@@ -36,3 +36,6 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Director’s Cut
 Read PHASE_4.md, CREATIVE_DIRECTION.md, MOTION_SYSTEM.md, AUDIO_DIRECTION.md and REPOSITORY_SCORING.md. Stable play order comes from lib/chapters.ts. Use lib/scenes.ts for actual evidence-dependent availability. Preserve gw:v4 and public-only candidate selection. Run scripts/director-qa.mjs, node --import tsx scripts/phase4-print.mjs and the existing browser suites. Record real device limits honestly.
+
+## Phase 5
+Read PHASE_5.md and AUDIO_DIRECTION.md. Keep the music transport above the keyed visual article. Use scripts/continuity.mjs and scripts/phones.mjs against a local production build. Set SCREENSHOT_DIR and DIRECTOR_DIR to a new evidence directory before running browser suites. Keep real-device limitations explicit.
