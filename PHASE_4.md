@@ -1,5 +1,8 @@
 # GitWrapped — The Director’s Cut
 
+> [!NOTE]
+> **Historical document (Phase 4).** Preserved for archival reference. Six-act canonical order (`lib/chapters.ts`), Favourite Child scoring (`REPOSITORY_SCORING.md`), and `gw:v4` caching remain active; six-chapter audio mapping has been superseded on `codex/phase-6-encore` by 19 scene arrangements. See [context.md](context.md) and [PHASE_6.md](PHASE_6.md) for current project state.
+
 ## Baseline and scope
 Branch codex/phase-4-directors-cut starts at db920e8 on main. Preserve that commit and production deployment dpl_3DzueBhrfAFtsukwUNpigxQdP1K7. The 84 existing Node tests and a fresh Edge traversal of the public release including real lookup passed. Captures are in docs/phase4/baseline. Mobile Lighthouse on the unchanged build scored 94 with 2.42 s LCP. The prior Phase 3 report recorded 97.
 

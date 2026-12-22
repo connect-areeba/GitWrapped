@@ -1,9 +1,11 @@
 # GitWrapped workspace
-- Work in this root with pnpm and Next App Router. Preserve Git settings and keep .env.local private and untracked. Never print tokens or log upstream bodies.
-- Use server-only credentials, public GitHub contributions, bounded calls and expiring Redis caches. No scheduled jobs or paid dependencies.
-- Keep the demo clearly labelled and independent of network access. See lib/types.ts for the shared data contract.
-- Run pnpm test, pnpm check and pnpm build. Verify the story and PNG export on desktop and mobile after UI changes.
-- Update PROGRESS.md with checks, unresolved issues and next steps.
+
+- Work in this root with pnpm and Next App Router. Preserve Git settings and keep `.env.local` private and untracked. Never print tokens or log upstream bodies.
+- Use server-only credentials, public GitHub contributions, bounded calls and expiring Redis caches (`gw:v4`). No scheduled jobs or paid dependencies.
+- Keep the demo clearly labelled and independent of network access. See `lib/types.ts` for the shared data contract.
+- Run `pnpm lint`, `pnpm test`, `pnpm coverage`, `pnpm check` and `pnpm build`. Verify the story and PNG/WAV/video exports on desktop and mobile after UI changes.
+- Treat a passing local build, a verified Vercel preview deployment and a verified public production release as separate milestones. A push to `main` can publish automatically.
+- Update `PROGRESS.md` and `context.md` with checks, unresolved issues and next steps.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
@@ -23,22 +25,28 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
-## Phase 2 maintenance
-- Read PHASE_2.md for acceptance criteria, DATA.md for metric semantics and FINAL_QA_REPORT.md for validation limits. Keep public commit metrics distinct from combined public activity and sampled labels.
-- Keep real and demo inputs separate. Run pnpm lint and pnpm coverage alongside type, unit and build checks.
-- Use scripts/verify.mjs with installed Edge, WebKit and Firefox. Browser scripts default to a loopback server and write docs/qa. Review screenshot diffs before committing.
-- Treat a passing local build and a verified public deployment as separate milestones. Store no private tokens or environment dumps in reports.
+## Visual design preservation (mandatory)
 
-## Phase 3 maintenance
-- Read docs/phase3/REPORT.md before changing the story, sound, or cards. Scene IDs are stable. Scene 19 precedes 17 and 18. Use the slide index for sequencing.
-- Scope daily totals to the same public commits as months and weekdays. Do not use unrestricted contribution calendars. Treat profile text as untrusted.
-- Keep Web Audio opt-in and card art deterministic. Preserve the seven existing production settings on the gitwrapped Hobby project. A push to main can publish automatically.
+The existing visual design is owner-approved and is the authoritative visual baseline. Refine and extend the experience; do **not** redesign it.
 
-## Director’s Cut
-Read PHASE_4.md, CREATIVE_DIRECTION.md, MOTION_SYSTEM.md, AUDIO_DIRECTION.md and REPOSITORY_SCORING.md. Stable play order comes from lib/chapters.ts. Use lib/scenes.ts for actual evidence-dependent availability. Preserve gw:v4 and public-only candidate selection. Run scripts/director-qa.mjs, node --import tsx scripts/phase4-print.mjs and the existing browser suites. Record real device limits honestly.
+- Do not redesign existing scenes, layouts, the landing page, trading cards or the Favourite Child ceremony.
+- Do not change typography, colour palettes, textures, illustrations, mascots, artwork or visual hierarchy.
+- Do not simplify custom cinematic animations into generic transitions or replace custom visuals with generic component-library styling, generic gradients or glassmorphism.
+- Do not make unsolicited aesthetic improvements.
+- Capture baseline screenshots before any authorized visual modification and compare before/after captures. If a technical fix requires a noticeable visual change, explain why and request explicit owner approval first.
 
-## Phase 5
-Read PHASE_5.md and AUDIO_DIRECTION.md. Keep the music transport above the keyed visual article. Use scripts/continuity.mjs and scripts/phones.mjs against a local production build. Set SCREENSHOT_DIR and DIRECTOR_DIR to a new evidence directory before running browser suites. Keep real-device limitations explicit.
+## Current baseline — Phase 6 · Encore (`codex/phase-6-encore`)
 
-## Phase 6
-Use PHASE_6.md, MOTION_SYSTEM.md and AUDIO_DIRECTION.md for current behavior. Run scripts/swipes.mjs, scripts/continuity.mjs and scripts/phones.mjs with BASE_URL pointing to a production build. Keep one visible foreground and one transport. Avoid wheel or vertical navigation.
+- Read `context.md`, `PHASE_6.md`, `PHASE_6_ACCEPTANCE_AUDIT.md`, `MOTION_SYSTEM.md`, `AUDIO_DIRECTION.md`, `CREATIVE_DIRECTION.md`, `DATA.md` and `REPOSITORY_SCORING.md` before making changes.
+- Active development branch is `codex/phase-6-encore` (not yet merged to `main`). Production on `main` (`136510b`, deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`) remains on Phase 5 and is preserved for rollback.
+- Canonical 19-scene play order comes from `lib/chapters.ts` (`1–4, 6–15, 5, 16, 19, 17, 18`); evidence-dependent availability comes from `lib/scenes.ts`. Scene IDs are stable; use the slide index for numbering and navigation.
+- Horizontal navigation (`app/usePlayback.ts`, `lib/playback.ts`, `app/preparation.ts`) supersedes Phase 5 vertical navigation (`app/useVertical.ts` is deleted). Keep one mounted visible foreground (`<article>`), one persistent opt-in `AudioContext` transport above the keyed article, and no wheel or vertical scene turns.
+- Keep public commit metrics distinct from combined public activity and sampled labels; treat all GitHub profile text as untrusted; preserve `gw:v4` caching, public-only candidate selection and the seven production environment variables on the `gitwrapped` Hobby project.
+- Set `SCREENSHOT_DIR` and `DIRECTOR_DIR` to a disposable or phase-specific directory and point `BASE_URL` at a local production build when running `scripts/swipes.mjs`, `scripts/continuity.mjs`, `scripts/phones.mjs`, `scripts/director-qa.mjs`, `scripts/verify.mjs`, `scripts/verify-studio.mjs` and `scripts/verify-music.mjs`. Keep real-device limitations explicit.
+
+## Historical phase notes (superseded where noted)
+
+- **Phase 2 (`PHASE_2.md`, `FINAL_QA_REPORT.md`):** Historical 18-scene mobile expansion and pre-deployment QA log. Superseded by Phases 3–6 for scene count (now 19), deployment status and audio/cards. Metric semantics remain active in `DATA.md`.
+- **Phase 3 (`docs/phase3/REPORT.md`):** Historical personalized intro, sound, contribution art and two-sided card release. Cache namespace `gw:v3` is superseded by `gw:v4`; playback order is superseded by Phase 4 (`lib/chapters.ts`).
+- **Phase 4 (`PHASE_4.md`, `docs/phase4/REPORT.md`):** Historical Director's Cut release establishing the 6-act 19-scene order, Favourite Child award and `gw:v4` cache. Six-chapter audio mapping is superseded by Phase 6's 19-scene arrangements (`lib/arrangements.ts`).
+- **Phase 5 (`PHASE_5.md`):** Historical vertical Reels-style playback release (currently live on `main` @ `136510b`). Vertical gesture input (`app/useVertical.ts`) and 7-channel audio loop are superseded on `codex/phase-6-encore` by horizontal playback and 19 scene arrangements. PWA installability and persistent single-clock audio concepts remain active.

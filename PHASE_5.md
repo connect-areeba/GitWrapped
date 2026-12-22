@@ -1,5 +1,8 @@
 # Immersive vertical experience
 
+> [!NOTE]
+> **Historical document (Phase 5 — currently live on `main` @ `136510b` / `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`).** Preserved for archival and rollback reference. Vertical Reels-style navigation (`app/useVertical.ts`), wheel progression, and the 7-channel audio loop are **superseded** on `codex/phase-6-encore` by Phase 6 horizontal playback (`app/usePlayback.ts`, `lib/playback.ts`) and 19 scene arrangements (`lib/arrangements.ts`). PWA installability and the persistent single-clock audio concept remain active. See [context.md](context.md), [PHASE_6.md](PHASE_6.md), and [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md).
+
 Start from e59912c on codex/phase-5-vertical. Keep production deployment dpl_Uy47YzjUvFwRn5FRK37AuJNMMNA9 for rollback by reassignment on the existing project, then revert the release changes on main if necessary.
 
 ## Audit

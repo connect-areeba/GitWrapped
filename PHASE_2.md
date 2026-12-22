@@ -1,4 +1,8 @@
 # Phase 2 acceptance and baseline
+
+> [!NOTE]
+> **Historical document (Phase 2).** Preserved for archival reference. Scene counts (now 19), audio, cards, Favourite Child award, and deployment status have been superseded by Phases 3–6. See [context.md](context.md), [PHASE_6.md](PHASE_6.md), and [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md) for current project state.
+
 The available original brief and mockup show a 2026 poster, public lookups and a labelled demo. The existing six-slide build passes basic navigation and one PNG test. Phase 2 extends that build.
 
 1. Preserve secrets and Git history. Verify milestones on main.

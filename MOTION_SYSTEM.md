@@ -1,14 +1,19 @@
 # Story motion · Encore
 
-Swipe left or tap right to advance. Swipe right or tap left to go back. Hold to pause. Play or Space starts timed playback. Left and right arrow keys step. Wheel, vertical drags and interactive controls do not turn pages.
+## Current implementation (`codex/phase-6-encore`)
 
-lib/playback.ts owns scene identity. app/usePlayback.ts prepares neighbors and keeps the active scene during a requested load. Required module failures retain the current foreground. Optional image, font and artwork waits are bounded. A single pending target absorbs bursts. Epoch and phase checks reject old callbacks. Only the outgoing foreground exits. It becomes hidden and inert for the graphic cut. The destination mounts for entry. The viewing timer waits for rest and, for the award, readable results. Reduced motion bypasses travel. Preserve these boundaries when editing animations.
+Swipe left or tap right to advance. Swipe right or tap left to go back. Hold (`330 ms`) to pause. Play or Space starts timed playback. Left and right arrow keys step; `Home`/`End` jump; `Escape` closes. Wheel events, vertical drags, and interactive controls (`button, a, input, select, textarea, [data-interactive], summary, details, [contenteditable=true]`) never turn scenes.
 
-## Recorded transitions
+- **State machine (`lib/playback.ts`):** Owns scene identity and phase transitions (`preparing → exit → cut → enter → rest`, plus `error` with Retry). A single `pending` slot absorbs rapid input bursts and accelerates active settlement `3×`. Epoch and phase checks reject stale completions.
+- **Preparation & single foreground (`app/usePlayback.ts`, `app/preparation.ts`, `app/Story.tsx`):** Preloads `index ± 1` neighbors (fonts, avatars, Three.js, transition SVGs, Award preview, Reveal art, Music PCM, music buffers) with bounded deadlines while keeping the current scene mounted. Required chunk failures retain the active foreground. Only the outgoing foreground exits (`inert` during exit/cut); it becomes `visibility: hidden` during `cut` while `app/Transition.tsx` paints the reversible Canvas cut from `lib/transitions.ts`. The destination mounts on `cut → enter`. Autoplay waits for `phase === "rest"` (and on Scene 5, Award `readable`). Reduced motion bypasses travel.
 
-From exit start through entry completion, excluding preparation and subsequent reading or interaction. Seconds on one 390 × 844 Edge run. Columns in the [forward](docs/phase6/forward.webp) and [reverse](docs/phase6/reverse.webp) sheets show 0, 25, 50, 75 and 100 percent. Numbers below are stable scene IDs. See [raw timings](docs/phase6/pairs.json).
+Preserve these single-foreground boundaries and Codex's visual design baseline when editing animations.
 
-| IDs | Exit | Cut | Entry | Total |
+## Recorded transitions (`5879be6` / `e4fb1cb`)
+
+Measured from exit start through entry completion, excluding preparation and subsequent reading or interaction, on one `390 × 844` Edge run. Columns in the [forward](docs/phase6/forward.webp) and [reverse](docs/phase6/reverse.webp) sheets show `0%`, `25%`, `50%`, `75%`, and `100%`. Numbers below are stable scene IDs. See [raw timings](docs/phase6/pairs.json).
+
+| IDs | Exit (s) | Cut (s) | Entry (s) | Total (s) |
 | --- | ---: | ---: | ---: | ---: |
 | 1-2 | 0.42 | 0.72 | 1.79 | 2.93 |
 | 2-3 | 0.43 | 0.61 | 1.16 | 2.19 |
@@ -46,3 +51,14 @@ From exit start through entry completion, excluding preparation and subsequent r
 | 4-3 | 0.38 | 0.61 | 1.17 | 2.16 |
 | 3-2 | 0.39 | 0.58 | 1.78 | 2.75 |
 | 2-1 | 0.38 | 0.78 | 2.40 | 3.55 |
+
+## Known limitations & verification gaps (audited)
+
+- **Sequential summing exceeds pacing target:** `exit`, `cut`, and `enter` run sequentially without controlled overlap, so **30 of 36** measured pairs exceed the 1.1–1.7 s ordinary transition target (median `2.14 s`, max `3.91 s` on `18-17`), and half the cuts exceed 650 ms (`570–960 ms`).
+- **Un-reworked Canvas geometry:** `lib/transitions.ts` `paintTravel()` retains Phase 5's exact Canvas geometry (only cut durations and a `10%` horizontal CSS translate on `.travelFx` changed); `tear` and `page` still animate vertically.
+- **Fixed rAF timers & non-abortable preparation:** `app/usePlayback.ts` completes `exit`/`enter` on hardcoded rAF timers rather than DOM animation completion events; `app/preparation.ts` does not pass an `AbortSignal` to cancel obsolete loads (stale completions are safely ignored via `epoch`) and preloads unused `/owl.webp` on Scene 9; `app/Transition.tsx` retains unused `--travel` read and `reverse` prop.
+- **QA coverage gaps:** The 9-viewport × 3-engine swipe suite (`scripts/swipes.mjs`) ran under `reducedMotion: "reduce"` with mouse drags; full-motion transitions were verified only in Edge `390 × 844`, and no physical phone touch testing has been performed.
+
+## Proposed refinements — Phase 6C & 6E (pending owner approval)
+
+*Not yet implemented.* Proposed Phase 6C work (see [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)) targets controlled cut/entry overlap or tighter pacing toward `1.1–1.7 s` while keeping zero foreground text overlap, horizontal choreography polish for `tear`/`page` in `lib/transitions.ts` (preserving approved visual identity), abortable preparation, and full-motion cross-engine verification in Phase 6E.

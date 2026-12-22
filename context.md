@@ -1,150 +1,159 @@
-# GitWrapped project context
+# GitWrapped — Authoritative Project Context
 
-## Phase 6 · Encore
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (in progress — Phase 6A context consolidation complete)  
+**Active development branch:** `codex/phase-6-encore` (base commit `e4fb1cb`, 2 commits ahead of `main`)  
+**Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
+**Phase 6 acceptance audit:** **76.25%** complete — see [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
-[Release checks](PHASE_6.md) · [Motion and timings](MOTION_SYSTEM.md) · [Music and 19 samples](AUDIO_DIRECTION.md)
+GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 
-Horizontal navigation supersedes Phase 5 vertical input. Preserve the persistent music clock, preparation gate and single foreground. The GitHub and Redis contracts and Hobby project remain unchanged. Physical iOS and Android playback still need testing.
+---
 
+## 1. Repository, Deployment & Rollback State
 
-## Phase 4 update
-
-The Director’s Cut supersedes the historical Phase 3 snapshot below. Read [PHASE_4.md](PHASE_4.md) for release status, tests and rollback. See [creative direction](CREATIVE_DIRECTION.md), [motion](MOTION_SYSTEM.md), [audio](AUDIO_DIRECTION.md) and [repository scoring](REPOSITORY_SCORING.md). Playback now follows 1–4, 6–15, 5, 16, 19, 17, 18, skipping missing insights. Favourite Child is a staged project award. The cache is gw:v4. Current QA outputs are in docs/phase4.
-
-## Historical baseline
-
-**Handoff for the 2026 edition · Phase 3 shipped · Last verified release 21 December 2026**
-
-GitWrapped turns a public GitHub username into a mobile-first year in code. Visitors can play a story, hear a generated soundtrack, compare two accounts and download personalized artwork without signing in. The existing application is built, tested, pushed to GitHub and publicly deployed. Continue in this repository.
-
-## Start here
-
-| Item | Recorded state |
+| Item | Current Verified State |
 | --- | --- |
-| Project root | `C:\Projects\Git-Wrapped` |
-| Repository | [connect-areeba/GitWrapped](https://github.com/connect-areeba/GitWrapped) |
-| Branch and last shipped commit | `main` · [db920e8](https://github.com/connect-areeba/GitWrapped/commit/db920e89c7e5a3bf6c7c5f15cdf1c8a82a300499) |
-| Public website | [gitwrapped-ten.vercel.app](https://gitwrapped-ten.vercel.app/) |
-| Try it | [Fictional demo](https://gitwrapped-ten.vercel.app/?demo=1) · [Real recap](https://gitwrapped-ten.vercel.app/?user=connect-areeba) · [Demo comparison](https://gitwrapped-ten.vercel.app/compare?demo=1) · [Real comparison](https://gitwrapped-ten.vercel.app/compare?a=connect-areeba&b=octocat) |
-| Hosting | Existing Vercel Hobby project `gitwrapped` under `areeba15`, GitHub production branch `main` |
-| Last verified deployment | `dpl_3DzueBhrfAFtsukwUNpigxQdP1K7` reached READY and PROMOTED with the public alias assigned |
-| Runtime and tooling | Next.js 16 App Router, React 19, TypeScript, CSS, Node 22.23, pnpm 11.25.0, Playwright, ESLint |
-| Services | GitHub GraphQL for live recaps, Upstash Redis REST for bounded caching and rate limits, Vercel for hosting |
+| Project root | `c:\Projects\Git-Wrapped` |
+| GitHub repository | [connect-areeba/GitWrapped](https://github.com/connect-areeba/GitWrapped) |
+| Active development branch | `codex/phase-6-encore` (commit `e4fb1cb` pushed to `origin/codex/phase-6-encore`) |
+| Production branch (`main`) | `136510b` (Phase 5 — `codex/phase-6-encore` is **not merged** to `main`) |
+| Public website | [gitwrapped-ten.vercel.app](https://gitwrapped-ten.vercel.app/) *(currently serves Phase 5)* |
+| Rollback deployment | Vercel Hobby project `gitwrapped` (`areeba15`), deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` (`136510b`) |
+| Runtime & tooling | Next.js `^16.2.0` App Router, React `^19.2.0`, TypeScript `^5`, Node 22+, `pnpm@11.25.0`, ESLint 9, Playwright `^1.55`, `three` `^0.187.0`, `qrcode`, `sharp`, `jsqr` |
+| Bundled fonts | `@fontsource/anton`, `@fontsource-variable/inter`, `@fontsource-variable/space-grotesk`, `@fontsource-variable/bricolage-grotesque`, `@fontsource/space-mono` |
+| Hosting & free services | Server-side GitHub GraphQL API, Upstash Redis REST (`gw:v4`), Vercel Hobby (`gitwrapped`) |
 
-This is a release snapshot. Check `git status -sb`, `git log -1` and the actual deployment before claiming a later release is live. The initial handoff and Phase 2 documents contain older scene counts and deployment blockers. Vercel authentication was restored, and the GitHub integration published Phase 3 successfully.
+> [!IMPORTANT]
+> Always check `git status -sb`, `git branch -vv`, and Vercel deployment status before claiming a branch change is live in production. A push to `main` can publish automatically. Never reset shared Git history; roll back by reassigning the retained Vercel deployment and reverting via a reviewed commit on `main`.
 
-## Working agreements
+---
 
-- Work directly in the existing root. Preserve the Git repository, remotes, branch configuration, user changes and pnpm lockfile. Do not initialize another repository or create a nested application.
-- Keep `.env.local` private, ignored and intact. Never print, overwrite, delete, upload or commit it. Avoid commands that pull or rewrite local environment files. Keep credentials and raw upstream responses out of logs, test artifacts and documentation.
-- Use the existing Hobby project and free services. No paid dependencies on hosted services, cron jobs or unrelated Vercel project changes. Keep expensive rendering and synthesis in the browser.
-- Preserve public-only data, bounded requests, clear sample labels, accessible controls, reduced motion, silent defaults and a clearly labelled fictional demo. Never invent missing real statistics.
-- Prioritize mobile usability and the supplied visual direction. Inspect rendered screenshots, compare against the reference, refine and check again. Test real public accounts as well as deterministic fixtures.
-- Read [AGENTS.md](AGENTS.md) first, including the installed Next.js documentation guidance. Maintain [PLAN.md](PLAN.md), [PROGRESS.md](PROGRESS.md), [DATA.md](DATA.md) and this handoff as the project evolves. Use independent parallel work where authorized and useful. Keep one shared data contract.
-- For authorized release milestones, run validation before pushing. **A push to main can deploy immediately.** Check the remote SHA and Vercel promotion separately. Never report a release as live based only on a local build.
+## 2. Working Agreements & Visual Design Preservation
 
-## How the project evolved
+- **Workspace & secrets:** Work in this repository root using `pnpm`. Keep `.env.local` private, ignored, and intact. Never print, commit, overwrite, or leak tokens or raw upstream payloads.
+- **Free infrastructure & public data:** Stay on the existing Vercel Hobby project and free Upstash/GitHub limits. No paid dependencies, cron jobs, user databases, or private/restricted GitHub data. Keep all media synthesis and export rendering on-device in the browser.
+- **Visual design preservation (mandatory):** The existing visual design created by Codex is owner-approved and serves as the authoritative visual baseline.
+  - Do **not** redesign existing scenes, layouts, typography, colour palettes, illustrations, mascots, textures, landing poster, trading cards, or Favourite Child ceremony.
+  - Do **not** simplify cinematic animations into generic transitions or substitute generic UI kits, gradients, or glassmorphism.
+  - Do **not** make unsolicited aesthetic changes. Capture baseline screenshots before any authorized visual change and request explicit owner approval if a technical fix causes a noticeable visual change.
+- **Honest status reporting:** Keep implemented features, locally verified features, unverified/hardware-dependent items, and proposed roadmap items strictly separated. Never describe proposed work as already implemented.
 
-| Git commit | Work delivered |
-| --- | --- |
-| `1102c54` | Environment template, secret protection and generated-file ignores. |
-| `85e5f97` | Root Next.js app, initial release plan and recap contract. |
-| `f8ab649` | Public GitHub lookup, cache, fictional demo, six-slide story, sharing and downloadable cards. |
-| `a93a694` | Responsive poster refinements, browser evidence, cache behavior and busy-account pagination fixes. |
-| `d2b7676` | Phase 2 public data expansion, identity scoring, 18 original mascots, achievements and roast selection. |
-| `e400397` | 18-scene mobile playback, comparison, generative artwork, themed export studio and browser tests. |
-| `1ee48a4` | Mobile motion, audio fallback, browser export QA and Phase 2 release. |
-| `db920e8` | Phase 3 intro, daily activity, sound design, music, collectible reveal, personalized comparison and two-sided exports. |
+---
 
-The original four tasks in PLAN.md were the initial delivery sequence. Later work was called Phase 2 and Phase 3. No subsequent product phase has been specified.
+## 3. Architecture & Source Map (Phase 6 Encore)
 
-## Design and user journeys
-
-The supplied reference was `GitWrapped_ Your Year in Code.png`. Its Electric Playground direction combines violet, acid lime, hot pink, orange, cream and black, condensed Anton headlines, Inter body text, grain, chrome braces, an orange asterisk, orbital lines, bold statistics and retro illustrations. The desktop poster uses three preview columns. Mobile stacks the headline, artwork, sound invitation and lookup, with the sample card in its own section. Keep the landing card independently downloadable.
-
-### Story and introduction
-
-- Enter a GitHub username, open `/?user=<login>`, or select the labelled demo at `/?demo=1`. The fictional pair uses Nova Reyes and Kai Park. Demo playback needs no GitHub or Redis lookup.
-- The intro fades in a personalized background, blinks a terminal cursor, scales in a circular avatar with a holographic rim, types a greeting, slides in the canonical handle, then reveals floating symbols and contribution particles. Music starts only after opt-in. A missing or failed avatar falls back to the personalized mascot.
-- Use the public display name when suitable. If it is missing or repeats the login, greet the user by their login once. Preserve GitHub capitalization. Reserve large display type for major statistics. The handle scales with available space, wraps when needed and supports 39 characters. Target maximums are 32, 40, 48, 56 and 72 px from small phones through desktop.
-- Tap the sides, swipe, use arrows or Next, or use Home and End. Timed playback advances every 8.5 seconds. Hold to pause. The menu offers replay, restart, scene selection, reduced motion, sound mixing, comparison and roast controls. Pause playback while a panel is open or the page is hidden.
-- The demo has **19 scenes**. Real recaps omit unsupported insights. The IDs are stable and differ from the display order. Iterate the actual slide array and use its index for numbering and navigation.
-
-| Playback order | Stable scene IDs | Content |
+| Layer | Files | Responsibilities |
 | --- | --- | --- |
-| 1–5 | 1–5 | Hello world, combined contributions, public commits, language distribution, leading repository |
-| 6–10 | 6–10 | Peak month, longest streak, days without visible commits, sampled UTC hour, busiest weekday |
-| 11–15 | 11–15 | Created repositories, PRs/reviews/issues, current stars, sampled headline theme, previous-year comparison |
-| 16 | 16 | Earned achievements and badge gallery |
-| 17 | **19** | Your year in sound |
-| 18 | **17** | Personality verdict, traits, personal aura and roast |
-| 19 | **18** | Sealed pack, flip, replay, save, share and compare |
+| **Landing & PWA** | `app/layout.tsx`, `app/page.tsx`, `app/Home.tsx`, `app/Card.tsx`, `app/Install.tsx`, `app/manifest.ts`, `app/globals.css`, `public/` | Electric Playground landing poster, username lookup & validation, demo launch, standalone Canvas landing card, PWA manifest + install dialog (no service worker). |
+| **API & Public Data** | `app/api/recap/route.ts`, `lib/server-github.ts`, `lib/types.ts`, `lib/demo.ts` | Input validation, `gw:v4` Upstash Redis caching (16 KiB max), hashed IP rate limits, bounded GitHub GraphQL + quarterly recovery, leap-day-safe YoY, isolated fictional demo (`demo` / Nova Reyes & `pixel` / Kai Park). |
+| **Favourite Child** | `lib/award.ts`, `lib/server-award.ts`, `lib/preview.ts`, `lib/trophy.ts`, `app/Award.tsx`, `app/award.css` | 7-signal deterministic project scorer, bounded 12-repo GraphQL enrichment, strict GitHub OpenGraph preview allowlist, 5-phase ceremony (intro → nominees → golden envelope → opening → laureate + 3D/SVG trophy + `"Why this project?"`). |
+| **Story & Playback** | `lib/chapters.ts`, `lib/scenes.ts`, `lib/direction.ts`, `lib/playback.ts`, `app/Story.tsx`, `app/usePlayback.ts`, `app/preparation.ts`, `app/playback.css`, `app/story.css`, `app/director.css` | Canonical 19-scene order & 6 acts, evidence-gated scene list, horizontal swipe/tap/hold/keyboard controller, `preparing → exit → cut → enter → rest` state machine, bounded neighbor preloading, single mounted `<article>`, autoplay gating. |
+| **Transitions & 3D** | `lib/transitions.ts`, `app/Transition.tsx`, `app/transition.css`, `app/Star.tsx` | 18 pure reversible Canvas 2D transitions (`+ iris` fallback) shared with video exports; single shared lazy Three.js WebGL2 renderer reused across Scene 13 (star) and Scene 5 (trophy). |
+| **Scene Views** | `app/Intro.tsx`, `app/Art.tsx`, `app/Music.tsx`, `app/Reveal.tsx`, `app/Collection.tsx` | Scene 1 boot/portrait iris; Scenes 2–4 & 6–17 directed visuals; Scene 19 vinyl sleeve/FFT/WAV; Scene 18 sealed pack/montage/3D-tilting two-sided card; Badges inspection + 1080×1080 badge PNG exporter. |
+| **Personalization** | `lib/identity.ts`, `lib/lines.ts`, `lib/illustrations.ts`, `lib/design.ts`, `lib/aura.ts`, `app/mascots/page.tsx` | 18 personalities & vector mascots (dev-only `/mascots`, 404 in prod), 37 badges, 162 seeded roasts (4 tones), FNV-seeded palette/serial/title, 7 fingerprint styles, mascot accessories, generative SVG aura. |
+| **Soundtrack & SFX** | `lib/score.ts`, `lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`, `app/Sound.tsx`, `app/music.css` | Opt-in single-`AudioContext` persistent beat clock, 19 scene-specific 12-bar 24 kHz mono PCM arrangements (+ 18 Scene 17 personality variants), 44 SFX cues, beat-aligned crossfades, mixer UI, offline `cutMusic()` & WAV encoder. |
+| **Export Studio & VS** | `app/Studio.tsx`, `lib/print.ts`, `lib/reel.ts`, `app/compare/Compare.tsx`, `lib/compare.ts` | 5 trading card themes (Front/Back/Both), 7 PNG formats, Award posters, 7 privacy filters, QR codes, local 24 fps MediaRecorder MP4/WebM reels (720p/1080p, short/full, optional SFX + music), sharing & `/compare` VS poster. |
+| **Tests & QA** | `lib/*.test.ts` (10 files, 106 tests), `scripts/` (19 scripts), `docs/phase6/` | Unit tests, Playwright multi-engine verification, transition frame sheets, audio continuity traces, WAV samples, and Lighthouse profiles. |
 
-### Personalization, audio and sharing
+> [!NOTE]
+> `app/useVertical.ts` was deleted in Phase 6 (`5879be6`). Navigation is now owned exclusively by `lib/playback.ts`, `app/usePlayback.ts`, `app/preparation.ts`, and `app/Story.tsx`.
 
-- The identity system scores public activity against 18 personalities. Each includes a mascot, phrase, ability, weakness and explanation. Roast choices are Wholesome, Sarcastic, Savage and Disabled. Treat personality and titles as playful interpretations.
-- Deterministic design uses the login, year, public activity, languages, personality and achievements. The seed drives palettes, collectible serials, titles, decorative details and activity art. Mascot accessories respond to behavior. Blink and idle motion should respect reduced motion.
-- Seven calendar styles are skyline, orbit, waveform, contours, constellation, pixels and rings. The same underlying activity drives cards, auras, wallpapers and album art.
-- Audio starts disabled. The landing invitation and story controls offer effects, background music and master volume. The Web Audio engine supplies 30 synthesized cues, cancels obsolete sounds and handles visibility changes. Music uses monthly commits, frequency, language mix, streaks, personality and activity variation. The album scene includes a generated title, visualizer, explanation, play/pause, replay and WAV download.
-- The final pack opens on tap or swipe. Users can skip, replay and flip the predetermined card. The front highlights identity, mascot, avatar and statistics. The back includes more metrics, achievements, roast, languages, fingerprint, musical identity and optional QR. There are no purchases or randomized rewards.
-- Export privacy can hide the avatar, display name, roast, repository names and QR. Public handles can still identify a profile. Shared links reload data as the cache expires. Saved files preserve the rendered snapshot.
-- Studio offers Electric Playground, Chrome Edition, Retro Terminal, Pixel Arcade and Holographic Edition. PNG options include a 1152×1800 card, 2304×1800 two-sided sheet, 1080×1920 story, 1080×1350 portrait, 1080×1080 square, 1200×630 landscape and 1440×3200 or 1920×1080 wallpapers.
-- Video exports run locally with MediaRecorder. The short edit lasts about 18 seconds. Full mode includes every applicable scene. Use 720p by default or 1080p on capable devices. Synth effects and generated music are optional. Browser support determines MP4 or WebM. Keep the tab visible during recording.
-- Comparison accepts two public accounts or the demo pair. It supports personalized graphics, downloadable PNG and a copyable URL. Other sharing routes include native sharing where supported, clipboard and manual fallbacks, X, LinkedIn and a README badge. A share link uses the current browser origin, so test the permanent domain directly.
+---
 
-## Source map
+## 4. Canonical 19-Scene Story & Playback Order
 
-| Files | Responsibilities |
-| --- | --- |
-| [app/page.tsx](app/page.tsx), [Home](app/Home.tsx), [Card](app/Card.tsx), [globals.css](app/globals.css), `public/` | Landing poster, form validation, demo routing, deep links, assets and sample download |
-| [Recap route](app/api/recap/route.ts), [server-github](lib/server-github.ts), [types](lib/types.ts), [demo](lib/demo.ts) | Input, limits, caching, GraphQL, aggregation, shared Recap contract and fixtures |
-| [Scenes](lib/scenes.ts), [Story](app/Story.tsx), [Intro](app/Intro.tsx), [Art](app/Art.tsx), [Star](app/Star.tsx) | Conditional scene list, navigation, timing, captions, SVG and Three.js effects |
-| [Identity](lib/identity.ts), [illustrations](lib/illustrations.ts), [Collection](app/Collection.tsx), [design](lib/design.ts), [aura](lib/aura.ts) | Personalities, achievements, mascots, accessories, titles, fingerprints and artwork |
-| [Sound](app/Sound.tsx), [Music](app/Music.tsx), [music-engine](lib/music-engine.ts), [score](lib/score.ts), [music](lib/music.ts) | Mixer, audio lifecycle, effects, deterministic composition, synthesis and WAV |
-| [Reveal](app/Reveal.tsx), [Studio](app/Studio.tsx), [print](lib/print.ts), [reel](lib/reel.ts), [lines](lib/lines.ts) | Pack interaction, privacy, canvas, QR, image layouts, text fitting and video |
-| [Compare](app/compare/Compare.tsx), [comparison logic](lib/compare.ts) | Comparison form, metrics, graphics, public links and export |
-| `lib/*.test.ts`, `scripts/`, `docs/phase3/` | Unit tests, browser scenarios, screenshots, memory samples and performance results |
+Stable scene IDs come from `lib/chapters.ts` (`order`). Real accounts omit scenes that lack supporting public evidence (`lib/scenes.ts`); always iterate the active `slides` array and use its index for numbering and navigation.
 
-## Infrastructure and public data rules
+| Play # | Act | Stable ID | Title | Visual Composition & Special Behavior | Viewing Time |
+| ---: | --- | ---: | --- | --- | ---: |
+| 1 | I · The awakening | `1` | Hello world | `Intro.tsx` — boot text, avatar/mascot iris, fingerprint, responsive handle | 8.1 s |
+| 2 | II · The obsession | `2` | The big number | Daily commit mosaic into contribution count | 6.2 s |
+| 3 | II · The obsession | `3` | Push it | Mechanical commit counter wheels + conveyor belt | 6.2 s |
+| 4 | II · The obsession | `4` | Your coding DNA | Weighted interactive language ribbons | 8.1 s |
+| 5 | II · The obsession | `6` | Main character month | Turning calendar + peak month highlight | 6.2 s |
+| 6 | III · The chaos | `7` | The grind | Domino streak chain + UTC date range | 6.2 s |
+| 7 | III · The chaos | `8` | Touch grass | Meadow, clouds, hills & flower (commit-free elapsed days) | 8.1 s |
+| 8 | III · The chaos | `9` | After hours | 24-hour UTC radial clock (sampled top-repo commits) | 8.1 s |
+| 9 | III · The chaos | `10` | Weekday warrior | Push Fest festival lineup weighted by weekday commits | 8.1 s |
+| 10 | IV · The spotlight | `11` | The architect | Inspectable isometric public repository city | 8.1 s |
+| 11 | IV · The spotlight | `12` | Team player | Labelled PR/review/issue/external lanes (or Solo track) | 8.1 s |
+| 12 | IV · The spotlight | `13` | Star power | Repo constellation + shared Three.js 3D star (fallback ★) | 6.2 s |
+| 13 | IV · The spotlight | `14` | Famous last words | Courtroom exhibit stamp & gavel (safe sampled theme) | 8.1 s |
+| 14 | IV · The spotlight | `15` | Character development | Split-screen YoY same-period commit comparison | 8.1 s |
+| 15 | IV · The spotlight | `5` | **The favourite child** | `Award.tsx` — 5-phase gala ceremony, nominees, envelope, trophy, reasons | 12.0 s* |
+| 16 | V · The identity | `16` | Achievement unlocked | Playable sticker spread → `Collection.tsx` (37 badges) | 9.5 s |
+| 17 | V · The identity | `19` | Your year in sound | `Music.tsx` — vinyl sleeve, FFT visualizer, Play/Replay, WAV download | 18.0 s |
+| 18 | V · The identity | `17` | The verdict | Aura + dressed mascot + roast + Traits & Aura sheets | 12.0 s |
+| 19 | VI · The legacy | `18` | That's a wrap | `Reveal.tsx` — sealed foil pack → montage → 3D-tilting 2-sided card + export/compare | Manual |
 
-The original setup verified GitHub repository authentication, REST and GraphQL access, public contribution retrieval and Upstash read/write/expiration/deletion. The app uses server-side GraphQL for live statistics. Vercel CLI was reauthenticated. The existing project is linked to the correct repository. Keep the seven settings below. Their values are intentionally excluded.
+*\*Scene 5 autoplay waits until `phase === "rest"` AND the laureate card has landed and `"Why this project?"` is closed.*
 
-| Environment name | Purpose |
-| --- | --- |
-| `GITHUB_TOKEN` | Sensitive server-only API credential |
-| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Sensitive server-only Redis connection settings |
-| `NEXT_PUBLIC_SITE_URL` | Public production origin, https://gitwrapped-ten.vercel.app |
-| `WRAPPED_YEAR` | Reporting edition configured before building |
-| `CACHE_TTL_SECONDS` | Fresh cache duration |
-| `MAX_GITHUB_REQUESTS_PER_RECAP` | Shared upstream request budget |
+---
 
-### Metric definitions
+## 5. Current Soundtrack & Transition Architectures (Implemented vs. Limitations)
 
-- `GET /api/recap?username=<login>` validates a GitHub handle. Normalize cache keys to lowercase and display the canonical login returned by GitHub. Profile strings are untrusted input. Only use approved GitHub avatar URLs.
-- Report from January 1 UTC through the current instant or the end of the selected year. Compare equivalent elapsed periods, mapping February 29 to February 28 when necessary.
-- Public contributions equal public commit credits plus PR, issue and review contributions. Exclude private and restricted activity. GitHub's general profile calendar can include additional activity.
-- Daily, monthly and weekday counts, active days, breaks and streaks all use the same UTC public commit credits. Include zero days in the daily array. Avoid assuming an inactive account has a preferred language, repository or hour.
-- Language weights reflect each repository's current primary language weighted by public commits. Stars are current totals on public owned repositories across all years. Created repositories are counted within the reporting period.
-- A peak hour uses up to 100 author-filtered default-branch commits from the leading repository. Headline themes use safe categories. Never return or cache raw messages. Preserve partial, stale and sample indicators. Missing values must remain distinguishable from zero.
-- See [DATA.md](DATA.md) for exact semantics, pagination, failures and exposure limits.
+### Soundtrack (`lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`)
+- **Implemented & locally verified:** Opt-in single `AudioContext` carrying a continuous beat clock (`112–132 BPM`); 19 distinct 12-bar arrangement charts (+ 18 Scene 17 personality variants); 7+ synth voices (`glass`, `pluck`, `reed`, `keys`, `chip`, `marimba`, `brass`, `pad`, `bass`, `kick`, `snare`, `hat`, `lead`); 44 SFX presets + dynamic `victory()` and `awardCue()` arpeggios; beat-aligned (`≤ 90 ms`) `0.75–1.45 s` crossfades preserving transport offset (`layers <= 2`); idle attenuation (`0.32×` gain + 1200 Hz lowpass after 42 s / 20 s on finale); separate Master/Music/FX sliders; offline `cutMusic()` parity for MP4 exports and WAV download.
+- **Current limitations (see [AUDIO_DIRECTION.md](AUDIO_DIRECTION.md) & [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)):**
+  - All music buffers render at **24 kHz mono** (no per-instrument stereo mix, 12 kHz Nyquist ceiling) using one fixed root, natural minor scale, and BPM per user.
+  - Crossfades blend flattened mono buffers rather than independent instrument stems; revisiting a scene has no entry variation; holding longer than ~24.8 s loops the identical 12 bars until idle fade.
+  - Several bespoke scene behaviors from the Phase 6 spec remain simplified/missing (Scene 14 scratches/glitches — `scratch` is currently mapped to Scene 8; Scene 5 orchestral strings & separate post-reveal celebration groove; Scene 10 musical drop; Scene 12 progressive branch layering; Scene 18 evolving outro; Scene 17 `beatClock` energy hardcoded to `0.66`).
+  - Subjective audio quality and real phone/Bluetooth/headphone playback are unverified.
 
-### Resource budget and caching
+### Navigation & Transitions (`lib/playback.ts`, `app/usePlayback.ts`, `app/preparation.ts`, `lib/transitions.ts`)
+- **Implemented & locally verified:** Horizontal swipe/tap/hold/keyboard navigation; wheel & vertical swipe lockout; bounded neighbor preloading; `preparing → exit → cut → enter → rest` state machine; single mounted foreground (`inert` during exit/cut, `visibility: hidden` during cut); single `pending` slot + `3×` settle acceleration; 18 reversible Canvas 2D transitions (`+ iris` fallback); zero foreground overlaps across 180 recorded frames.
+- **Current limitations (see [MOTION_SYSTEM.md](MOTION_SYSTEM.md) & [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)):**
+  - `exit`, `cut`, and `enter` run sequentially without controlled overlap, so **30 of 36** measured transitions exceed the 1.1–1.7 s target (median **2.14 s**, max **3.91 s**).
+  - `paintTravel()` geometry inside `lib/transitions.ts` was not reworked for horizontal motion (only cut durations and a `10%` horizontal CSS translate on `.travelFx` changed; `tear` and `page` still animate vertically).
+  - `usePlayback.ts` uses hardcoded rAF durations rather than DOM animation completion events; `preparation.ts` lacks `AbortSignal` cancellation for obsolete loads and preloads unused `/owl.webp` on Scene 9.
+  - Full-motion swipes were only tested on Edge `390×844` (`scripts/swipes.mjs` ran the 9-viewport × 3-engine matrix with `reducedMotion: "reduce"`).
 
-- Upstash free tier recorded for this project is 500,000 commands/month, 250 MB storage and 10 GB monthly bandwidth, with eviction enabled in Virginia. Monitor actual usage. Application rate limits cannot guarantee a monthly ceiling.
-- Typical profiles take one or two GitHub requests. The total limit is the lower of the configured budget and 15, including retries and pagination. The GitHub time budget is 23 seconds. Allow a bounded retry on transient failures. Cap GraphQL payloads at 1.5 MB.
-- Annual activity requests cover up to 100 repository groups per category. When needed, recover data with up to four quarterly queries, two at a time. Scan at most four owned-repository pages of 100. Omit unsupported totals or mark incomplete results partial.
-- Versioned cache keys use `gw:v3:<year>:<lowercase-login>`. Keep entries within 16 KiB. A process retains up to 256 entries, coalesces duplicate work and limits new concurrent lookups to six.
-- A warm process hit uses zero Redis commands, a Redis hit uses one and a cold success normally uses four. The default fresh TTL is six hours, capped at 24 hours. Missing users expire within five minutes and partial results within ten. A matching positive result can be served stale for up to one additional hour on upstream failure.
-- Cold requests are limited to eight per minute per hashed client identifier, with a local fallback and tighter controls during Redis failures. Never send raw client IPs to Redis. Refresh is demand-driven.
+---
 
-## Run and verify
+## 6. Infrastructure, Data Contract & Environment
 
-Use PowerShell from the existing project root. Install only when needed. Run the development and production servers in separate terminal sessions when testing both.
+See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for complete metric, pagination, scoring, and preview-safety rules. Key invariants:
+- **Seven environment names** (defined in `.env.example`, values strictly private): `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `NEXT_PUBLIC_SITE_URL`, `WRAPPED_YEAR`, `CACHE_TTL_SECONDS`, `MAX_GITHUB_REQUESTS_PER_RECAP`.
+- **GitHub caps:** `min(MAX_GITHUB_REQUESTS_PER_RECAP, 15)` calls, 23 s deadline, 1.5 MB JSON cap, public repos only, quarterly partition recovery (4 quarters, 2 at a time), max 4 owned-repo pages, max 1 optional `nodes` batch for top 12 Favourite Child leaders, 100-commit default-branch sample (safe category labels only; never store/return raw messages).
+- **Redis `gw:v4` cache & limits:** Key `gw:v4:<year>:<lowercase-login>`, max 16 KiB payload (trims `projects` if needed), 256-entry process LRU, max 6 concurrent cold lookups, 6 h default TTL (max 24 h; 5 m 404; 10 m partial; 1 h stale-on-error grace), hashed client IP rate limits (8/min Redis, 3/min local fallback on Redis cooldown).
+- **Edition rollover note:** `public/hero*.webp` contains a baked-in `2026` sticker; rolling over `WRAPPED_YEAR` requires updated hero assets.
 
-```powershell
-pnpm install --frozen-lockfile
-pnpm dev
-```
+---
+
+## 7. Known Bugs, Verification Gaps & Remaining Phase 6 Work
+
+### Known Bugs & Technical Debt (Source-Verified)
+1. `app/Studio.tsx` labels video export `"target 30 fps"`, while `lib/reel.ts` records at **24 fps**.
+2. `lib/print.ts` hardcodes `"gitwrapped-ten.vercel.app"` in the Award poster footer instead of using `recapURL()`.
+3. `lib/music-engine.ts` maps `"scratch"` to Scene 8 instead of Scene 14 and hardcodes `beatClock()` energy `0.66` for Scene 17.
+4. `app/preparation.ts` preloads unused `/owl.webp` on Scene 9.
+5. Unused Phase 5 remnants remain in `app/Transition.tsx` (`--travel` read, unused `reverse` prop), `lib/chapters.ts` (`arrangement`), `lib/direction.ts` (`arrangement`), and `app/Studio.tsx` (video state in PNG `useEffect` deps).
+6. Bounded replay soak tests show stable DOM node counts (827 / 763) with gradual JS heap growth (`7.94 → 8.70 MB` over 20 passes; `5.87 → 6.75 MB` over 60 passes).
+
+### Unverified / Remaining Release Gates
+- **Owner review** of `docs/phase6/continuous.wav`, `docs/phase6/samples/*.wav`, and local `docs/phase6/walkthrough.mp4` + `slow.mp4`.
+- **Full-motion cross-engine QA** (Edge, Firefox, WebKit without `reducedMotion: "reduce"`), **Scene 5 autoplay gating test**, and **production bundle audit**.
+- **Physical mobile QA** on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share).
+- **Vercel preview validation**, merge of `codex/phase-6-encore` → `main`, and live production verification on `https://gitwrapped-ten.vercel.app/`.
+
+---
+
+## 8. Proposed Remaining Phase 6 Roadmap (Pending Owner Approval)
+
+> [!NOTE]
+> Proposed continuation sequence on `codex/phase-6-encore` — **not yet approved or started beyond Phase 6A**:
+
+1. **Phase 6A — Context Consolidation** *(Completed; awaiting approval)*
+2. **Phase 6B — Soundtrack Refinement** *(Proposed)*: Stereo/clarity upgrades, extended-hold & revisit variation, scene-specific fixes (Scene 14 scratches/glitches, Scene 5 arc, Scene 10 drop, Scene 18 outro, Scene 17 `beatClock` energy).
+3. **Phase 6C — Motion Refinement** *(Proposed)*: Controlled transition overlap/pacing toward 1.1–1.7 s without foreground collision, horizontal choreography refinement in `lib/transitions.ts` preserving approved aesthetics, abortable preparation.
+4. **Phase 6D — Technical Cleanup** *(Proposed)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove unused `/owl.webp` preload and Phase 5 dead code.
+5. **Phase 6E — Comprehensive QA** *(Proposed)*: Full-motion 3-engine swipes, Scene 5 autoplay test, production bundle audit, refreshed recordings, before/after screenshot diffs.
+6. **Phase 6F — Preview Deployment & Owner Review** *(Proposed)*: Vercel branch preview verification, owner creative sign-off, physical iOS/Android testing.
+7. **Phase 6G — Production Release** *(Proposed)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
+
+---
+
+## 9. Run & Verify Commands (Loopback Production Build)
 
 ```powershell
 pnpm lint
@@ -152,70 +161,37 @@ pnpm check
 pnpm test
 pnpm coverage
 pnpm build
-pnpm start --hostname 127.0.0.1 --port 3501
+pnpm start --hostname 127.0.0.1 --port 3801
 ```
 
-Set the target explicitly for browser checks. The default is loopback port 3000. Use disposable output directories to avoid replacing historical evidence.
+In a second terminal (use disposable output dirs to avoid overwriting published evidence):
 
 ```powershell
-$env:BASE_URL = 'http://127.0.0.1:3501'
+$env:BASE_URL = 'http://127.0.0.1:3801'
 $env:SCREENSHOT_DIR = '.cache/qa-current'
+$env:DIRECTOR_DIR = '.cache/qa-director'
+node scripts/swipes.mjs
+node scripts/continuity.mjs
+node scripts/phones.mjs
+node scripts/director-qa.mjs
 node scripts/verify.mjs
-node scripts/intro.mjs
-node scripts/badges.mjs
 node scripts/verify-studio.mjs
 node scripts/verify-music.mjs
+node scripts/verify-music.mjs firefox
 node scripts/profile.mjs
 node scripts/soak.mjs
+node --import tsx scripts/score6.mjs
 ```
 
-- Playwright uses installed Edge by default. For the general suite set `BROWSER` to `webkit` or `firefox`. Set `SKIP_LIVE=1` for demo-only verification or `NO_SHOTS=1` to suppress general captures. Clear overrides before final live checks.
-- Use `node scripts/verify-music.mjs firefox` for Firefox audio. Set `FULL_REEL=1` for the studio's HD test. Use `node scripts/mascots.mjs` against the development server only. The production gallery deliberately returns 404.
-- `node scripts/compare.cjs` checks comparison and writes directly to `docs/phase3/`. Run it separately when ready to refresh those images.
-- `node scripts/phase3-cards.mjs` tests 20 fixtures, two-sided downloads, QR decoding and privacy. It writes directly to `docs/phase3/`. Review changes to tracked screenshots after any test that writes files.
-- On deployment, inspect the existing Vercel project and production branch. Confirm the expected Git SHA, READY state, promotion and alias. Open a fresh signed-out session on the permanent URL. Test real and demo profiles, comparison, exports and QR destinations. Check the share targets without publishing external posts.
+---
 
-## Verification record
+## 10. Historical Release Timeline (Archived Context)
 
-These results describe the shipped Phase 3 build. Statistics and deployment state can change after the recorded checks.
-
-| Area | Observed result |
-| --- | --- |
-| Quality gates | Lint, TypeScript, production build and all 84 tests passed. Coverage was 77.86% lines, 86.39% branches and 80.11% functions for configured modules. |
-| Browser behavior | Edge, Firefox and Windows WebKit traversed all 19 demo scenes. Checked touch, hold, rotation, keyboard, replay, reduced motion and missing GPU support. |
-| Intro sizing | Four username fixtures across 320, 375, 390, 430, 768, 844 and 1440 px passed 28 checks. Fixtures covered short, mixed-case, medium and maximum-length handles. |
-| Cards | All 20 synthetic QR payloads decoded. Checked repeated personalities, an empty account, replay, swipe, flip, privacy and front/back/both downloads. Five themes and six additional image formats passed. |
-| Audio and video | Edge and Firefox decoded non-silent WAV audio. Edge played a 720p short export and a 53.17-second full 1080×1920 reel. Production audio checks decoded a 34.29-second WAV and 17.92 seconds of MP4 audio. |
-| Replay | 60 traversals held at 562–563 DOM nodes after collection. Heap ended near 7.75 MB versus 7.72 MB at pass 40. A separate 20-traversal profile covered playback and fallback behavior. |
-| Production access | Signed-out browser received HTTP 200. The public avatar and display name loaded. Demo, real comparison, PNG downloads, clipboard, README, X, LinkedIn and QR targets used the production domain. No social posts were sent. |
-| Real data sample | At verification, connect-areeba had 267 public commits, 268 combined contributions, 49 active days and a five-day streak. Daily and monthly totals agreed. No partial or stale flag was present. |
-
-### Lighthouse 13.9.1 on the local production homepage
-
-| Profile | Performance | Accessibility | SEO | LCP | CLS | Total blocking time |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Mobile | 97 | 100 | 100 | 2.43 s | 0.013 | 134 ms |
-| Desktop | 100 | 100 | 100 | 0.62 s | 0.015 | 53 ms |
-
-These are laboratory samples. They do not establish field performance, accessibility compliance or behavior on physical devices.
-
-### Evidence and historical references
-
-- [Phase 3 report](docs/phase3/REPORT.md) · [Lighthouse data](docs/phase3/lighthouse.json) · [60 replays](docs/phase3/replay.json) · [Additional profiling](docs/phase3/profile.json)
-- [Mobile before](docs/phase3/before-390.png) · [Mobile after](docs/phase3/after-390.png) · [39-character handle](docs/phase3/after-long-320.png) · [Desktop before](docs/phase3/before-1440.png) · [Desktop after](docs/phase3/after-1440.png)
-- [Music](docs/phase3/scene-19.png) · [Pack](docs/phase3/pack.png) · [Front](docs/phase3/front.png) · [Back](docs/phase3/back.png) · [20-card contact sheet](docs/phase3/contact-sheet.png) · [Comparison](docs/phase3/comparison-poster.png)
-- The initial screenshots are directly under `docs/`. Phase 2 evidence lives in `docs/qa/`, [PHASE_2.md](PHASE_2.md) and [FINAL_QA_REPORT.md](FINAL_QA_REPORT.md). [README.md](README.md) still contains older scene counts.
-- Local-only deployment records on the original workstation are `.cache/live/PRODUCTION_VERIFICATION.md`, `.cache/live/PHASE3.md` and `.cache/live/real-intro.png`. The ignored cache does not travel with a clone.
-
-## Lessons and remaining checks
-
-- The old intro uppercased and oversized handles. Keep the new responsive name treatment across scenes, comparison, cards and exports. Mocked before/after captures use the mascot fallback. The live account loaded its GitHub avatar.
-- Past regressions included modal stacking, tap interception, keyboard focus loss during lazy scene loads, clipping on short landscape screens and zero-size WebGL. Preserve keyboard handling outside lazy scene boundaries and wait for ready states before measuring a scene.
-- One accelerated canvas redraw differed at pixel level. Software 2D canvas passed byte comparison. Deterministic inputs and SVGs have separate tests. Different browser rasterizers can still produce different pixels.
-- Windows WebKit exposed no Web Audio and passed the disabled state. Test real iPhone Safari and Android Chrome, including audio interruptions, silent mode, device rotation, safe areas, small keyboards, in-app browsers and native file sharing. Browser emulation cannot settle those questions.
-- Monitor real-user Web Vitals, GitHub quota and Upstash usage. The replay sample is bounded and cannot rule out long-term leaks.
-- For the next edition, change the year before building and replace the baked-in 2026 hero sticker. Recheck fixtures, date boundaries, exported artwork, links and production configuration.
-- No active deployment blocker remained at the last check. Confirm the next requested feature before starting a new product phase.
-
-## Phase 5 handoff
-Read PHASE_5.md for vertical playback, home-screen installation, QA measurements and rollback. See app/useVertical.ts for input, app/Story.tsx for navigation ownership, lib/music-engine.ts for persistent audio and lib/transitions.ts for the shared live and video painter. Production follows main in the existing Vercel project.
+| Phase / Commit | Summary | Archived Evidence |
+| --- | --- | --- |
+| Phase 1 (`1102c54`–`a93a694`) | Root Next.js app, public GraphQL lookup, caching, 6-slide story, landing poster & card. | `docs/*.png` |
+| Phase 2 (`d2b7676`, `e400397`, `1ee48a4`) | 18-scene mobile redesign, 18 personalities & mascots, 37 badges, roasts, `/compare`, Export Studio. | `PHASE_2.md`, `FINAL_QA_REPORT.md`, `docs/qa/` |
+| Phase 3 (`db920e8`) | Personalized intro, daily commit history, Web Audio SFX & music, sealed pack reveal, 2-sided cards, `gw:v3`, first verified Vercel prod release. | `docs/phase3/REPORT.md` |
+| Phase 4 (`b577f86`, `e59912c`) | Director's Cut: 6 acts, 19-scene order (`lib/chapters.ts`), Favourite Child scoring & ceremony, 6 audio chapters, 5 physical card editions, `gw:v4`. | `PHASE_4.md`, `docs/phase4/REPORT.md` |
+| Phase 5 (`7c21c47`, `136510b`) | PWA installability, vertical Reels playback, 18 Canvas transitions, persistent 7-channel audio clock. **Currently live on `main` / production.** | `PHASE_5.md`, `docs/phase5/` |
+| Phase 6 (`5879be6`, `e4fb1cb`) | Encore (in progress on `codex/phase-6-encore`): restored horizontal playback, staged transition state machine, neighbor prep, 19 scene arrangements. | `PHASE_6.md`, `PHASE_6_ACCEPTANCE_AUDIT.md`, `docs/phase6/` |
