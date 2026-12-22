@@ -16,14 +16,14 @@ import Sound, {
 } from "./Sound";
 import "./story.css";
 import "./director.css";
-import "./vertical.css";
-import { useVertical } from "./useVertical";
+import "./playback.css";
+import { usePlayback } from "./usePlayback";
+import { Award, Reveal, Music } from "./preparation";
 import Transition from "./Transition";
 import { chapters } from "../lib/direction";
-const Award = dynamic(() => import("./Award"), { ssr: false });
+
 import Intro from "./Intro";
-const Music = dynamic(() => import("./Music"), { ssr: false });
-const Reveal = dynamic(() => import("./Reveal"), { ssr: false });
+
 const Studio = dynamic(() => import("./Studio"));
 const Collection = dynamic(() => import("./Collection"));
 type Panel = "Video" | "Menu" | "Export" | "Badges" | "Personality" | "Aura";
@@ -37,9 +37,7 @@ export default function Story({
   onClose: () => void;
 }) {
   const slides = useMemo(() => scenes(data), [data]);
-  const [index, setIndex] = useState(0),
-    [run, replay] = useState(0),
-    [panel, show] = useState<Panel | null>(null);
+  const [panel, show] = useState<Panel | null>(null);
   const [auto, setAuto] = useState(false),
     [hold, setHold] = useState(false),
     [hidden, setHidden] = useState(false),
@@ -48,56 +46,62 @@ export default function Story({
   const [badgeIndex, pickBadge] = useState(0);
   const [opened, setOpened] = useState(false);
   const [motion, reduce] = useState(false);
-  const scene = slides[index],
-    last = index === slides.length - 1,
-    p = personality(data);
-  const shot = scene.direction!;
-  const duration = shot.duration;
   const frozen = hidden || hold || paused || !!panel;
   const dialog = useRef<HTMLDivElement>(null),
     sheet = useRef<HTMLDialogElement>(null);
   const progress = useRef<HTMLDivElement>(null);
   const [quality, qualitySet] = useState<"low" | "medium" | "high">("medium");
   const [hint, hintSet] = useState(true);
+  const [readable, read] = useState(false);
   function toggle() {
-    pause((v) => !v);
-  }
-  function visual() {
-    setOpened(false);
-    replay((x) => x + 1);
-    show(null);
+    if (!auto) {
+      setAuto(true);
+      pause(false);
+    } else pause((v) => !v);
   }
   const {
+    index,
+    phase,
+    epoch,
+    run,
+    target,
     stage,
     events,
+    sign,
     pair,
-    go: jump,
     tracking,
-  } = useVertical(
+    step,
+    go,
+  } = usePlayback(
     slides,
-    index,
-    (i) => {
-      setIndex(i);
-      hintSet(false);
-      visual();
-      pause(false);
-    },
-    setHold,
-    toggle,
-    visual,
+    data,
+    demo,
+    mode,
+    quality === "low",
     motion,
-    hidden || !!panel,
+    frozen,
+    setHold,
+    () => {
+      show(null);
+      if (paused) {
+        setAuto(false);
+        pause(false);
+      }
+    },
   );
-  function go(i: number) {
-    if (i === index) {
-      visual();
-      return;
-    }
-    jump(i);
-  }
+  const scene = slides[index],
+    last = index === slides.length - 1,
+    p = personality(data);
+  const shot = scene.direction!,
+    duration = shot.duration;
+  const ready = phase === "rest" && (scene.id !== 5 || readable);
+  useEffect(() => {
+    setOpened(false);
+    hintSet(index === 0 && run === 0);
+    if (scene.id !== 5) read(false);
+  }, [run, index, scene.id]);
   function restart() {
     restartAudio();
-    pause(false);
     go(0);
   }
   useEffect(() => {
@@ -168,31 +172,22 @@ export default function Story({
       progress.current?.style.removeProperty("transform");
       return;
     }
-    if (tracking || frozen || last) return;
+    if (!ready || tracking || frozen || last) return;
     const bar = progress.current!;
     const animation = bar.animate(
-      [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }],
+      [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }],
       { duration: duration, fill: "forwards" },
     );
     animation.currentTime = Number(bar.dataset.elapsed || 0);
-    animation.onfinish = () => go(index + 1);
+    animation.onfinish = () => step(1);
     return () => {
       bar.dataset.elapsed = String(animation.currentTime || 0);
       bar.style.transform =
-        "scaleY(" + Math.min(1, Number(bar.dataset.elapsed) / duration) + ")";
+        "scaleX(" + Math.min(1, Number(bar.dataset.elapsed) / duration) + ")";
+      animation.onfinish = null;
       animation.cancel();
     };
-  }, [index, auto, tracking, frozen, last, run, duration]);
-  useEffect(() => {
-    const adjacent = slides[index + 1]?.id;
-    if (adjacent === 5) void import("./Award");
-    if (adjacent === 19) void import("./Music");
-    if (adjacent === 18) void import("./Reveal");
-    if (adjacent === 9 || adjacent === 18) {
-      const img = new Image();
-      img.src = adjacent === 9 ? "/owl.webp" : "/computer.webp";
-    }
-  }, [slides, index]);
+  }, [index, auto, tracking, frozen, last, run, duration, ready]);
   // Listen outside lazy scene boundaries so keyboard navigation survives focus loss.
   useEffect(() => {
     function navigate(e: KeyboardEvent) {
@@ -206,28 +201,9 @@ export default function Story({
       )
         return;
       if (e.key === "Escape") onClose();
-      if (e.key === " " && e.target === dialog.current) {
+      if (["ArrowRight", "ArrowLeft"].includes(e.key)) {
         e.preventDefault();
-        if (!e.repeat) toggle();
-        return;
-      }
-      if (
-        [
-          "ArrowDown",
-          "PageDown",
-          "ArrowRight",
-          "ArrowUp",
-          "PageUp",
-          "ArrowLeft",
-        ].includes(e.key)
-      ) {
-        e.preventDefault();
-        const direction = ["ArrowDown", "PageDown", "ArrowRight"].includes(
-          e.key,
-        )
-          ? 1
-          : -1;
-        if (slides[index + direction]) go(index + direction);
+        if (!e.repeat) step(e.key === "ArrowRight" ? 1 : -1);
       }
       if (e.code === "Space" && !(e.target as Element)?.closest("button,a")) {
         e.preventDefault();
@@ -243,7 +219,7 @@ export default function Story({
   });
   const url =
     "/compare?" + (demo ? "demo=1" : "a=" + encodeURIComponent(data.username));
-  const preview = pair && slides[pair.to];
+
   const reverse = !!pair && pair.from > pair.to;
   return (
     <div
@@ -281,7 +257,7 @@ export default function Story({
           ×
         </button>
       </header>
-      <div className="segments rail" aria-hidden>
+      <div className="segments timeline" aria-hidden>
         {slides.map((s, i) => (
           <i
             data-chapter={
@@ -311,22 +287,26 @@ export default function Story({
         ref={stage}
         {...events}
         data-quality={quality}
-        data-motion={pair ? (pair.committed ? "enter" : "drag") : "rest"}
-        style={{ "--sign": reverse ? -1 : 1 } as React.CSSProperties}
+        data-motion={phase}
+        data-ready={ready}
+        data-epoch={epoch}
+        data-target={slides[target].id}
+        style={
+          {
+            "--sign": sign,
+            "--next": slides[target].direction!.base,
+          } as React.CSSProperties
+        }
       >
-        {preview && !pair.committed && (
-          <div
-            className="peek"
-            aria-hidden
-            style={{
-              background: preview.direction!.base,
-              color: preview.direction!.ink,
-              justifyContent: reverse ? "end" : "start",
-            }}
-          >
-            <b>{preview.title}</b>
-            <strong>{preview.value}</strong>
-          </div>
+        {phase === "preparing" && (
+          <span className="preparing" role="status">
+            Preparing {slides[target].title}…
+          </span>
+        )}
+        {phase === "error" && (
+          <button className="prepareError" onClick={() => go(target)}>
+            Couldn’t load this scene. Retry
+          </button>
         )}
         {pair && !motion && (
           <Transition
@@ -339,6 +319,7 @@ export default function Story({
         )}
         <article
           key={run}
+          inert={!!pair}
           data-slide={scene.id}
           data-cut={shot.entry}
           aria-label={index + 1 + " of " + slides.length + " · " + scene.title}
@@ -381,6 +362,7 @@ export default function Story({
               paused={frozen}
               reduced={motion}
               auto={auto}
+              onReadable={read}
               poster={() => show("Export")}
               next={() => go(index + 1)}
             />
@@ -437,13 +419,16 @@ export default function Story({
       <footer>
         <button
           aria-label="Previous scene"
-          disabled={!index}
-          onClick={() => go(index - 1)}
+          disabled={!index && !pair}
+          onClick={() => step(-1)}
         >
-          ↑
+          ←
         </button>
-        <button aria-label={paused ? "Play" : "Pause"} onClick={toggle}>
-          {paused ? "▶" : "Ⅱ"}
+        <button
+          aria-label={!auto || paused ? "Play" : "Pause"}
+          onClick={toggle}
+        >
+          {!auto || paused ? "▶" : "Ⅱ"}
         </button>
         <button
           aria-label="Scene list"
@@ -456,13 +441,13 @@ export default function Story({
           {last && opened ? "Share my Wrapped" : "Export"}
         </button>
         <button
-          onClick={last ? restart : () => go(index + 1)}
+          onClick={last ? restart : () => step(1)}
           aria-label={last ? "Replay" : "Next scene"}
         >
-          {last ? "Replay" : "↓"}
+          {last ? "Replay" : "→"}
         </button>
         {hint && index === 0 && (
-          <span className="swipeHint">↑ Swipe up to begin</span>
+          <span className="swipeHint">Swipe left to begin →</span>
         )}
       </footer>
       {panel && (
@@ -495,7 +480,14 @@ export default function Story({
                   <option value="high">High</option>
                 </select>
               </label>
-              <button onClick={() => go(index)}>Replay scene</button>
+              <button
+                onClick={() => {
+                  read(false);
+                  go(index);
+                }}
+              >
+                Replay scene
+              </button>
               <button onClick={restart}>Restart</button>
               <button
                 aria-pressed={auto}
@@ -522,8 +514,8 @@ export default function Story({
               </label>
               <a href={url}>Compare ↗</a>
               <p>
-                Swipe up for next, down for previous. Tap to pause or resume.
-                Double tap to replay the scene. Hold for a temporary pause.
+                Swipe left or tap the right side to advance. Swipe right or tap
+                the left side to go back. Hold to pause. Play starts autoplay.
                 Commit days use UTC. Coverage is bounded to public repositories
                 returned by GitHub.
               </p>

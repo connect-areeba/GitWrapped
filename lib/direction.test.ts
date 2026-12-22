@@ -26,7 +26,7 @@ test("six acts keep stable identities and skip absent evidence without dangling 
   assert(!subset.some((s) => [4, 5, 9, 14, 15].includes(s.id)));
   assert.equal(subset.find((s) => s.id === 6)?.direction?.entry, "iris");
   assert.equal(list.at(-1)?.direction?.exit, undefined);
-  assert.equal(list.find((s) => s.id === 5)?.direction?.duration, 16400);
+  assert.equal(list.find((s) => s.id === 5)?.direction?.duration, 12000);
   for (const { direction } of list) {
     assert(direction?.setup && direction.poster && direction.description);
     assert(direction?.reveal < direction.duration);

@@ -14,6 +14,27 @@ import { loadArt, drawCard } from "../lib/print";
 import { cue, victory } from "./Sound";
 import "./reveal.css";
 
+// Cache just the most recent artistic treatment for each live recap.
+const artwork = new WeakMap<
+  Recap,
+  {
+    mode?: RoastMode;
+    promise: Promise<Awaited<ReturnType<typeof loadArt>> | null>;
+  }
+>();
+export function prepareReveal(data: Recap, _demo: boolean, mode?: RoastMode) {
+  const previous = artwork.get(data);
+  if (previous && previous.mode === mode) return previous.promise;
+  let expiry = 0;
+  const promise = Promise.race([
+    loadArt(data, { roastMode: mode, hide: ["cover"] }).catch(() => null),
+    new Promise<null>((r) => {
+      expiry = window.setTimeout(() => r(null), 4200);
+    }),
+  ]).finally(() => clearTimeout(expiry));
+  artwork.set(data, { promise, mode });
+  return promise;
+}
 type Props = {
   data: Recap;
   demo: boolean;
@@ -66,9 +87,13 @@ export default function Reveal({
     let disposed = false;
     setReady(false);
     fail(false);
-    loadArt(data, { roastMode })
+    prepareReveal(data, demo, roastMode)
       .then((images) => {
         if (disposed) return;
+        if (!images) {
+          fail(true);
+          return;
+        }
         const scale = compact ? 1.2 : 1.8;
         for (const card of [front.current!, back.current!]) {
           card.width = Math.round(640 * scale);
@@ -91,30 +116,37 @@ export default function Reveal({
   }, [step]);
   useEffect(() => {
     if (step !== "opening" || paused) return;
+    if (reduced) {
+      setStep("open");
+      notify.current?.(true);
+      return;
+    }
     const offset = elapsed.current,
       begun = performance.now();
     const emit = (at: number, fn: () => void) =>
-      offset > at && at < 1850
+      offset >= at && at < 3030
         ? undefined
         : window.setTimeout(fn, Math.max(0, at - offset));
     const timers = [
-      emit(360, () => cue("bass")),
-      emit(700, () => cue("shimmer")),
-      emit(1280, () => {
+      emit(590, () => cue("bass")),
+      emit(930, () => cue("shimmer")),
+      emit(1270, () => {
         if (marks.length) cue("achievement");
       }),
-      emit(1850, () => {
+      emit(2010, () => cue("anticipate")),
+      emit(2290, () => victory(data)),
+      emit(3030, () => {
         setStep("open");
         notify.current?.(true);
-        victory(data);
       }),
     ];
     return () => {
       timers.forEach((t) => clearTimeout(t));
       elapsed.current = offset + performance.now() - begun;
     };
-  }, [step, paused, marks.length, data]);
+  }, [step, paused, marks.length, data, reduced]);
   function skip() {
+    if (!ready && !error) return;
     setStep("open");
     notify.current?.(true);
   }
@@ -232,6 +264,8 @@ export default function Reveal({
             if (
               start.current &&
               step === "sealed" &&
+              Math.abs(e.clientX - start.current[0]) >
+                1.3 * Math.abs(e.clientY - start.current[1]) &&
               Math.hypot(
                 e.clientX - start.current[0],
                 e.clientY - start.current[1],
@@ -359,7 +393,9 @@ export default function Reveal({
               </button>
             </>
           ) : (
-            <button onClick={skip}>Skip reveal</button>
+            <button disabled={!ready && !error} onClick={skip}>
+              Skip reveal
+            </button>
           )}
         </div>
       </div>

@@ -21,24 +21,23 @@ try {
   await p.getByRole("button", { name: "Done", exact: true }).click();
   await p.locator(".hint button").tap();
   await p.locator("[data-slide='1']").waitFor();
-  const touch = (type, y) =>
+  const touch = (type, x) =>
     c.send("Input.dispatchTouchEvent", {
       type,
-      touchPoints: y ? [{ x: 85, y }] : [],
+      touchPoints: x ? [{ x, y: 300 }] : [],
     });
-  await touch("touchStart", 580);
-  await touch("touchMove", 510);
-  await p.locator(".peek").waitFor();
+  await touch("touchStart", 330);
+  await touch("touchMove", 180);
   await touch("touchCancel");
-  await p.locator('.stage[data-motion="rest"]').waitFor();
-  await touch("touchStart", 570);
-  for (const y of [510, 460, 380, 300]) await touch("touchMove", y);
+  await p.locator('[data-slide="1"]').waitFor();
+  await touch("touchStart", 320);
+  for (const x of [300, 240, 180, 130]) await touch("touchMove", x);
   await touch("touchEnd");
-  await p.locator("[data-slide='2']").waitFor();
-  await p.keyboard.press("PageUp");
-  await p.locator("[data-slide='1']").waitFor();
+  await p.locator('[data-slide="2"]').waitFor();
+  await p.keyboard.press("ArrowLeft");
+  await p.locator('[data-slide="1"]').waitFor();
   await p.keyboard.press("Space");
-  await p.getByRole("button", { name: "Play", exact: true }).waitFor();
+  await p.getByRole("button", { name: "Pause", exact: true }).waitFor();
   await p.keyboard.press("Space");
   const snap = await p.locator(".story").ariaSnapshot();
   assert.match(snap, /Previous scene/);

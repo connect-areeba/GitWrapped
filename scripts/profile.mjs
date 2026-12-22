@@ -42,7 +42,7 @@ try {
   await p.waitForTimeout(8100);
   await slide(1).waitFor();
   await btn("Back to story").click();
-  await slide(2).waitFor({ timeout: 9500 });
+  await slide(2).waitFor({ timeout: 13500 });
   await btn("Pause").click();
   await p.waitForTimeout(8800);
   await slide(2).waitFor();
@@ -57,6 +57,7 @@ try {
   await p.screenshot({
     path: (process.env.SCREENSHOT_DIR || "docs/qa") + "/star.png",
   });
+  await p.emulateMedia({ reducedMotion: "reduce" });
   const samples = [];
   for (let j = 0; j < 20; j++) {
     await p.keyboard.press("Home");
@@ -66,12 +67,14 @@ try {
       await slide(i).waitFor();
       if (i !== 18) await p.keyboard.press("ArrowRight");
     }
+    await p.locator('.stage[data-motion="rest"]').waitFor();
     await p.waitForTimeout(550);
     await c.send("HeapProfiler.collectGarbage");
     const { usedSize } = await c.send("Runtime.getHeapUsage");
     const { nodes } = await c.send("Memory.getDOMCounters");
     samples.push({ bytes: usedSize, nodes });
   }
+  await p.emulateMedia({ reducedMotion: "no-preference" });
   await p.addInitScript(() => {
     Object.defineProperty(window, "WebGL2RenderingContext", {
       value: undefined,

@@ -264,8 +264,17 @@ export function direct(
     accent: colors[accent],
     entry: cut,
     exit: shots[order[index + 1]]?.[3],
-    duration: id === 5 ? 16400 : id === 19 ? 14600 : 8500,
-    reveal: id === 2 ? 1400 : id === 17 ? 1800 : 650,
+    duration:
+      id === 5 || id === 17
+        ? 12000
+        : id === 19
+          ? 18000
+          : id === 16
+            ? 9500
+            : [2, 3, 6, 7, 13].includes(id)
+              ? 6200
+              : 8100,
+    reveal: id === 2 ? 1120 : id === 10 ? 970 : id === 17 ? 1920 : 160,
     description: [setup, value, caption].join(" "),
     reduce: "still",
     arrangement: chapter(id),

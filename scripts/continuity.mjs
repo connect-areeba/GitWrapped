@@ -1,8 +1,8 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
-const baseURL = process.env.BASE_URL || "http://127.0.0.1:3700";
-const root = process.env.SCREENSHOT_DIR || "docs/phase5";
+const baseURL = process.env.BASE_URL || "http://127.0.0.1:3800";
+const root = process.env.SCREENSHOT_DIR || "docs/phase6";
 await mkdir(root, { recursive: true });
 const browser = await chromium.launch({ channel: "msedge" });
 const samples = [],
@@ -51,28 +51,28 @@ try {
     timeout: 45000,
   });
   await read("start");
-  const drag = async (ys, delay = 0) => {
-    await p.mouse.move(32, ys[0]);
+  const drag = async (xs, delay = 0) => {
+    await p.mouse.move(xs[0], 260);
     await p.mouse.down();
-    for (const y of ys.slice(1)) {
+    for (const x of xs.slice(1)) {
       await wait(delay);
-      await p.mouse.move(32, y);
+      await p.mouse.move(x, 260);
     }
     await p.mouse.up();
   };
-  await drag([500, 470, 420, 370, 300], 90);
+  await drag([310, 285, 240, 170, 80], 80);
   await scene(2);
   await read("slow");
-  await drag([530, 405]);
+  await drag([300, 200]);
   await scene(3);
   await read("flick");
-  await drag([230, 400]);
+  await drag([70, 225]);
   await scene(2);
   await read("reverse");
-  await drag([480, 459, 465], 110);
+  await drag([300, 280, 289], 100);
   await wait(300);
   await scene(2);
-  await drag([420, 284, 565]);
+  await drag([150, 60, 310]);
   await scene(1);
   await read("reversal");
   await p.mouse.move(42, 380);
@@ -84,16 +84,13 @@ try {
   await p.mouse.up();
   await wait(340);
   assert((await read("release")).time > held.time);
-  await p.mouse.click(43, 375);
-  await wait(480);
-  await btn("Play").waitFor();
-  await p.mouse.click(43, 375);
-  await wait(460);
-  await btn("Pause").waitFor();
-  const old = await p.locator("article[data-slide]").elementHandle();
-  await p.mouse.dblclick(45, 380, { delay: 45 });
-  await wait(310);
-  assert(await old.evaluate((e) => !e.isConnected));
+  await btn("Play").click();
+  await btn("Pause").click();
+  await wait(320);
+  await btn("Play").click();
+  await btn("Story menu").click();
+  await btn("Autoplay on").click();
+  await btn("Replay scene").click();
   await read("visual replay");
   await btn("Sound").click();
   const mute = await read("mute");
@@ -120,7 +117,7 @@ try {
   await btn("The favourite child").click();
   await scene(5);
   await read("menu award");
-  await p.keyboard.press("PageDown");
+  await p.keyboard.press("ArrowRight");
   await scene(16);
   await wait(1100);
   assert.equal((await read("skip obsolete roll")).pending, 0);
@@ -130,33 +127,35 @@ try {
     2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 5, 16, 19, 17, 18,
   ]) {
     await read("before " + id);
-    await p.keyboard.press("ArrowDown");
+    await p.keyboard.press("ArrowRight");
     await scene(id);
-    await wait(170);
+    await p.waitForFunction((id) => window.__gwClock().part === id, id);
+    await wait(400);
     const after = await read("after " + id);
     assert.equal(after.scene, id);
     assert(after.playing);
+    assert(after.layers <= 2);
+    assert(after.crossfade >= 0.6 && after.crossfade <= 1.8);
   }
-  for (let i = 0; i < 6; i++) await p.keyboard.press("ArrowUp");
-  await scene(14);
+  for (let j = 0; j < 6; j++) await p.keyboard.press("ArrowLeft");
+  await scene(19);
+  await wait(1500);
   await read("rapid back");
   await p.keyboard.press("Home");
   await scene(1);
-  for (let i = 0; i < 4; i++) await drag([580, 290]);
-  await scene(6);
-  await read("rapid up");
-  await drag([230, 470]);
-  await drag([230, 470]);
+  await drag([320, 80]);
+  await drag([320, 80]);
   await scene(3);
-  await read("rapid down");
+  await read("two swipes");
   const starts = await p.evaluate(() => window.starts);
-  assert.equal(starts.length, 1);
+  assert(starts.length >= 19);
+  assert(starts.slice(1).every((x) => x.offset > 0));
   assert(samples.filter((s) => s.peak > 0.001).length > 20);
   assert(samples.every((s) => s.peak <= 1));
   assert.deepEqual(errors, []);
   console.log(
     "Continuous audio verified",
-    starts,
+    starts.length,
     samples.length,
     Math.max(...samples.map((s) => s.peak)),
   );

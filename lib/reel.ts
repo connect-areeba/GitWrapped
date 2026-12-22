@@ -150,8 +150,19 @@ export async function record(
           if (edge > 0 && edge < list.length) {
             const a = list[edge - 1],
               b = list[edge];
-            const span = Math.min(transitionDuration(a.id, b.id), slot * 0.36);
+            const span = Math.min(transitionDuration(a.id, b.id), slot * 0.46);
             const t = 0.5 + ((position - edge) * slot) / span;
+            if (t > 0 && t < 1) {
+              const fade = Math.sin(Math.PI * t);
+              c!.save();
+              c!.globalAlpha = Math.min(1, fade * 1.32);
+              c!.fillStyle =
+                t < 0.5
+                  ? (a.direction?.base ?? a.color)
+                  : (b.direction?.base ?? b.color);
+              c!.fillRect(0, 0, width, height);
+              c!.restore();
+            }
             paintTravel(c!, a, b, d, t, art, hd ? "medium" : "low");
           }
           c!.fillStyle = list[index].color;

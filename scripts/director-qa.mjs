@@ -118,12 +118,11 @@ async function wheel(p) {
     for (let i = 0; i < 10; i++)
       el.dispatchEvent(new WheelEvent("wheel", { bubbles: true, deltaY: 28 }));
   });
-  await scene(p, 2).waitFor();
   await p.waitForTimeout(300);
   await stage.dispatchEvent("wheel", { deltaY: 120, ctrlKey: true });
   await stage.dispatchEvent("wheel", { deltaX: 320, deltaY: 120 });
   await p.waitForTimeout(100);
-  assert.equal(await scene(p, 2).count(), 1);
+  assert.equal(await scene(p, 1).count(), 1);
   await p.keyboard.press("ArrowLeft");
   await scene(p, 1).waitFor();
 }
@@ -286,14 +285,14 @@ async function journey(viewport = mobile, filename = "journey") {
     await p.waitForTimeout(id === 1 || id === 17 || id === 18 ? 3400 : 2300);
     if (id !== 18) {
       if (viewport.width < 500) {
-        const x = 23;
-        await p.mouse.move(x, 575);
+        const x = 275;
+        await p.mouse.move(320, x);
         await p.mouse.down();
-        await p.mouse.move(x, 270, { steps: 9 });
+        await p.mouse.move(75, x, { steps: 9 });
         await p.mouse.up();
-        await p.waitForTimeout(140);
-        if (await scene(p, id).count()) await p.keyboard.press("ArrowDown");
-      } else await p.keyboard.press("ArrowDown");
+        await p.waitForTimeout(1350);
+        if (await scene(p, id).count()) await p.keyboard.press("ArrowRight");
+      } else await p.keyboard.press("ArrowRight");
     }
   }
   await p.context().close();

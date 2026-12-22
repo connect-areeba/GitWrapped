@@ -1,5 +1,5 @@
 .story[role] {
-  grid-template-rows: 48px minmax(0, 1fr) 54px;
+  grid-template-rows: 46px 8px minmax(0, 1fr) 52px;
   position: fixed;
   inset: 0;
   background: var(--base);
@@ -88,54 +88,37 @@ body:has(.story) {
 }
 @keyframes liftHint {
   50% {
-    transform: translateY(-4px);
+    transform: translateX(-4px);
   }
 }
 .story:has([data-reduce="true"]) .swipeHint {
   animation: none;
 }
-.segments.rail {
-  position: absolute;
-  right: calc(4px + env(safe-area-inset-right));
-  top: 50%;
-  transform: translateY(-50%);
-  height: min(48dvh, 470px);
-  margin: 0;
-  flex-direction: column;
-  gap: 3px;
-  width: 3px;
-  pointer-events: none;
-  z-index: 5;
+.timeline.segments {
+  gap: clamp(2px, 0.6vw, 6px);
+  margin: 0 max(10px, 2vw);
+  align-items: center;
 }
-.rail i {
-  background: color-mix(in srgb, currentColor 24%, transparent);
-  border-radius: 3px;
-  box-shadow: 0 0 1px #888;
-}
-.rail .seen,
-.rail div {
-  background: currentColor;
-}
-.rail i[data-chapter="true"] {
-  margin-top: 4px;
-}
-.rail i[data-current="true"] {
-  outline: 1px solid;
-  outline-offset: 1px;
-  flex: 1.65;
-}
-.rail div {
-  transform-origin: top;
-}
-.rail i[data-current="true"]:has(.timed) {
+.timeline i {
+  height: 3px;
+  background: color-mix(in srgb, currentColor 22%, transparent);
   overflow: hidden;
 }
-.rail .timed {
-  transform: scaleY(0);
+.timeline .seen,
+.timeline div {
+  background: currentColor;
+}
+.timeline [data-current="true"] {
+  height: 5px;
+  outline: 1px solid currentColor;
+  outline-offset: 1px;
+}
+.timeline .timed {
+  transform: scaleX(0);
 }
 .story .stage {
   position: relative;
-  touch-action: pinch-zoom;
+  touch-action: pan-y pinch-zoom;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   overscroll-behavior: contain;
@@ -144,41 +127,76 @@ body:has(.story) {
 }
 .stage > article[data-cut] {
   animation: none;
-  translate: 0 var(--pull, 0px);
-  transition: translate 0.19s ease-out;
+
+  translate: var(--pull, 0px) 0;
+  transition: translate 0.15s ease-out;
 }
-.stage[data-motion="drag"] > article {
-  transform: translate3d(0, calc(-100% * var(--travel) * var(--sign)), 0)
-    scale(calc(1 - 0.08 * var(--travel)));
-  transform-origin: 50% 40%;
-  border-radius: calc(var(--travel) * 36px);
+.stage[data-motion="exit"] > article {
+  opacity: calc(1 - var(--fraction) * var(--fraction));
+  transform: translateX(
+      calc(-7% * var(--fraction) * var(--fraction) * var(--sign))
+    )
+    scale(calc(1 - 0.045 * var(--fraction)));
 }
-.stage[data-motion="drag"] .visual {
-  translate: 0 calc(-5cqh * var(--travel) * var(--sign));
+.stage[data-motion="cut"] > article {
+  visibility: hidden;
+}
+.stage[data-motion="cut"] {
+  background: linear-gradient(
+    calc(90deg * var(--sign) + 20deg),
+    var(--next) calc(var(--fraction) * 150% - 50%),
+    var(--base) calc(var(--fraction) * 150%)
+  );
+}
+.stage[data-motion="cut"] .travelFx {
+  transform: translateX(calc((0.5 - var(--fraction)) * 10% * var(--sign)))
+    scale(1.1);
 }
 .stage[data-motion="enter"] > article {
-  transform: translate3d(0, calc((1 - var(--travel)) * var(--sign) * 13%), 0)
-    scale(calc(0.9 + 0.1 * var(--travel)));
-  opacity: calc(0.36 + 0.8 * var(--travel));
+  opacity: calc(
+    1 - 0.8 * (1 - var(--fraction)) * (1 - var(--fraction)) *
+      (1 - var(--fraction))
+  );
+  transform: translateX(
+    calc(4% * var(--sign) * (1 - var(--fraction)) * (1 - var(--fraction)))
+  );
 }
-.peek {
+.stage .take .sceneText p {
+  animation-delay: calc(var(--delay) + 100ms);
+}
+.stage .take .sceneText strong {
+  animation-duration: 0.42s;
+}
+.stage .take .sceneText h1 {
+  animation-duration: 0.45s;
+}
+.stage .matrixDots rect {
+  animation-duration: 1.27s;
+}
+.stage .preparing,
+.stage .prepareError {
   position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 3cqh 6cqw;
-  transform: translate3d(0, calc((1 - var(--travel)) * var(--sign) * 100%), 0);
-  font: 700 clamp(12px, 2.2cqh, 22px) var(--mono);
-  text-transform: uppercase;
+  bottom: 2%;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 16;
+  border-radius: 20px;
+  background: #161421;
+  color: #fff;
+  padding: 10px 14px;
+  font-size: 13px;
 }
-.peek strong {
-  font:
-    400 min(12cqw, 14cqh) Anton,
-    sans-serif;
-  text-transform: none;
-  overflow-wrap: anywhere;
-  max-width: 96%;
+.stage .preparing {
+  animation: preparePulse 0.7s 0.45s alternate infinite both;
+  pointer-events: none;
+}
+@keyframes preparePulse {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .stage[data-motion="rest"]
   :is(.stars, .stickers, .silks, .calendar, .dominoes) {
@@ -225,7 +243,7 @@ body:has(.story) {
 }
 @media (max-height: 500px) {
   .story[role] {
-    grid-template-rows: 44px minmax(0, 1fr) 44px;
+    grid-template-rows: 44px 6px minmax(0, 1fr) 44px;
   }
   .swipeHint {
     bottom: 22%;
@@ -279,4 +297,25 @@ body:has(.story) {
 }
 .story .stage .sceneActions > * {
   min-height: 44px;
+}
+
+.stage[data-motion="cut"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 40%, #fff1, transparent 58%, #08062322),
+    url(/noise.png);
+  opacity: 0.26;
+}
+.stage[data-motion="enter"] .take .sceneText p {
+  animation-duration: 0.41s;
+}
+.stage[data-motion="enter"] .take .sceneText strong {
+  animation-delay: 0.04s;
+}
+.stage[data-reduce="true"] article {
+  opacity: 1;
+  transform: none;
 }

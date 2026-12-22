@@ -357,16 +357,16 @@
   animation: gwTearBottom 0.72s ease-in both;
 }
 .gw-pack[data-state="opening"] .cardLift {
-  animation: gwRise 0.83s 0.86s cubic-bezier(0.15, 1.25, 0.4, 1) both;
+  animation: gwRise 0.72s 2.29s cubic-bezier(0.15, 1.25, 0.4, 1) both;
 }
 .gw-pack[data-state="opening"] .cardLift:after {
-  animation: gwSweep 0.78s 1.04s both;
+  animation: gwSweep 0.54s 2.48s both;
 }
 .gw-pack[data-state="opening"] .packStamp {
-  animation: gwStamp 0.72s 1.06s both;
+  animation: gwStamp 0.63s 1.6s both;
 }
 .gw-pack[data-state="opening"] .packStamp small {
-  animation: gwBadge 0.2s 1.28s both;
+  animation: gwBadge 0.2s 1.75s both;
 }
 .gw-pack[data-paused="true"] * {
   animation-play-state: paused !important;
@@ -452,8 +452,8 @@
     400 clamp(13px, 7.1cqw, 34px)/1.2 Anton,
     sans-serif;
   overflow-wrap: anywhere;
-  animation: assembleTicket 1s var(--wait, 0s) cubic-bezier(0.27, 0.75, 0.2, 1)
-    both;
+  animation: assembleTicket 1.02s calc(0.52s + var(--wait, 0s))
+    cubic-bezier(0.27, 0.75, 0.2, 1) both;
 }
 .montage .yearMark {
   --ty: -57cqw;
@@ -528,8 +528,7 @@
 }
 @keyframes assembleTicket {
   0% {
-    transform: translate(calc(var(--tx) * 1.5), calc(var(--ty) * 1.4))
-      scale(0.55) rotate(20deg);
+    transform: translate(var(--tx), var(--ty)) scale(0.55) rotate(20deg);
     opacity: 0;
   }
   23%,
@@ -538,7 +537,7 @@
     opacity: 1;
   }
   100% {
-    transform: scale(0.12) rotate(-32deg);
+    transform: translate(var(--tx), var(--ty)) scale(0.4) rotate(-6deg);
     opacity: 0;
   }
 }

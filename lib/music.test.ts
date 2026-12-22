@@ -181,3 +181,19 @@ test("offline crossfades preserve score phase in forward and reverse order", asy
     assert.notDeepEqual(mix.slice(start, start + 100), phrase.slice(0, 100));
   }
 });
+
+import { arrangementFor } from "./arrangements";
+test("all available scenes have individual arrangement recipes and 18 personality variants", () => {
+  const unique = (rows: unknown[]) =>
+    new Set(rows.map((x) => JSON.stringify(x))).size;
+  assert.equal(unique(order.map((id) => arrangementFor(id, 0).slice(1))), 19);
+  assert.equal(
+    unique(Array.from({ length: 18 }, (_, i) => arrangementFor(17, i))),
+    18,
+  );
+  for (let i = 0; i < 18; i++) {
+    const chart = arrangementFor(17, i);
+    assert.equal(chart[3].length, 16);
+    assert(chart[6] > 0 && chart[6] <= 1);
+  }
+});

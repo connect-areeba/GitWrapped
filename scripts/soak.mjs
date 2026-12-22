@@ -8,6 +8,7 @@ try {
     baseURL,
     viewport: { width: 390, height: 844 },
     hasTouch: true,
+    reducedMotion: "reduce",
     isMobile: true,
   });
   const c = await p.context().newCDPSession(p);

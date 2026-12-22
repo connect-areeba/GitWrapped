@@ -12,6 +12,7 @@ import {
 } from "../lib/music-engine";
 export {
   restartAudio,
+  prepareMusic,
   beatClock,
   play,
   cue,

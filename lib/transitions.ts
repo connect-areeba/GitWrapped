@@ -3,24 +3,24 @@ import type { Scene } from "./scenes";
 import type { Recap } from "./types";
 
 const cuts = [
-  ["pixels", 730],
-  ["tunnel", 480],
-  ["liquid", 620],
-  ["page", 620],
-  ["domino", 670],
-  ["tear", 510],
-  ["night", 870],
-  ["wax", 720],
-  ["fold", 640],
+  ["pixels", 715],
+  ["tunnel", 570],
+  ["liquid", 608],
+  ["page", 608],
+  ["domino", 657],
+  ["tear", 570],
+  ["night", 650],
+  ["wax", 645],
+  ["fold", 627],
   ["branch", 570],
-  ["stars", 730],
-  ["terminal", 520],
-  ["split", 410],
-  ["velvet", 1080],
-  ["gold", 760],
-  ["spiral", 680],
-  ["wave", 800],
-  ["assemble", 1060],
+  ["stars", 650],
+  ["terminal", 570],
+  ["split", 570],
+  ["velvet", 960],
+  ["gold", 745],
+  ["spiral", 666],
+  ["wave", 780],
+  ["assemble", 960],
 ] as const;
 export type Quality = "low" | "medium" | "high";
 export function transitionPair(from: number, to: number) {
@@ -30,7 +30,7 @@ export function transitionPair(from: number, to: number) {
   const [kind, duration] =
     a >= 0 && b >= 0 && Math.abs(a - b) === 1
       ? cuts[Math.min(a, b)]
-      : (["iris", 430] as const);
+      : (["iris", 540] as const);
   return { from, to, reverse: a > b, kind, duration };
 }
 export const transitionDuration = (from: number, to: number) =>

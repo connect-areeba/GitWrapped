@@ -6,7 +6,19 @@ import { awardCue } from "./Sound";
 import Star from "./Star";
 import "./award.css";
 
+const previews = new WeakMap<Recap, Promise<HTMLImageElement | null>>();
+export function prepareAward(data: Recap, demo: boolean) {
+  const winner = data.award?.winner;
+  if (demo || !winner) return Promise.resolve(null);
+  let pending = previews.get(data);
+  if (!pending) {
+    pending = loadPreview(winner).catch(() => null);
+    previews.set(data, pending);
+  }
+  return pending;
+}
 type Props = {
+  onReadable?: (readable: boolean) => void;
   data: Recap;
   demo: boolean;
   paused: boolean;
@@ -17,6 +29,7 @@ type Props = {
 };
 export default function Award({
   data: d,
+  onReadable,
   demo,
   paused,
   reduced,
@@ -33,6 +46,8 @@ export default function Award({
     finger = useRef<{ id: number; x: number; y: number } | null>(null),
     dragged = useRef(false),
     preview = useRef<HTMLDivElement>(null);
+  const [dragging, drag] = useState(false),
+    [landed, land] = useState(false);
   const [photo, save] = useState<HTMLImageElement | null>(null);
   const owner = w?.owner ?? d.repo?.split("/")[0],
     name = w?.name ?? d.repo?.split("/").pop() ?? "";
@@ -49,13 +64,16 @@ export default function Award({
   useEffect(() => {
     let active = true;
     if (w && !demo)
-      loadPreview(w).then((img) => {
+      prepareAward(d, demo).then((img) => {
         if (active) save(img);
       });
     return () => {
       active = false;
     };
-  }, [w, demo]);
+  }, [d, w, demo]);
+  useEffect(() => {
+    onReadable?.(phase === 4 && (landed || reduced) && !why);
+  }, [landed, why, reduced, phase, onReadable]);
   useEffect(() => {
     if (photo && preview.current) {
       photo.alt = "GitHub preview for " + name;
@@ -67,7 +85,7 @@ export default function Award({
       set(4);
       return;
     }
-    if (paused || phase === 4 || (phase === 2 && !auto)) return;
+    if (paused || dragging || phase === 4 || (phase === 2 && !auto)) return;
     if (phaseClock.current !== phase) {
       elapsed.current = 0;
       phaseClock.current = phase;
@@ -80,21 +98,23 @@ export default function Award({
         if (phase === 3) awardCue("win");
         set(phase + 1);
       },
-      Math.max(0, [1500, 1500, 3000, 1100][phase] - elapsed.current),
+      Math.max(0, [900, 1100, 1100, 1100][phase] - elapsed.current),
     );
     return () => {
       clearTimeout(timer);
       elapsed.current += performance.now() - start;
     };
-  }, [phase, auto, paused, reduced]);
+  }, [phase, auto, paused, reduced, dragging]);
   function resetSeal(el: HTMLButtonElement) {
     finger.current = null;
+    drag(false);
     el.style.removeProperty("--seal-pull");
     el.style.removeProperty("--drag");
     delete el.dataset.held;
   }
   function open(skip = false) {
     if (phase === 4) return;
+    if (skip) land(true);
     if (phase === 3 && skip) {
       set(4);
       awardCue("win");
@@ -118,12 +138,12 @@ export default function Award({
           <i className="velvet" />
           <i className="velvet" />
           {phase === 4 &&
-            Array.from({ length: 32 }, (_, i) => (
+            Array.from({ length: 16 }, (_, i) => (
               <b
                 key={i}
                 style={{
                   left: ((i * 37) % 100) + "%",
-                  animationDelay: ((i * 73) % 830) + "ms",
+                  animationDelay: 590 + ((i * 73) % 830) + "ms",
                   animationDuration: 1850 + ((i * 127) % 1200) + "ms",
                 }}
               />
@@ -158,6 +178,7 @@ export default function Award({
               onPointerDown={(e) => {
                 if (!e.isPrimary || e.button !== 0 || phase !== 2) return;
                 dragged.current = false;
+                drag(true);
                 finger.current = {
                   x: e.clientX,
                   y: e.clientY,
@@ -210,6 +231,9 @@ export default function Award({
           <div className="awardHero">
             <div
               className="awardPrint"
+              onAnimationEnd={(e) => {
+                if (e.target === e.currentTarget) land(true);
+              }}
               style={{ "--turn": (seed % 125) + "deg" } as React.CSSProperties}
             >
               {photo ? (

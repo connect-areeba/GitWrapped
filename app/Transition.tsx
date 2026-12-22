@@ -25,6 +25,42 @@ function image(markup: string) {
   return img;
 }
 
+const cache = new WeakMap<Recap, Map<string, TransitionArt>>();
+function resources(data: Recap, from: number, to: number) {
+  const { kind } = transitionPair(from, to);
+  let map = cache.get(data);
+  if (!map) {
+    map = new Map();
+    cache.set(data, map);
+  }
+  const prior = map.get(kind);
+  if (prior) return prior;
+  const art: TransitionArt = {};
+  if (kind === "pixels") {
+    art.photo = null;
+    if (!art.photo) art.icon = image(dressed(data));
+  }
+  if (["wave", "assemble"].includes(kind)) art.icon = image(dressed(data));
+  if (kind === "assemble") {
+    art.trace = image(fingerprint(data));
+    art.repo =
+      data.award?.winner.fullName ??
+      (data.award === undefined ? data.repo : null);
+  }
+  if (["spiral", "gold", "assemble"].includes(kind))
+    art.medals = earned(data)
+      .slice(0, 6)
+      .map((b) => image(badge(b.id)));
+
+  map.set(kind, art);
+  return art;
+}
+export async function prepareTravel(data: Recap, from: number, to: number) {
+  const art = resources(data, from, to);
+  await Promise.allSettled(
+    [art.icon, art.trace, ...(art.medals ?? [])].map((img) => img?.decode()),
+  );
+}
 export default function Transition({
   from,
   to,
@@ -48,22 +84,9 @@ export default function Transition({
       window.devicePixelRatio || 1,
       quality === "high" ? 1.6 : quality === "medium" ? 1.15 : 0.8,
     );
-    const art: TransitionArt = {};
-    if (kind === "pixels") {
+    const art = resources(data, from.id, to.id);
+    if (kind === "pixels")
       art.photo = stage.querySelector<HTMLImageElement>(".intro-ring img");
-      if (!art.photo) art.icon = image(dressed(data));
-    }
-    if (["wave", "assemble"].includes(kind)) art.icon = image(dressed(data));
-    if (kind === "assemble") {
-      art.trace = image(fingerprint(data));
-      art.repo =
-        data.award?.winner.fullName ??
-        (data.award === undefined ? data.repo : null);
-    }
-    if (["spiral", "gold", "assemble"].includes(kind))
-      art.medals = earned(data)
-        .slice(0, 6)
-        .map((b) => image(badge(b.id)));
     let current = Number(stage.style.getPropertyValue("--travel")) || 0;
     function paint(p: number) {
       current = p;

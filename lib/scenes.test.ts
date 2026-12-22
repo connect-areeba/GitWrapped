@@ -68,12 +68,12 @@ test("honour missing samples and partial periods", () => {
     "12 PM",
   );
 });
-test("vertical distance and flick velocity commit exactly one step", () => {
-  assert.equal(gesture(0, -31, 40, 800), 1);
-  assert.equal(gesture(0, 130, 1300, 700), -1);
+test("horizontal distance and flick velocity commit exactly one step", () => {
+  assert.equal(gesture(-31, 0, 40, 800), 1);
+  assert.equal(gesture(130, 0, 1300, 700), -1);
   for (const [x, y, t] of [
     [0, 1, 1],
-    [200, 0, 90],
+    [0, 200, 90],
     [25, 28, 30],
     [2, -50, 640],
     [0, 0, 550],

@@ -50,9 +50,11 @@ try {
   await p.locator(".hint button").click();
   await p.locator('[data-slide="1"]').waitFor();
   console.log("opt in and mixer passed");
-  for (let i = 0; i < 16; i++) await p.keyboard.press("ArrowRight");
+  await btn("Story menu").click();
+  await btn("Your year in sound").click();
   const music = p.locator(".musicScene");
   await music.waitFor();
+  await p.locator(".stage[data-motion=rest]").waitFor();
   await btn("Pause track").waitFor();
   await btn("Sound").click();
   await btn("Play track").waitFor();

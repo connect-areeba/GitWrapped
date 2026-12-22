@@ -39,3 +39,10 @@ Thumbs.db
 !/docs/phase5/*.json
 !/docs/phase5/*.webp
 !/docs/phase5/continuous.wav
+
+/docs/phase6/*
+!/docs/phase6/*.md
+!/docs/phase6/*.json
+!/docs/phase6/*.webp
+!/docs/phase6/continuous.wav
+!/docs/phase6/samples/
