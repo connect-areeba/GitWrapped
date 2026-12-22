@@ -1,0 +1,21 @@
+{
+  "baseline_e92e97f": {
+    "nextChunkFiles": 22,
+    "nextChunkBytes": 1605227,
+    "phase6SoakNodes": 827,
+    "phase6SoakHeapStartMB": 7.94,
+    "phase6SoakHeapEndMB": 8.7
+  },
+  "phase6c": {
+    "soakTransitions": 40,
+    "startNodes": 543,
+    "endNodes": 726,
+    "nodeDelta": 183,
+    "startHeapMB": 4.73,
+    "endHeapMB": 6.32,
+    "heapDeltaMB": 1.59,
+    "nextChunkFiles": 22,
+    "nextChunkBytes": 1607470,
+    "chunkByteDelta": 2243
+  }
+}

@@ -1,9 +1,9 @@
 # GitWrapped — Authoritative Project Context
 
-**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A committed at `331cbb8`; Phase 6B soundtrack refinement complete, awaiting owner review)  
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A approved `331cbb8`; Phase 6B approved `e92e97f`; Phase 6C motion refinement complete, awaiting owner review)  
 **Active development branch:** `codex/phase-6-encore` (unpushed local commits ahead of `origin/codex/phase-6-encore`)  
 **Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 
@@ -99,12 +99,10 @@ Stable scene IDs come from `lib/chapters.ts` (`order`). Real accounts omit scene
   - Subjective creative approval by the owner and physical iOS/Android speaker, headphone, and Bluetooth testing remain required.
 
 ### Navigation & Transitions (`lib/playback.ts`, `app/usePlayback.ts`, `app/preparation.ts`, `lib/transitions.ts`)
-- **Implemented & locally verified:** Horizontal swipe/tap/hold/keyboard navigation; wheel & vertical swipe lockout; bounded neighbor preloading; `preparing → exit → cut → enter → rest` state machine; single mounted foreground (`inert` during exit/cut, `visibility: hidden` during cut); single `pending` slot + `3×` settle acceleration; 18 reversible Canvas 2D transitions (`+ iris` fallback); zero foreground overlaps across 180 recorded frames.
-- **Current limitations (see [MOTION_SYSTEM.md](MOTION_SYSTEM.md) & [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)):**
-  - `exit`, `cut`, and `enter` run sequentially without controlled overlap, so **30 of 36** measured transitions exceed the 1.1–1.7 s target (median **2.14 s**, max **3.91 s**).
-  - `paintTravel()` geometry inside `lib/transitions.ts` was not reworked for horizontal motion (only cut durations and a `10%` horizontal CSS translate on `.travelFx` changed; `tear` and `page` still animate vertically).
-  - `usePlayback.ts` uses hardcoded rAF durations rather than DOM animation completion events; `preparation.ts` lacks `AbortSignal` cancellation for obsolete loads and preloads unused `/owl.webp` on Scene 9.
-  - Full-motion swipes were only tested on Edge `390×844` (`scripts/swipes.mjs` ran the 9-viewport × 3-engine matrix with `reducedMotion: "reduce"`).
+- **Implemented & locally verified (Phase 6C):** Horizontal swipe/tap/hold/keyboard navigation (with stall-safe horizontal drag recovery and single-attach keyboard listener); wheel & vertical swipe lockout; `preparing → exit → cut → enter → rest` state machine; single mounted foreground (`inert` during exit/cut, `visibility: hidden` during cut); single `pending` slot + `3×` settle acceleration; event-driven WAAPI `exit` (`350 ms`, `power3.inOut`) and `enter` (`540–590 ms` ordinary, `expo.out`) with bounded unfrozen safety watchdog (`duration + 220 ms`) and single-fire guard; 18 strictly reversible Canvas 2D transitions (`+ iris` fallback) with `page` (`4↔6`) and `tear` (`7↔8`) refined to horizontal choreography; abortable, deduplicated `prepare()` deferred to `phase === "rest"` for neighbors (`index + 1` at `80 ms`, `index - 1` at `280 ms`) with unused Scene 9 `/owl.webp` preload removed; median total transition `1.517 s` (`27/27` pure ordinary pairs `1.406–1.675 s`, median `1.497 s`); full-motion Chromium/Edge, Firefox, and WebKit matrix + Scene 5 autoplay gating verified; zero foreground overlaps across 180 recorded frames.
+- **Remaining limitations (see [MOTION_SYSTEM.md](MOTION_SYSTEM.md) & [docs/phase6c/REPORT.md](docs/phase6c/REPORT.md)):**
+  - Owner subjective motion approval is pending review of `docs/phase6c/` recordings and live `/?demo=1`.
+  - Desktop browser emulation cannot replace physical iPhone Safari and Android Chrome touch/safe-area/GPU verification (planned in Phase 6E/6F).
 
 ---
 
@@ -120,16 +118,14 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 ## 7. Known Bugs, Verification Gaps & Remaining Phase 6 Work
 
-### Known Bugs & Technical Debt (Remaining for Phase 6C–6D)
+### Known Bugs & Technical Debt (Remaining for Phase 6D)
 1. `app/Studio.tsx` labels video export `"target 30 fps"`, while `lib/reel.ts` records at **24 fps** (and includes video state in the PNG `useEffect` deps).
 2. `lib/print.ts` hardcodes `"gitwrapped-ten.vercel.app"` in the Award poster footer instead of using `recapURL()`.
-3. `app/preparation.ts` preloads unused `/owl.webp` on Scene 9.
-4. Unused Phase 5 remnants remain in `app/Transition.tsx` (`--travel` read, unused `reverse` prop), `lib/chapters.ts` (`arrangement`), and `lib/direction.ts` (`arrangement`).
-5. Bounded replay soak tests show stable DOM node counts (827 / 763) with gradual JS heap growth (`7.94 → 8.70 MB` over 20 passes; `5.87 → 6.75 MB` over 60 passes).
+3. Unused Phase 5 remnants remain in `app/Transition.tsx` (unused `reverse` prop), `lib/chapters.ts` (`arrangement`), and `lib/direction.ts` (`arrangement`).
 
 ### Unverified / Remaining Release Gates
-- **Owner review of Phase 6B** (`docs/phase6b/REPORT.md`, stereo WAV samples, and local `docs/phase6b/walkthrough.mp4`).
-- **Full-motion cross-engine QA** (Edge, Firefox, WebKit without `reducedMotion: "reduce"`), **Scene 5 autoplay gating test**, and **production bundle audit**.
+- **Owner review of Phase 6C** (`docs/phase6c/REPORT.md`, `walkthrough.mp4`, `slow.mp4`, `forward.webp`, `reverse.webp`, and live `/?demo=1`).
+- **Phase 6D cleanup & Phase 6E QA** (Studio copy/deps, `print.ts` host, dead props/fields, refreshed Lighthouse & production bundle audit).
 - **Physical mobile QA** on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share).
 - **Vercel preview validation**, merge of `codex/phase-6-encore` → `main`, and live production verification on `https://gitwrapped-ten.vercel.app/`.
 
@@ -137,12 +133,12 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 ## 8. Approved Phase 6 Continuation Roadmap
 
-1. **Phase 6A — Context Consolidation** *(Completed, checkpoint `331cbb8`)*
-2. **Phase 6B — Soundtrack Refinement** *(Completed on `codex/phase-6-encore`; awaiting owner creative review)*
-3. **Phase 6C — Motion Refinement** *(Next — pending Phase 6B approval)*: Controlled transition overlap/pacing toward 1.1–1.7 s without foreground collision, horizontal choreography refinement in `lib/transitions.ts` preserving approved aesthetics, abortable preparation.
-4. **Phase 6D — Technical Cleanup** *(Planned)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove unused `/owl.webp` preload and Phase 5 dead code.
-5. **Phase 6E — Comprehensive QA** *(Planned)*: Full-motion 3-engine swipes, Scene 5 autoplay test, production bundle audit, refreshed recordings, before/after screenshot diffs.
-6. **Phase 6F — Preview Deployment & Owner Review** *(Planned)*: Vercel branch preview verification, owner creative sign-off, physical iOS/Android testing.
+1. **Phase 6A — Context Consolidation** *(Completed & approved, checkpoint `331cbb8`)*
+2. **Phase 6B — Soundtrack Refinement** *(Completed & approved, checkpoint `e92e97f`)*
+3. **Phase 6C — Motion Refinement** *(Completed on `codex/phase-6-encore`; awaiting owner motion review)*
+4. **Phase 6D — Technical Cleanup** *(Next — pending Phase 6C approval)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove remaining Phase 5 dead props/fields.
+5. **Phase 6E — Comprehensive QA** *(Planned)*: Production bundle audit, refreshed Lighthouse & full regression sweep.
+6. **Phase 6F — Preview Deployment & Owner Review** *(Planned)*: Vercel branch preview verification, owner final sign-off, physical iOS/Android testing.
 7. **Phase 6G — Production Release** *(Planned)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
 
 ---

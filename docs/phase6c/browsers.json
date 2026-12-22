@@ -1,0 +1,86 @@
+[
+  {
+    "engine": "chromium-edge",
+    "reducedMotion": "no-preference",
+    "viewports": [
+      {
+        "viewport": "mobile-320",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-375",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-390",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-430",
+        "status": "pass"
+      },
+      {
+        "viewport": "desktop-1440",
+        "status": "pass"
+      }
+    ],
+    "errors": [],
+    "touchMode": "CDP Input.dispatchTouchEvent + tap + mouse drag + keyboard"
+  },
+  {
+    "engine": "firefox",
+    "reducedMotion": "no-preference",
+    "viewports": [
+      {
+        "viewport": "mobile-320",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-375",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-390",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-430",
+        "status": "pass"
+      },
+      {
+        "viewport": "desktop-1440",
+        "status": "pass"
+      }
+    ],
+    "errors": [],
+    "touchMode": "Playwright pointer drag + tap + keyboard (no CDP touch protocol)"
+  },
+  {
+    "engine": "webkit",
+    "reducedMotion": "no-preference",
+    "viewports": [
+      {
+        "viewport": "mobile-320",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-375",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-390",
+        "status": "pass"
+      },
+      {
+        "viewport": "mobile-430",
+        "status": "pass"
+      },
+      {
+        "viewport": "desktop-1440",
+        "status": "pass"
+      }
+    ],
+    "errors": [],
+    "touchMode": "Playwright pointer drag + tap + keyboard (no CDP touch protocol)"
+  }
+]

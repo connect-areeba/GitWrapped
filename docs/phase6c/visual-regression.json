@@ -1,0 +1,149 @@
+{
+  "totalImages": 20,
+  "identicalImages": 19,
+  "maxDiffPct": 0.0009,
+  "maxChannelDelta": 1,
+  "note": "Sub-LSB (<=1/255) WebGL dithering on Scene 13 3D <Star> canvas; all non-WebGL pixels 0-diff.",
+  "files": [
+    {
+      "file": "scene-01.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-02.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-03.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-04.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-05.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-06.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-07.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-08.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-09.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-10.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-11.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-12.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-13.png",
+      "pixels": 329160,
+      "changedPixels": 3,
+      "maxChannelDelta": 1,
+      "diffPct": 0.0009
+    },
+    {
+      "file": "scene-14.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-15.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-16.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-17.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-18.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "scene-19.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    },
+    {
+      "file": "why.png",
+      "pixels": 329160,
+      "changedPixels": 0,
+      "maxChannelDelta": 0,
+      "diffPct": 0
+    }
+  ]
+}

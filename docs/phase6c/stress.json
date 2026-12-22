@@ -1,0 +1,24 @@
+{
+  "rapid": {
+    "afterForwardSlide": 4,
+    "violations": [],
+    "owlRequests": 0,
+    "audioContexts": 1,
+    "audioStarts": 2,
+    "audioLayers": 1,
+    "status": "pass"
+  },
+  "scene5AutoplayGating": {
+    "readyWhileCeremony": "false",
+    "readyWhileWhy": "false",
+    "resumedAfterBack": true,
+    "status": "pass"
+  },
+  "slowNetwork": {
+    "delayedChunks": 2,
+    "cancelDuringPreparingRetainedScene1": true,
+    "staleHijackPrevented": true,
+    "completedSlowJumpToFinale": true,
+    "status": "pass"
+  }
+}

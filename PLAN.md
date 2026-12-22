@@ -6,18 +6,18 @@
 
 Horizontal navigation (`app/usePlayback.ts`, `lib/playback.ts`, `app/preparation.ts`) supersedes Phase 5 vertical input on `codex/phase-6-encore`, while preserving the persistent music clock, preparation gate, single foreground, `gw:v4` Redis contract, and existing Vercel Hobby project. Production on `main` (`136510b`, deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`) remains on Phase 5 for rollback until Phase 6 is completed, verified on preview, and explicitly approved for release.
 
-### Proposed remaining Phase 6 roadmap (pending owner approval)
+### Approved Phase 6 roadmap
 
 > [!IMPORTANT]
-> Phases 6B–6G below are **proposed and not yet started or approved**. All future refinements must preserve the owner-approved visual design baseline recorded in `AGENTS.md`, `context.md`, and `CREATIVE_DIRECTION.md`.
+> Phases 6A and 6B are approved; Phase 6C is complete locally and awaiting owner motion review. All refinements preserve the owner-approved visual design baseline recorded in `AGENTS.md`, `context.md`, and `CREATIVE_DIRECTION.md`.
 
-- **Phase 6A — Context Consolidation:** Completed on `codex/phase-6-encore` (awaiting owner approval). Reconciled documentation, created `PHASE_6_ACCEPTANCE_AUDIT.md`, labelled historical docs, and codified visual design preservation.
-- **Phase 6B — Soundtrack Refinement (Proposed):** Improve stereo imaging/production depth, add extended-hold and revisit variation, address scene-specific musical gaps (Scene 14 scratches/glitches, Scene 5 suspense→celebration arc, Scene 10 drop, Scene 18 outro), and fix `beatClock()` Scene 17 energy.
-- **Phase 6C — Motion Refinement (Proposed):** Introduce controlled cut/entry overlap or tuned pacing toward the 1.1–1.7 s ordinary transition target without foreground collisions, refine horizontal choreography in `lib/transitions.ts` (`tear`/`page`), and evaluate abortable preparation.
-- **Phase 6D — Technical Cleanup (Proposed):** Reconcile `Studio.tsx` 24/30 fps label and PNG effect deps, derive Award poster host dynamically in `lib/print.ts`, remove unused `/owl.webp` preload on Scene 9, and remove Phase 5 dead code (`--travel`, unused `reverse` prop, legacy 7-channel helpers).
-- **Phase 6E — Comprehensive QA (Proposed):** Run full-motion cross-engine swipe/transition suites (removing `reducedMotion: "reduce"` blind spot), add Scene 5 autoplay-gating and audio-variation tests, perform production bundle audit, refresh recordings, and capture before/after screenshots.
-- **Phase 6F — Preview Deployment & Owner Review (Proposed):** Validate Vercel branch preview on `gitwrapped`, complete owner review of audio/video/motion, and run physical iPhone Safari and Android Chrome checks.
-- **Phase 6G — Production Release (Proposed):** Merge `codex/phase-6-encore` into `main`, confirm Vercel promotion and live verification on `https://gitwrapped-ten.vercel.app/`, and retain `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` for rollback.
+- **Phase 6A — Context Consolidation:** Completed & approved (`331cbb8`). Reconciled documentation, created `PHASE_6_ACCEPTANCE_AUDIT.md`, labelled historical docs, and codified visual design preservation.
+- **Phase 6B — Soundtrack Refinement:** Completed & approved (`e92e97f`). Upgraded to 44.1 kHz stereo 3-stem synthesis, 18 bespoke personality themes, 5-variant extended-listening & revisit evolution, special musical moments, and stereo WAV/MP4 exports ([docs/phase6b/REPORT.md](docs/phase6b/REPORT.md)).
+- **Phase 6C — Motion Refinement:** Completed locally (awaiting owner motion review). Event-driven WAAPI `exit`/`enter` completion with bounded fallbacks, `phase === "rest"` neighbor scheduling, `1.517 s` median total pacing (`27/27` pure ordinary pairs `1.406–1.675 s`), horizontal `page`/`tear` choreography, abortable deduplicated preparation (removing Scene 9 `/owl.webp`), full-motion 3-engine QA, Scene 5 autoplay gating, and settled visual invariance ([docs/phase6c/REPORT.md](docs/phase6c/REPORT.md)).
+- **Phase 6D — Technical Cleanup (Next — pending Phase 6C approval):** Reconcile `Studio.tsx` 24/30 fps label and PNG effect deps, derive Award poster host dynamically in `lib/print.ts`, and remove remaining Phase 5 dead props/fields (`reverse` prop in `Transition.tsx`, legacy 7-channel `arrangement` fields).
+- **Phase 6E — Comprehensive QA (Planned):** Production bundle audit, refreshed Lighthouse audit, and full regression sweep.
+- **Phase 6F — Preview Deployment & Owner Review (Planned):** Validate Vercel branch preview on `gitwrapped`, complete owner review of audio/video/motion, and run physical iPhone Safari and Android Chrome checks.
+- **Phase 6G — Production Release (Planned):** Merge `codex/phase-6-encore` into `main`, confirm Vercel promotion and live verification on `https://gitwrapped-ten.vercel.app/`, and retain `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` for rollback.
 
 ---
 

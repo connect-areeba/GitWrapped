@@ -1,64 +1,65 @@
 # Story motion · Encore
 
-## Current implementation (`codex/phase-6-encore`)
+## Current implementation (`codex/phase-6-encore` — Phase 6C)
 
-Swipe left or tap right to advance. Swipe right or tap left to go back. Hold (`330 ms`) to pause. Play or Space starts timed playback. Left and right arrow keys step; `Home`/`End` jump; `Escape` closes. Wheel events, vertical drags, and interactive controls (`button, a, input, select, textarea, [data-interactive], summary, details, [contenteditable=true]`) never turn scenes.
+Swipe left or tap right to advance. Swipe right or tap left to go back. Hold (`330 ms`) to pause (with stall-safe recovery if an intentional horizontal drag starts during a main-thread frame hitch). Play or Space starts timed playback. Left and right arrow keys step; `Home`/`End` jump; `Escape` closes. Wheel events, vertical drags, and interactive controls (`button, a, input, select, textarea, [data-interactive], summary, details, [contenteditable=true]`) never turn scenes.
 
-- **State machine (`lib/playback.ts`):** Owns scene identity and phase transitions (`preparing → exit → cut → enter → rest`, plus `error` with Retry). A single `pending` slot absorbs rapid input bursts and accelerates active settlement `3×`. Epoch and phase checks reject stale completions.
-- **Preparation & single foreground (`app/usePlayback.ts`, `app/preparation.ts`, `app/Story.tsx`):** Preloads `index ± 1` neighbors (fonts, avatars, Three.js, transition SVGs, Award preview, Reveal art, Music PCM, music buffers) with bounded deadlines while keeping the current scene mounted. Required chunk failures retain the active foreground. Only the outgoing foreground exits (`inert` during exit/cut); it becomes `visibility: hidden` during `cut` while `app/Transition.tsx` paints the reversible Canvas cut from `lib/transitions.ts`. The destination mounts on `cut → enter`. Autoplay waits for `phase === "rest"` (and on Scene 5, Award `readable`). Reduced motion bypasses travel.
+- **State machine (`lib/playback.ts`):** Owns scene identity and phase transitions (`preparing → exit → cut → enter → rest`, plus `error` with Retry). A single `pending` slot absorbs rapid input bursts and accelerates active settlement `3×`. Epoch, phase, and single-fire completion guards reject stale or duplicate completions.
+- **Event-driven WAAPI foreground + Canvas cuts (`app/usePlayback.ts`, `app/Transition.tsx`, `lib/transitions.ts`):**
+  - `exit` (`350 ms`, `cubic-bezier(0.65, 0, 0.35, 1)`) and `enter` (`540–590 ms` ordinary handoffs, `cubic-bezier(0.16, 1, 0.3, 1)`) animate the single `<article>` on the compositor via `Element.animate()` (`anim.finished`) with pause/resume, `3×` pending `playbackRate`, and a bounded unfrozen safety watchdog (`duration + 220 ms`). Decorative CSS sub-animations continue naturally after `phase === "rest"` without blocking interaction.
+  - During `cut`, the outgoing `<article>` is `inert` and `visibility: hidden` while `app/Transition.tsx` paints one of 18 strictly reversible Canvas 2D motifs (`+ iris` fallback) using symmetric eased progress. In Phase 6C, `page` (`4↔6`) and `tear` (`7↔8`) were reworked to horizontal book-turn and left/right paper-tear choreography while preserving original palettes, strokes, typography, and forward/reverse symmetry.
+- **Abortable & non-competing scene preparation (`app/preparation.ts`, `app/usePlayback.ts`):** `prepare()` supports `AbortSignal` cancellation, deduplicates concurrent identical requests, clears bounded timers immediately on abort, and omits the unused Scene 9 `/owl.webp` fetch. Neighbor preloading (`index + 1` at `80 ms`, `index - 1` at `280 ms`) runs only once `phase === "rest"` so audio/asset preparation never competes with active entrance animations.
+- **Autoplay & reading time (`app/Story.tsx`, `app/Award.tsx`, `lib/direction.ts`):** Viewing timers start only when `phase === "rest"` (and on Scene 5, after the golden envelope opens, the winner poster lands, and `"Why this project?"` is closed). Reduced motion bypasses travel immediately.
 
 Preserve these single-foreground boundaries and Codex's visual design baseline when editing animations.
 
-## Recorded transitions (`5879be6` / `e4fb1cb`)
+## Recorded transitions (Phase 6C — `docs/phase6c/pairs.json`)
 
-Measured from exit start through entry completion, excluding preparation and subsequent reading or interaction, on one `390 × 844` Edge run. Columns in the [forward](docs/phase6/forward.webp) and [reverse](docs/phase6/reverse.webp) sheets show `0%`, `25%`, `50%`, `75%`, and `100%`. Numbers below are stable scene IDs. See [raw timings](docs/phase6/pairs.json).
+Measured from `exit` start through `enter` completion on `390 × 844` mobile Edge with live Phase 6B stereo audio active (`scripts/encore-film.mjs` + `scripts/encore-review.mjs`). Columns in [forward.webp](docs/phase6c/forward.webp) and [reverse.webp](docs/phase6c/reverse.webp) show `0%`, `25%`, `50%`, `75%`, and `100%`. Numbers below are stable scene IDs.
 
-| IDs | Exit (s) | Cut (s) | Entry (s) | Total (s) |
-| --- | ---: | ---: | ---: | ---: |
-| 1-2 | 0.42 | 0.72 | 1.79 | 2.93 |
-| 2-3 | 0.43 | 0.61 | 1.16 | 2.19 |
-| 3-4 | 0.38 | 0.62 | 0.72 | 1.72 |
-| 4-6 | 0.38 | 0.62 | 0.68 | 1.68 |
-| 6-7 | 0.38 | 0.68 | 1.18 | 2.23 |
-| 7-8 | 0.38 | 0.59 | 0.70 | 1.66 |
-| 8-9 | 0.38 | 0.67 | 1.18 | 2.23 |
-| 9-10 | 0.37 | 0.65 | 1.60 | 2.62 |
-| 10-11 | 0.38 | 0.64 | 0.76 | 1.78 |
-| 11-12 | 0.39 | 0.59 | 0.72 | 1.69 |
-| 12-13 | 0.38 | 0.67 | 0.70 | 1.75 |
-| 13-14 | 0.38 | 0.58 | 1.18 | 2.14 |
-| 14-15 | 0.38 | 0.58 | 1.16 | 2.13 |
-| 15-5 | 0.38 | 0.97 | 0.68 | 2.03 |
-| 5-16 | 0.40 | 0.77 | 1.18 | 2.34 |
-| 16-19 | 0.39 | 0.69 | 0.70 | 1.78 |
-| 19-17 | 0.39 | 0.80 | 2.56 | 3.76 |
-| 17-18 | 0.39 | 0.98 | 0.70 | 2.07 |
-| 18-17 | 0.39 | 0.97 | 2.55 | 3.91 |
-| 17-19 | 0.38 | 0.80 | 0.69 | 1.86 |
-| 19-16 | 0.39 | 0.68 | 1.17 | 2.24 |
-| 16-5 | 0.39 | 0.76 | 0.68 | 1.83 |
-| 5-15 | 0.38 | 0.97 | 1.18 | 2.52 |
-| 15-14 | 0.38 | 0.58 | 1.18 | 2.15 |
-| 14-13 | 0.38 | 0.59 | 0.68 | 1.65 |
-| 13-12 | 0.39 | 0.67 | 0.68 | 1.74 |
-| 12-11 | 0.39 | 0.58 | 0.68 | 1.65 |
-| 11-10 | 0.38 | 0.63 | 1.61 | 2.62 |
-| 10-9 | 0.39 | 0.65 | 1.18 | 2.22 |
-| 9-8 | 0.39 | 0.67 | 0.68 | 1.74 |
-| 8-7 | 0.38 | 0.59 | 1.18 | 2.16 |
-| 7-6 | 0.39 | 0.66 | 0.68 | 1.74 |
-| 6-4 | 0.39 | 0.62 | 0.68 | 1.69 |
-| 4-3 | 0.38 | 0.61 | 1.17 | 2.16 |
-| 3-2 | 0.39 | 0.58 | 1.78 | 2.75 |
-| 2-1 | 0.38 | 0.78 | 2.40 | 3.55 |
+- **Summary:** Median `exit` `0.372 s`, median `cut` `0.529 s`, median `enter` `0.623 s`, median total across all 36 pairs **`1.517 s`** (down from `2.247 s` in Phase 6B / `2.137 s` in Phase 6). All 27 pure ordinary transitions measure **`1.406–1.675 s`** (median `1.497 s`).
+- **Justified exceptions (`> 1.70 s`):** Scene 2 Big Number matrix (`1-2` `2.41 s`, `3-2` `2.23 s`), Scene 10 Weekday Festival drop (`9-10` `2.07 s`, `11-10` `2.05 s`), Scene 17 Verdict silhouette (`19-17` `3.15 s`, `18-17` `3.26 s`), Scene 1 Hello World boot (`2-1` `3.34 s`), and ceremonial handoffs (`15-5` velvet `1.71 s`, `17-18` finale assembly `1.82 s`).
 
-## Known limitations & verification gaps (audited)
+| IDs | Phase 6B Total (s) | 6C Exit (s) | 6C Cut (s) | 6C Entry (s) | 6C Total (s) | Class |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 1-2 | 3.07 | 0.37 | 0.59 | 1.45 | 2.41 | Reveal exception (Big Number) |
+| 2-3 | 2.59 | 0.39 | 0.51 | 0.63 | 1.52 | Ordinary |
+| 3-4 | 1.93 | 0.37 | 0.50 | 0.58 | 1.45 | Ordinary |
+| 4-6 | 1.94 | 0.35 | 0.50 | 0.58 | 1.43 | Ordinary (horizontal `page`) |
+| 6-7 | 2.52 | 0.37 | 0.54 | 0.63 | 1.54 | Ordinary |
+| 7-8 | 1.87 | 0.36 | 0.48 | 0.56 | 1.41 | Ordinary (horizontal `tear`) |
+| 8-9 | 2.51 | 0.38 | 0.54 | 0.63 | 1.54 | Ordinary |
+| 9-10 | 2.65 | 0.37 | 0.52 | 1.18 | 2.07 | Reveal exception (Festival drop) |
+| 10-11 | 1.94 | 0.37 | 0.52 | 0.60 | 1.49 | Ordinary |
+| 11-12 | 1.86 | 0.37 | 0.49 | 0.58 | 1.44 | Ordinary |
+| 12-13 | 2.07 | 0.38 | 0.54 | 0.58 | 1.50 | Ordinary |
+| 13-14 | 2.16 | 0.39 | 0.49 | 0.63 | 1.51 | Ordinary |
+| 14-15 | 2.13 | 0.37 | 0.49 | 0.62 | 1.47 | Ordinary |
+| 15-5 | 2.41 | 0.36 | 0.70 | 0.64 | 1.71 | Ceremonial (`velvet` curtains) |
+| 5-16 | 2.63 | 0.43 | 0.55 | 0.63 | 1.61 | Ordinary |
+| 16-19 | 2.02 | 0.37 | 0.54 | 0.60 | 1.51 | Ordinary |
+| 19-17 | 3.74 | 0.38 | 0.62 | 2.15 | 3.15 | Reveal exception (Verdict) |
+| 17-18 | 2.07 | 0.40 | 0.72 | 0.71 | 1.82 | Ceremonial (`assemble` Finale) |
+| 18-17 | 3.92 | 0.38 | 0.72 | 2.16 | 3.26 | Reveal exception (Verdict) |
+| 17-19 | 2.24 | 0.37 | 0.62 | 0.59 | 1.59 | Ordinary |
+| 19-16 | 2.25 | 0.47 | 0.54 | 0.63 | 1.65 | Ordinary |
+| 16-5 | 1.91 | 0.35 | 0.56 | 0.60 | 1.51 | Ordinary |
+| 5-15 | 2.51 | 0.36 | 0.70 | 0.63 | 1.70 | Ordinary (reverse `velvet`) |
+| 15-14 | 2.48 | 0.36 | 0.49 | 0.61 | 1.46 | Ordinary |
+| 14-13 | 2.07 | 0.36 | 0.49 | 0.58 | 1.43 | Ordinary |
+| 13-12 | 2.04 | 0.36 | 0.54 | 0.60 | 1.50 | Ordinary |
+| 12-11 | 1.90 | 0.37 | 0.48 | 0.58 | 1.44 | Ordinary |
+| 11-10 | 2.61 | 0.37 | 0.51 | 1.17 | 2.05 | Reveal exception (Festival drop) |
+| 10-9 | 2.32 | 0.36 | 0.52 | 0.62 | 1.50 | Ordinary |
+| 9-8 | 2.10 | 0.37 | 0.54 | 0.57 | 1.48 | Ordinary |
+| 8-7 | 2.44 | 0.41 | 0.48 | 0.63 | 1.52 | Ordinary (reverse horizontal `tear`) |
+| 7-6 | 2.03 | 0.38 | 0.54 | 0.58 | 1.49 | Ordinary |
+| 6-4 | 2.01 | 0.37 | 0.50 | 0.58 | 1.46 | Ordinary (reverse horizontal `page`) |
+| 4-3 | 2.44 | 0.47 | 0.49 | 0.63 | 1.59 | Ordinary |
+| 3-2 | 3.06 | 0.38 | 0.47 | 1.38 | 2.23 | Reveal exception (Big Number) |
+| 2-1 | 3.57 | 0.60 | 0.60 | 2.14 | 3.34 | Reveal exception (Hello World) |
 
-- **Sequential summing exceeds pacing target:** `exit`, `cut`, and `enter` run sequentially without controlled overlap, so **30 of 36** measured pairs exceed the 1.1–1.7 s ordinary transition target (median `2.14 s`, max `3.91 s` on `18-17`), and half the cuts exceed 650 ms (`570–960 ms`).
-- **Un-reworked Canvas geometry:** `lib/transitions.ts` `paintTravel()` retains Phase 5's exact Canvas geometry (only cut durations and a `10%` horizontal CSS translate on `.travelFx` changed); `tear` and `page` still animate vertically.
-- **Fixed rAF timers & non-abortable preparation:** `app/usePlayback.ts` completes `exit`/`enter` on hardcoded rAF timers rather than DOM animation completion events; `app/preparation.ts` does not pass an `AbortSignal` to cancel obsolete loads (stale completions are safely ignored via `epoch`) and preloads unused `/owl.webp` on Scene 9; `app/Transition.tsx` retains unused `--travel` read and `reverse` prop.
-- **QA coverage gaps:** The 9-viewport × 3-engine swipe suite (`scripts/swipes.mjs`) ran under `reducedMotion: "reduce"` with mouse drags; full-motion transitions were verified only in Edge `390 × 844`, and no physical phone touch testing has been performed.
+## Remaining limitations
 
-## Proposed refinements — Phase 6C & 6E (pending owner approval)
-
-*Not yet implemented.* Proposed Phase 6C work (see [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)) targets controlled cut/entry overlap or tighter pacing toward `1.1–1.7 s` while keeping zero foreground text overlap, horizontal choreography polish for `tear`/`page` in `lib/transitions.ts` (preserving approved visual identity), abortable preparation, and full-motion cross-engine verification in Phase 6E.
+- Full-motion cross-engine QA (`scripts/motion-qa.mjs`) verified Chromium/Edge (CDP touch), Firefox, and WebKit on desktop and mobile viewports (`docs/phase6c/browsers.json`), but physical iOS Safari and Android Chrome touch feel, safe areas, and hardware GPU timing still require real-device verification in Phase 6E/6F.
+- Owner creative approval of Phase 6C motion feel is pending review of `docs/phase6c/REPORT.md`, `walkthrough.mp4`, `slow.mp4`, and live testing on `/?demo=1`.
