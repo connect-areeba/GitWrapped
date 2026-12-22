@@ -1,0 +1,26 @@
+{
+  "baseline_331cbb8": {
+    "sampleRate": 24000,
+    "channels": 1,
+    "stemsPerScene": 1,
+    "firstRenderMs": 288.2,
+    "all19Ms": 4972.7,
+    "avgRenderMs": 261.7,
+    "heapDeltaMB": 1.73,
+    "nextChunkFiles": 21,
+    "nextChunkBytes": 1574342
+  },
+  "phase6b": {
+    "sampleRate": 44100,
+    "channels": 2,
+    "stemsPerScene": 3,
+    "barsPerLivePhrase": 8,
+    "first8Bar3StemMs": 434.3,
+    "all19_8Bar3StemMs": 5632.9,
+    "avg8Bar3StemMs": 296.5,
+    "heapDeltaMB": 6.82,
+    "nextChunkFiles": 22,
+    "nextChunkBytes": 1605227,
+    "chunkByteDelta": 30885
+  }
+}

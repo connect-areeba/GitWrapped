@@ -1,0 +1,167 @@
+{
+  "totalImages": 20,
+  "identicalImages": 20,
+  "maxDiffPct": 0,
+  "rows": [
+    {
+      "file": "scene-01.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-02.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-03.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-04.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-05.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-06.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-07.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-08.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-09.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-10.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-11.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-12.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-13.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-14.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-15.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-16.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-17.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-18.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "scene-19.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    },
+    {
+      "file": "why.png",
+      "width": 390,
+      "height": 844,
+      "diffPixels": 0,
+      "diffPct": 0,
+      "maxChannelDelta": 0
+    }
+  ]
+}

@@ -4,24 +4,23 @@
 
 [Release checks](PHASE_6.md) · [Acceptance audit (76.25%)](PHASE_6_ACCEPTANCE_AUDIT.md) · [Project context](context.md) · [Motion and timings](MOTION_SYSTEM.md) · [Music and 19 samples](AUDIO_DIRECTION.md)
 
-- **Branch & deployment split:** Phase 6 Encore (`5879be6`, `e4fb1cb`) is implemented and locally verified on `codex/phase-6-encore`. Production (`main` @ `136510b`, deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`) remains on Phase 5 and has not been modified.
-- **Phase 6A (Context consolidation) completed:** Audited all 16 original Phase 6 requirements (76.25% overall completion), created `PHASE_6_ACCEPTANCE_AUDIT.md`, reconciled `AGENTS.md`, `context.md`, `README.md`, `PLAN.md`, `PROGRESS.md`, `PHASE_6.md`, `AUDIO_DIRECTION.md`, `MOTION_SYSTEM.md`, and `CREATIVE_DIRECTION.md`, clearly labelled historical docs (`PHASE_2.md`, `PHASE_4.md`, `PHASE_5.md`), and documented the mandatory Visual Design Preservation baseline. Documentation-only pass; no application source code, config, tests, or QA recordings were modified.
-- **Last recorded Phase 6 code verification (`5879be6` / `e4fb1cb`, loopback production build):**
-  - 106 Node unit tests passed; coverage 82.67% lines, 86.88% branches, 82.09% functions; TypeScript, ESLint, and production build passed.
-  - 180 transition frames across 36 forward/reverse pairs confirmed zero overlapping foregrounds (median exit `384 ms`, cut `659 ms`, entry `1160 ms`, total `2137 ms`; max `3.91 s`).
-  - Continuity trace confirmed 1 `AudioContext`, 1 transport start, monotonic clock, `layers <= 2`, and `0.75–1.45 s` crossfades across all 19 scenes; 114 s continuous WAV and 19 eight-second WAV samples published in `docs/phase6/`.
-  - Local Lighthouse homepage: 98 mobile (`2.41 s` LCP, `0.013` CLS, `58 ms` TBT) and 100 desktop (`0.62 s` LCP, `0.014` CLS, `24 ms` TBT), 100 accessibility and SEO.
-  - 20-cycle profile held at 827 DOM nodes (`7.94 → 8.70 MB` heap); 60-cycle reduced-motion soak held at 763 DOM nodes (`5.87 → 6.75 MB` heap).
+- **Branch & deployment split:** Phase 6 Encore (`5879be6`, `e4fb1cb`, `331cbb8` Phase 6A checkpoint, and Phase 6B soundtrack refinement) is implemented and locally verified on `codex/phase-6-encore`. Production (`main` @ `136510b`, deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`) remains on Phase 5 and has not been modified.
+- **Phase 6A (Context consolidation) committed at `331cbb8`:** Audited all 16 original Phase 6 requirements (76.25% baseline), created `PHASE_6_ACCEPTANCE_AUDIT.md`, reconciled all active Markdown docs, labelled historical phase docs, and locked the Visual Design Preservation baseline.
+- **Phase 6B (Adaptive soundtrack refinement) completed — awaiting owner creative approval:**
+  - Upgraded `lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`, `app/Music.tsx`, `app/preparation.ts`, and `lib/reel.ts` to a **44.1 kHz stereo 3-stem engine** (`rhythm`, `harmony`, `melody`) using fast wavetable + multiplicative-envelope DSP (`avg 210.6 ms` isolated per 8-bar stereo 3-stem phrase vs `261.7 ms` baseline 24 kHz mono; `+30.9 KB` lazy audio chunks).
+  - Implemented 5 deterministic phrase variations (`0..4`) with bar-boundary extended-listening evolution, revisit entry variations (`0 → 1 → 2`), independent staggered layer crossfades, 18 bespoke Scene 17 personality arrangements (`personalitySpecs`), dynamic `beatClock()` energy on Scene 17, Scene 5 suspense → envelope pause → brass fanfare → celebration groove, Scene 10 filter buildup & drop, Scene 12 progressive branch-merge layering, Scene 14 comedic jazz stop-time & moved `scratch` cue off Scene 8, Scene 18 Daybreak Redux → evolving sunset outro, and stereo 44.1 kHz WAV + stereo MP4 `cutMusicStereo` exports.
+  - **Verification:** `111 / 111` unit tests passed (`84.28%` lines, `87.79%` branches, `82.04%` functions), `pnpm lint`, `pnpm check`, `pnpm build`, `scripts/continuity.mjs` (90 stem starts, 54 monotonic samples, `contexts=1`, `starts=1`, `layers<=2`), `scripts/verify-music.mjs` (Edge stereo WAV + stereo MP4, Firefox stereo WAV), `scripts/swipes.mjs` (3 engines × 9 viewports), `scripts/verify-studio.mjs`, and `scripts/verify.mjs` (`SKIP_LIVE=1`) passed.
+  - **Visual invariance verified:** Pixel-exact comparison of all 20 deterministic captures (19 scenes + Award `why.png`) against `.cache/phase6b-baseline/` recorded **20/20 identical images (`0` diff pixels)**.
+  - **Deliverables:** Full stereo review suite and report in [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md).
 
-### Unresolved issues & remaining Phase 6 gaps (see `PHASE_6_ACCEPTANCE_AUDIT.md`)
-- **Not yet deployed:** Production bundle audit, Vercel branch preview validation, merge to `main`, and live production checks on `https://gitwrapped-ten.vercel.app/` remain pending.
-- **Soundtrack limitations:** 24 kHz mono fixed 12-bar loops (no stereo instrument placement, no stem crossfades, no revisit variations, no extended-hold evolution beyond idle fade); `scratch` cue assigned to Scene 8 instead of Scene 14; Scene 17 `beatClock()` energy hardcoded to `0.66`; owner subjective listening review pending.
-- **Motion & QA limitations:** Sequential `exit → cut → enter` exceeds the 1.1–1.7 s ordinary transition target on 30/36 pairs (median `2.14 s`); `lib/transitions.ts` `paintTravel()` geometry still contains Phase 5 vertical shapes (`tear`, `page`); `scripts/swipes.mjs` ran 9 viewports × 3 engines under `reducedMotion: "reduce"`; no automated Scene 5 autoplay-readiness test; physical iOS Safari and Android Chrome testing remains unverified.
-- **Minor source bugs/debt:** `app/Studio.tsx` displays `target 30 fps` while `lib/reel.ts` records at `24 fps`; `lib/print.ts` hardcodes `gitwrapped-ten.vercel.app` in Award poster footer; `app/preparation.ts` preloads unused `/owl.webp` on Scene 9; Phase 5 dead code remnants in `app/Transition.tsx`, `lib/chapters.ts`, and `lib/direction.ts`.
+### Unresolved issues & remaining Phase 6 gaps
+- **Awaiting owner creative sign-off on Phase 6B:** Listen to `docs/phase6b/` stereo samples and `walkthrough.mp4`; physical phone speakers/headphones/Bluetooth remain unverified.
+- **Phase 6C (Motion refinement):** Sequential `exit → cut → enter` exceeds 1.1–1.7 s on 30/36 pairs (median `2.14 s`); `lib/transitions.ts` `paintTravel()` retains Phase 5 vertical `tear`/`page` geometry.
+- **Phase 6D (Technical cleanup):** `app/Studio.tsx` `target 30 fps` vs `24 fps` label & PNG deps; hardcoded `gitwrapped-ten.vercel.app` in `lib/print.ts` Award footer; unused `/owl.webp` preload on Scene 9 in `app/preparation.ts`; Phase 5 dead code in `app/Transition.tsx`, `lib/chapters.ts`, `lib/direction.ts`.
+- **Phase 6E–6G (QA, preview & release):** Full-motion (non-reduced-motion) cross-engine swipes in WebKit/Firefox; Scene 5 autoplay-gating test; physical iOS Safari & Android Chrome verification; Vercel preview deployment; merge to `main` & live production checks.
 
-### Next steps (proposed, awaiting owner approval)
-- Review Phase 6A documentation consolidation and `PHASE_6_ACCEPTANCE_AUDIT.md`, and audit the existing Phase 6 audio/video captures (`docs/phase6/continuous.wav`, `docs/phase6/samples/*.wav`, local `docs/phase6/walkthrough.mp4`).
-- Approve scope and sequencing for the proposed continuation roadmap: **6B** (Soundtrack refinement) → **6C** (Motion refinement) → **6D** (Technical cleanup) → **6E** (Comprehensive QA) → **6F** (Preview & owner/device review) → **6G** (Production release).
+### Next steps
+- Owner reviews Phase 6B deliverables in `docs/phase6b/` and approves continuing to **Phase 6C (Motion refinement)** (and whether to push `codex/phase-6-encore`).
 
 ---
 

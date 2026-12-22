@@ -1,8 +1,8 @@
 # Encore • Phase 6
 
-**Branch:** `codex/phase-6-encore` (`5879be6` implementation, `e4fb1cb` evidence/docs, Phase 6A context consolidation in progress)  
+**Branch:** `codex/phase-6-encore` (`5879be6`, `e4fb1cb`, `331cbb8` Phase 6A checkpoint, Phase 6B soundtrack refinement complete — awaiting owner review)  
 **Production baseline (live & unchanged):** `main` @ `136510b` (Phase 5, Vercel deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Compliance status:** **76.25%** complete — see full 16-section audit in [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6B plan & review:** [PHASE_6B.md](PHASE_6B.md) · [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 ## Baseline & Phase 5 root-cause diagnosis
 Start from `main` `136510b`, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`. Retain that deployment on `gitwrapped` for alias rollback. Correct shared history with a reviewed revert if necessary. Local baseline footage and the previous mix are under `docs/phase6/baseline/` (`journey.webm`, `continuous.wav`).
@@ -23,19 +23,19 @@ Phase 4 (`e59912c`) used horizontal intent and taps. Phase 5 `useVertical.go` mo
 - Demo and local live public lookup passed (`connect-areeba` returned 270 commits with a matching expiring `gw:v4` Redis entry). Verified comparison, privacy, five card themes, PNG and QR payloads across 20 profiles, project awards, WAV (`24.83 s`), and silent/scored MP4 (`720 × 1280`, `18.08 s` picture, `17.94 s` audio; `docs/phase6/reel.json`).
 - [Lighthouse](docs/phase6/lighthouse.json) local production homepage scored 98 mobile (`2.41 s` LCP, `0.013` CLS, `58 ms` TBT) and 100 desktop (`0.62 s` LCP, `0.014` CLS, `24 ms` TBT), with 100 accessibility and SEO on both.
 
-## Remaining requirements & verification gaps (from audit)
-Full details and evidence classifications are in [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md):
-- **Unshipped release steps:** Production bundle audit, Vercel branch preview validation, merge of `codex/phase-6-encore` to `main`, and live production verification on `https://gitwrapped-ten.vercel.app/` have **not** been performed.
-- **Unverified quality & hardware checks:** Owner subjective listening/viewing review of Phase 6 audio & video; full-motion (non-reduced-motion) cross-engine swipes in WebKit & Firefox; Scene 5 envelope/`why` autoplay-gating test; physical iPhone Safari & Android Chrome testing (audio latency, mute switch, Bluetooth, interruptions, standalone PWA, safe areas, native sharing, thermal pacing).
-- **Partially implemented / missing sub-requirements:** Sequential transition pacing (`2.14 s` median vs `1.1–1.7 s` target); un-reworked `paintTravel()` vertical motifs (`tear`, `page`); 24 kHz mono music without stereo instrument mix, stem transitions, revisit variations, or extended-hold evolution; Scene 14 `scratch` cue currently mapped to Scene 8; Scene 17 `beatClock()` energy hardcoded to `0.66`; minor technical cleanup (`Studio.tsx` 30 vs 24 fps copy, hardcoded host in `print.ts`, unused `/owl.webp` preload on Scene 9, Phase 5 dead code in `Transition.tsx`).
+## Remaining requirements & verification gaps (after Phase 6B)
+Full details are in [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md) and [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md):
+- **Phase 6B owner creative sign-off:** Automated audio checks (44.1 kHz stereo 3-stem engine, 111 unit tests, Edge/Firefox WAV/MP4 decoding, continuity trace, 20/20 identical visual regression pixels) all passed; owner listening review of `docs/phase6b/` samples and `walkthrough.mp4` is required before proceeding to Phase 6C.
+- **Unshipped release steps (6F–6G):** Production bundle audit, Vercel branch preview validation, merge of `codex/phase-6-encore` to `main`, and live production verification on `https://gitwrapped-ten.vercel.app/` have **not** been performed.
+- **Remaining Phase 6C–6E items:** Sequential transition pacing (`2.14 s` median vs `1.1–1.7 s` target); un-reworked `paintTravel()` vertical motifs (`tear`, `page`); minor technical cleanup (`Studio.tsx` 30 vs 24 fps copy & PNG deps, hardcoded host in `print.ts`, unused `/owl.webp` preload on Scene 9, Phase 5 dead code in `Transition.tsx`); full-motion (non-reduced-motion) cross-engine swipes in WebKit & Firefox; Scene 5 envelope/`why` autoplay-gating test; physical iPhone Safari & Android Chrome testing.
 
-## Proposed remaining roadmap (pending owner approval)
-- **Phase 6A:** Context consolidation *(completed; awaiting owner approval)*.
-- **Phase 6B:** Soundtrack refinement *(proposed)*.
-- **Phase 6C:** Motion refinement *(proposed)*.
-- **Phase 6D:** Technical cleanup *(proposed)*.
-- **Phase 6E:** Comprehensive QA *(proposed)*.
-- **Phase 6F:** Preview deployment and owner review *(proposed)*.
-- **Phase 6G:** Production release *(proposed)*.
+## Approved Phase 6 roadmap
+- **Phase 6A:** Context consolidation *(completed, checkpoint `331cbb8`)*.
+- **Phase 6B:** Soundtrack refinement *(completed on `codex/phase-6-encore`; awaiting owner creative review)*.
+- **Phase 6C:** Motion refinement *(next — pending Phase 6B approval)*.
+- **Phase 6D:** Technical cleanup *(planned)*.
+- **Phase 6E:** Comprehensive QA *(planned)*.
+- **Phase 6F:** Preview deployment and owner review *(planned)*.
+- **Phase 6G:** Production release *(planned)*.
 
 All subsequent phases must preserve the approved visual baseline per `AGENTS.md`, `context.md`, and `CREATIVE_DIRECTION.md`.

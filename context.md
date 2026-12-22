@@ -1,9 +1,9 @@
 # GitWrapped — Authoritative Project Context
 
-**Edition:** 2026 · **Active phase:** Phase 6 · Encore (in progress — Phase 6A context consolidation complete)  
-**Active development branch:** `codex/phase-6-encore` (base commit `e4fb1cb`, 2 commits ahead of `main`)  
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A committed at `331cbb8`; Phase 6B soundtrack refinement complete, awaiting owner review)  
+**Active development branch:** `codex/phase-6-encore` (unpushed local commits ahead of `origin/codex/phase-6-encore`)  
 **Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6 acceptance audit:** **76.25%** complete — see [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 
@@ -93,12 +93,10 @@ Stable scene IDs come from `lib/chapters.ts` (`order`). Real accounts omit scene
 ## 5. Current Soundtrack & Transition Architectures (Implemented vs. Limitations)
 
 ### Soundtrack (`lib/arrangements.ts`, `lib/music.ts`, `lib/music-engine.ts`)
-- **Implemented & locally verified:** Opt-in single `AudioContext` carrying a continuous beat clock (`112–132 BPM`); 19 distinct 12-bar arrangement charts (+ 18 Scene 17 personality variants); 7+ synth voices (`glass`, `pluck`, `reed`, `keys`, `chip`, `marimba`, `brass`, `pad`, `bass`, `kick`, `snare`, `hat`, `lead`); 44 SFX presets + dynamic `victory()` and `awardCue()` arpeggios; beat-aligned (`≤ 90 ms`) `0.75–1.45 s` crossfades preserving transport offset (`layers <= 2`); idle attenuation (`0.32×` gain + 1200 Hz lowpass after 42 s / 20 s on finale); separate Master/Music/FX sliders; offline `cutMusic()` parity for MP4 exports and WAV download.
-- **Current limitations (see [AUDIO_DIRECTION.md](AUDIO_DIRECTION.md) & [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)):**
-  - All music buffers render at **24 kHz mono** (no per-instrument stereo mix, 12 kHz Nyquist ceiling) using one fixed root, natural minor scale, and BPM per user.
-  - Crossfades blend flattened mono buffers rather than independent instrument stems; revisiting a scene has no entry variation; holding longer than ~24.8 s loops the identical 12 bars until idle fade.
-  - Several bespoke scene behaviors from the Phase 6 spec remain simplified/missing (Scene 14 scratches/glitches — `scratch` is currently mapped to Scene 8; Scene 5 orchestral strings & separate post-reveal celebration groove; Scene 10 musical drop; Scene 12 progressive branch layering; Scene 18 evolving outro; Scene 17 `beatClock` energy hardcoded to `0.66`).
-  - Subjective audio quality and real phone/Bluetooth/headphone playback are unverified.
+- **Implemented & locally verified (Phase 6B):** Opt-in single `AudioContext` carrying a continuous beat clock (`112–132 BPM`); **44.1 kHz stereo 3-stem architecture** (`rhythm`, `harmony`, `melody` — automatic `24 kHz` stereo fallback on `deviceMemory <= 3`); 19 distinct scene arrangements across `major`/`dorian`/`minor`/`lydian`/`mixolydian` modes and `half`/`standard`/`double` feels; **18 bespoke Scene 17 personality themes** (`personalitySpecs`) with dynamic `beatClock().energy`; 5 evolving deterministic phrase variants (`0..4`) with bar-boundary extended-listening scheduler; revisit entry variations (`0 → 1 → 2`) preserving transport offset; staggered layer crossfades (`0.75–1.45 s`, outgoing melody clears faster, `layers <= 2`, LRU cache `<= 3`); Scene 5 `suspense` → envelope pause → brass fanfare → `celebration` groove; Scene 10 filter buildup & drop; Scene 12 progressive branch-merge layering; Scene 14 comedic jazz stop-time & `scratch` cue (removed from Scene 8); Scene 18 `Daybreak redux` → evolving sunset `outro`; 44 SFX presets; 16-bit stereo 44.1 kHz WAV download (`Music.tsx`) and stereo MP4 `cutMusicStereo()` exports (`lib/reel.ts`).
+- **Remaining limitations (see [AUDIO_DIRECTION.md](AUDIO_DIRECTION.md) & [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md)):**
+  - All instruments are synthesized in zero-dependency JavaScript/Web Audio (stylized synthesis rather than sample libraries).
+  - Subjective creative approval by the owner and physical iOS/Android speaker, headphone, and Bluetooth testing remain required.
 
 ### Navigation & Transitions (`lib/playback.ts`, `app/usePlayback.ts`, `app/preparation.ts`, `lib/transitions.ts`)
 - **Implemented & locally verified:** Horizontal swipe/tap/hold/keyboard navigation; wheel & vertical swipe lockout; bounded neighbor preloading; `preparing → exit → cut → enter → rest` state machine; single mounted foreground (`inert` during exit/cut, `visibility: hidden` during cut); single `pending` slot + `3×` settle acceleration; 18 reversible Canvas 2D transitions (`+ iris` fallback); zero foreground overlaps across 180 recorded frames.
@@ -122,34 +120,30 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 ## 7. Known Bugs, Verification Gaps & Remaining Phase 6 Work
 
-### Known Bugs & Technical Debt (Source-Verified)
-1. `app/Studio.tsx` labels video export `"target 30 fps"`, while `lib/reel.ts` records at **24 fps**.
+### Known Bugs & Technical Debt (Remaining for Phase 6C–6D)
+1. `app/Studio.tsx` labels video export `"target 30 fps"`, while `lib/reel.ts` records at **24 fps** (and includes video state in the PNG `useEffect` deps).
 2. `lib/print.ts` hardcodes `"gitwrapped-ten.vercel.app"` in the Award poster footer instead of using `recapURL()`.
-3. `lib/music-engine.ts` maps `"scratch"` to Scene 8 instead of Scene 14 and hardcodes `beatClock()` energy `0.66` for Scene 17.
-4. `app/preparation.ts` preloads unused `/owl.webp` on Scene 9.
-5. Unused Phase 5 remnants remain in `app/Transition.tsx` (`--travel` read, unused `reverse` prop), `lib/chapters.ts` (`arrangement`), `lib/direction.ts` (`arrangement`), and `app/Studio.tsx` (video state in PNG `useEffect` deps).
-6. Bounded replay soak tests show stable DOM node counts (827 / 763) with gradual JS heap growth (`7.94 → 8.70 MB` over 20 passes; `5.87 → 6.75 MB` over 60 passes).
+3. `app/preparation.ts` preloads unused `/owl.webp` on Scene 9.
+4. Unused Phase 5 remnants remain in `app/Transition.tsx` (`--travel` read, unused `reverse` prop), `lib/chapters.ts` (`arrangement`), and `lib/direction.ts` (`arrangement`).
+5. Bounded replay soak tests show stable DOM node counts (827 / 763) with gradual JS heap growth (`7.94 → 8.70 MB` over 20 passes; `5.87 → 6.75 MB` over 60 passes).
 
 ### Unverified / Remaining Release Gates
-- **Owner review** of `docs/phase6/continuous.wav`, `docs/phase6/samples/*.wav`, and local `docs/phase6/walkthrough.mp4` + `slow.mp4`.
+- **Owner review of Phase 6B** (`docs/phase6b/REPORT.md`, stereo WAV samples, and local `docs/phase6b/walkthrough.mp4`).
 - **Full-motion cross-engine QA** (Edge, Firefox, WebKit without `reducedMotion: "reduce"`), **Scene 5 autoplay gating test**, and **production bundle audit**.
 - **Physical mobile QA** on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share).
 - **Vercel preview validation**, merge of `codex/phase-6-encore` → `main`, and live production verification on `https://gitwrapped-ten.vercel.app/`.
 
 ---
 
-## 8. Proposed Remaining Phase 6 Roadmap (Pending Owner Approval)
+## 8. Approved Phase 6 Continuation Roadmap
 
-> [!NOTE]
-> Proposed continuation sequence on `codex/phase-6-encore` — **not yet approved or started beyond Phase 6A**:
-
-1. **Phase 6A — Context Consolidation** *(Completed; awaiting approval)*
-2. **Phase 6B — Soundtrack Refinement** *(Proposed)*: Stereo/clarity upgrades, extended-hold & revisit variation, scene-specific fixes (Scene 14 scratches/glitches, Scene 5 arc, Scene 10 drop, Scene 18 outro, Scene 17 `beatClock` energy).
-3. **Phase 6C — Motion Refinement** *(Proposed)*: Controlled transition overlap/pacing toward 1.1–1.7 s without foreground collision, horizontal choreography refinement in `lib/transitions.ts` preserving approved aesthetics, abortable preparation.
-4. **Phase 6D — Technical Cleanup** *(Proposed)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove unused `/owl.webp` preload and Phase 5 dead code.
-5. **Phase 6E — Comprehensive QA** *(Proposed)*: Full-motion 3-engine swipes, Scene 5 autoplay test, production bundle audit, refreshed recordings, before/after screenshot diffs.
-6. **Phase 6F — Preview Deployment & Owner Review** *(Proposed)*: Vercel branch preview verification, owner creative sign-off, physical iOS/Android testing.
-7. **Phase 6G — Production Release** *(Proposed)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
+1. **Phase 6A — Context Consolidation** *(Completed, checkpoint `331cbb8`)*
+2. **Phase 6B — Soundtrack Refinement** *(Completed on `codex/phase-6-encore`; awaiting owner creative review)*
+3. **Phase 6C — Motion Refinement** *(Next — pending Phase 6B approval)*: Controlled transition overlap/pacing toward 1.1–1.7 s without foreground collision, horizontal choreography refinement in `lib/transitions.ts` preserving approved aesthetics, abortable preparation.
+4. **Phase 6D — Technical Cleanup** *(Planned)*: Fix `Studio.tsx` 24/30 fps label & deps, dynamic Award poster host in `print.ts`, remove unused `/owl.webp` preload and Phase 5 dead code.
+5. **Phase 6E — Comprehensive QA** *(Planned)*: Full-motion 3-engine swipes, Scene 5 autoplay test, production bundle audit, refreshed recordings, before/after screenshot diffs.
+6. **Phase 6F — Preview Deployment & Owner Review** *(Planned)*: Vercel branch preview verification, owner creative sign-off, physical iOS/Android testing.
+7. **Phase 6G — Production Release** *(Planned)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
 
 ---
 
