@@ -1,9 +1,9 @@
 # GitWrapped — Authoritative Project Context
 
-**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phase 6A `331cbb8`, Phase 6B approved `e92e97f`, Phase 6C `70d5050`, Phase 6D technical cleanup complete — awaiting owner review)  
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phases 6A–6D approved, Phase 6E Comprehensive QA complete — ready for Phase 6F preview approval)  
 **Active development branch:** `codex/phase-6-encore` (unpushed local commits ahead of `origin/codex/phase-6-encore`)  
 **Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6D.md](PHASE_6D.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6D.md](PHASE_6D.md) · [PHASE_6E.md](PHASE_6E.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 
@@ -118,14 +118,11 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 ## 7. Known Bugs, Verification Gaps & Remaining Phase 6 Work
 
-### Known Technical Debt & Remaining Release Gates
-- **Resolved in Phase 6D ([docs/phase6d/REPORT.md](docs/phase6d/REPORT.md)):** `Studio.tsx` `target 24 fps` label & PNG/video dependency separation; dynamic trusted `siteHost()` in `lib/print.ts` Award footer; removal of unused `reverse` prop (`Transition.tsx`/`Story.tsx`) and `direction.arrangement`; offscreen canvas & `reel.ts` timer cleanup; controlled post-GC resource study (`0` steady-state node/listener growth).
-- **Intentionally retained:** `arrangement()` in `lib/chapters.ts` & `lib/score.ts` (active test/compatibility export in `lib/music.test.ts`); `2026` hero sticker until edition rollover.
-- **Remaining release gates (Phases 6E–6G):**
-  - Owner approval of Phase 6D cleanup (`docs/phase6d/REPORT.md`).
-  - Phase 6E comprehensive QA & refreshed Lighthouse sweep.
-  - Physical mobile QA on real iPhone Safari and Android Chrome (audio, gestures, safe areas, standalone PWA, native share) + Vercel preview validation (Phase 6F).
-  - Merge of `codex/phase-6-encore` → `main` and live production verification on `https://gitwrapped-ten.vercel.app/` (Phase 6G).
+### Remaining Release Gates (Phases 6F–6G)
+- **Phase 6E complete ([docs/phase6e/REPORT.md](docs/phase6e/REPORT.md)):** All 13 automated local QA suites + live GitHub lookup + `20/20` bit-identical visual diff + Lighthouse (`100` A11y / `100` SEO) passed.
+- **Intentionally retained:** `arrangement()` in `lib/chapters.ts` & `lib/score.ts` (active test/compatibility export); `2026` hero sticker until edition rollover.
+- **Phase 6F (Next — awaiting owner approval to push & deploy preview):** Push `codex/phase-6-encore`, validate Vercel branch preview on `gitwrapped`, complete physical iPhone Safari & Android Chrome verification (touch, audio, safe areas, standalone PWA, native share) and preview Lighthouse.
+- **Phase 6G (Planned):** Merge `codex/phase-6-encore` → `main` and verify live production on `https://gitwrapped-ten.vercel.app/` (retaining Phase 5 `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` for rollback).
 
 ---
 
@@ -133,11 +130,11 @@ See [DATA.md](DATA.md) and [REPOSITORY_SCORING.md](REPOSITORY_SCORING.md) for co
 
 1. **Phase 6A — Context Consolidation** *(Completed & approved, checkpoint `331cbb8`)*
 2. **Phase 6B — Soundtrack Refinement** *(Completed & approved, checkpoint `e92e97f`)*
-3. **Phase 6C — Motion Refinement** *(Completed, checkpoint `70d5050`)*
-4. **Phase 6D — Technical Cleanup** *(Completed on `codex/phase-6-encore`; awaiting owner approval)*
-5. **Phase 6E — Comprehensive QA** *(Next — pending Phase 6D approval)*: Full regression sweep, refreshed Lighthouse audit, and final pre-preview verification.
-6. **Phase 6F — Preview Deployment & Owner Review** *(Planned)*: Vercel branch preview verification, owner final sign-off, physical iOS/Android testing.
-7. **Phase 6G — Production Release** *(Planned)*: Merge to `main`, verify live promotion on `https://gitwrapped-ten.vercel.app/`, retain Phase 5 rollback deployment.
+3. **Phase 6C — Motion Refinement** *(Completed & approved, checkpoint `70d5050`)*
+4. **Phase 6D — Technical Cleanup** *(Completed & approved, checkpoint `9be4139`)*
+5. **Phase 6E — Comprehensive QA** *(Completed on `codex/phase-6-encore`; awaiting owner approval for Phase 6F)*
+6. **Phase 6F — Preview Deployment & Owner Review** *(Next — pending approval to push & deploy preview)*
+7. **Phase 6G — Production Release** *(Planned)*
 
 ---
 

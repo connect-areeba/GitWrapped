@@ -1,8 +1,8 @@
 # Encore • Phase 6
 
-**Branch:** `codex/phase-6-encore` (`5879be6`, `e4fb1cb`, `331cbb8` Phase 6A, `e92e97f` Phase 6B approved, `70d5050` Phase 6C, Phase 6D technical cleanup complete — awaiting owner review)  
+**Branch:** `codex/phase-6-encore` (`5879be6`, `e4fb1cb`, `331cbb8` 6A, `e92e97f` 6B, `70d5050` 6C, `9be4139` 6D, Phase 6E Comprehensive QA complete — ready for Phase 6F preview approval)  
 **Production baseline (live & unchanged):** `main` @ `136510b` (Phase 5, Vercel deployment `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6B–6D plans & reviews:** [PHASE_6B.md](PHASE_6B.md) · [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md) · [PHASE_6C.md](PHASE_6C.md) · [docs/phase6c/REPORT.md](docs/phase6c/REPORT.md) · [PHASE_6D.md](PHASE_6D.md) · [docs/phase6d/REPORT.md](docs/phase6d/REPORT.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6B–6E plans & reviews:** [PHASE_6B.md](PHASE_6B.md) · [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md) · [PHASE_6C.md](PHASE_6C.md) · [docs/phase6c/REPORT.md](docs/phase6c/REPORT.md) · [PHASE_6D.md](PHASE_6D.md) · [docs/phase6d/REPORT.md](docs/phase6d/REPORT.md) · [PHASE_6E.md](PHASE_6E.md) · [docs/phase6e/REPORT.md](docs/phase6e/REPORT.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 ## Baseline & Phase 5 root-cause diagnosis
 Start from `main` `136510b`, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`. Retain that deployment on `gitwrapped` for alias rollback. Correct shared history with a reviewed revert if necessary. Local baseline footage and the previous mix are under `docs/phase6/baseline/` (`journey.webm`, `continuous.wav`).
@@ -23,18 +23,18 @@ Phase 4 (`e59912c`) used horizontal intent and taps. Phase 5 `useVertical.go` mo
 - Demo and local live public lookup passed (`connect-areeba` returned 270 commits with a matching expiring `gw:v4` Redis entry). Verified comparison, privacy, five card themes, PNG and QR payloads across 20 profiles, project awards, WAV (`24.83 s`), and silent/scored MP4 (`720 × 1280`, `18.08 s` picture, `17.94 s` audio; `docs/phase6/reel.json`).
 - [Lighthouse](docs/phase6/lighthouse.json) local production homepage scored 98 mobile (`2.41 s` LCP, `0.013` CLS, `58 ms` TBT) and 100 desktop (`0.62 s` LCP, `0.014` CLS, `24 ms` TBT), with 100 accessibility and SEO on both.
 
-## Remaining requirements & verification gaps (after Phase 6D)
-Full details are in [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md), [docs/phase6b/REPORT.md](docs/phase6b/REPORT.md), [docs/phase6c/REPORT.md](docs/phase6c/REPORT.md), and [docs/phase6d/REPORT.md](docs/phase6d/REPORT.md):
-- **Phase 6D owner sign-off:** Studio `target 24 fps` label & PNG/video dep separation, dynamic Award poster hostname (`siteHost`), obsolete Phase 5 removals (`reverse` prop, `direction.arrangement`), offscreen canvas & recorder timer cleanup, controlled post-GC resource study (`0` steady-state node/listener growth), bundle/security audits, `115/115` unit tests, and `20/20` bit-identical settled visual regression all passed.
-- **Unshipped release steps (6E–6G):** Phase 6E comprehensive QA & refreshed Lighthouse sweep; Vercel branch preview validation and physical iPhone Safari / Android Chrome testing (6F); merge of `codex/phase-6-encore` to `main` and live production verification on `https://gitwrapped-ten.vercel.app/` (6G).
+## Remaining requirements & verification gaps (after Phase 6E)
+Full details are in [docs/phase6e/REPORT.md](docs/phase6e/REPORT.md):
+- **Phase 6E complete:** Every automated local QA suite passed (`115/115` unit tests, `phones`, `director-qa` mobile/desktop/fixture, `badges`, `compare` + live lookup, `swipes` 9 viewports × 3 engines, `motion-qa` full-motion 3 engines + stress + Scene 5 gating + soak, `continuity`, `verify-music` Edge & Firefox, `verify-studio`, `verify` + live GitHub lookup, `20/20` bit-identical visual diff, `0` bundle leaks, and refreshed Lighthouse `100` A11y / `100` SEO).
+- **Unshipped release steps (6F–6G):** Push `codex/phase-6-encore` and verify the Vercel Hobby preview deployment + physical iPhone Safari & Android Chrome testing (Phase 6F); merge `codex/phase-6-encore` to `main` and verify live production on `https://gitwrapped-ten.vercel.app/` (Phase 6G).
 
 ## Approved Phase 6 roadmap
 - **Phase 6A:** Context consolidation *(completed & approved, checkpoint `331cbb8`)*.
 - **Phase 6B:** Soundtrack refinement *(completed & approved, checkpoint `e92e97f`)*.
-- **Phase 6C:** Motion refinement *(completed, checkpoint `70d5050`)*.
-- **Phase 6D:** Technical cleanup *(completed on `codex/phase-6-encore`; awaiting owner approval)*.
-- **Phase 6E:** Comprehensive QA *(next — pending Phase 6D approval)*.
-- **Phase 6F:** Preview deployment and owner review *(planned)*.
+- **Phase 6C:** Motion refinement *(completed & approved, checkpoint `70d5050`)*.
+- **Phase 6D:** Technical cleanup *(completed & approved, checkpoint `9be4139`)*.
+- **Phase 6E:** Comprehensive QA *(completed on `codex/phase-6-encore`; awaiting owner approval to push & deploy Phase 6F preview)*.
+- **Phase 6F:** Preview deployment and owner review *(next — pending owner approval)*.
 - **Phase 6G:** Production release *(planned)*.
 
 All subsequent phases must preserve the approved visual baseline per `AGENTS.md`, `context.md`, and `CREATIVE_DIRECTION.md`.
