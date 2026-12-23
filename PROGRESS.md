@@ -17,8 +17,14 @@
 - **Awaiting owner approval to begin Phase 6F:** Push `codex/phase-6-encore`, verify the Vercel Hobby branch preview deployment (including preview Lighthouse and live GitHub/Redis), and run physical iPhone Safari & Android Chrome checks.
 - **Phase 6G (Production release):** Merge `codex/phase-6-encore` to `main` and verify live production on `https://gitwrapped-ten.vercel.app/` (retaining Phase 5 `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` for rollback).
 
+- **Phase 6F (Vercel preview deployment) deployed at `11020cf` (`dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt`):**
+  - Pushed `codex/phase-6-encore` (`11020cf`); Vercel auto-built Preview `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app` (`● Ready`, `36s`). Production `https://gitwrapped-ten.vercel.app/` remains untouched on Phase 5 (`dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`, `200 OK` on `/` & `/?demo=1`; `/demo` & `/mascots` return `404`).
+  - Identified two Preview-only gates before Phase 6G: (1) Vercel Standard Deployment Protection (SSO) requires owner sign-in on phone/browser; (2) all 7 Vercel env vars are currently scoped to `Production` only (enable 6 server/runtime vars for `Preview` to test live GitHub/Redis on Preview).
+  - Unloaded 4-category local Lighthouse on `11020cf` scored **Mobile `97` / `100` / `100` / `100` (`74 ms` TBT)** and **Desktop `94` / `100` / `100` / `100`**, confirming no application performance regression.
+  - Full details, physical-device checklist, and rollback commands in [docs/phase6f/REPORT.md](docs/phase6f/REPORT.md).
+
 ### Next steps
-- Owner reviews [docs/phase6e/REPORT.md](docs/phase6e/REPORT.md) and approves pushing `codex/phase-6-encore` to deploy and verify **Phase 6F (Vercel Preview & Physical Device Review)**.
+- Owner reviews the Vercel Preview on physical phone (`https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/?demo=1`), scopes the 6 runtime env vars to `Preview` if live Preview lookup is desired, and explicitly authorizes **Phase 6G (Production release)**.
 
 ---
 

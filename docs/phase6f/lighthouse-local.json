@@ -1,0 +1,48 @@
+[
+  {
+    "label": "mobile-local",
+    "url": "http://127.0.0.1:3000/",
+    "time": "2026-12-23T09:25:00.777Z",
+    "version": "13.9.1",
+    "scores": {
+      "performance": 97,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "fcpMs": 1444,
+      "lcpMs": 2530,
+      "speedIndexMs": 1496,
+      "tbtMs": 74,
+      "cls": 0.0126
+    },
+    "tbtBreakdown": {
+      "appScriptLongTaskMs": 480,
+      "unattributableBrowserMs": 51
+    }
+  },
+  {
+    "label": "desktop-local",
+    "url": "http://127.0.0.1:3000/",
+    "time": "2026-12-23T09:25:17.212Z",
+    "version": "13.9.1",
+    "scores": {
+      "performance": 94,
+      "accessibility": 100,
+      "bestPractices": 100,
+      "seo": 100
+    },
+    "metrics": {
+      "fcpMs": 252,
+      "lcpMs": 632,
+      "speedIndexMs": 582,
+      "tbtMs": 201,
+      "cls": 0.0142
+    },
+    "tbtBreakdown": {
+      "appScriptLongTaskMs": 352,
+      "unattributableBrowserMs": 150
+    }
+  }
+]

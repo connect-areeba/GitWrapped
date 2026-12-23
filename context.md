@@ -1,9 +1,9 @@
 # GitWrapped — Authoritative Project Context
 
-**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phases 6A–6D approved, Phase 6E Comprehensive QA complete — ready for Phase 6F preview approval)  
-**Active development branch:** `codex/phase-6-encore` (unpushed local commits ahead of `origin/codex/phase-6-encore`)  
+**Edition:** 2026 · **Active phase:** Phase 6 · Encore (Phases 6A–6E complete; Phase 6F Vercel preview deployed `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` @ `11020cf` — awaiting owner physical-device review & Preview env scoping)  
+**Active development branch:** `codex/phase-6-encore` (`11020cf` pushed to `origin/codex/phase-6-encore`)  
 **Live production branch:** `main` @ `136510b` (**Phase 5**, deployed as `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me`)  
-**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6D.md](PHASE_6D.md) · [PHASE_6E.md](PHASE_6E.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
+**Phase 6 plans & audits:** [PHASE_6.md](PHASE_6.md) · [PHASE_6B.md](PHASE_6B.md) · [PHASE_6C.md](PHASE_6C.md) · [PHASE_6D.md](PHASE_6D.md) · [PHASE_6E.md](PHASE_6E.md) · [PHASE_6F.md](PHASE_6F.md) · [PHASE_6_ACCEPTANCE_AUDIT.md](PHASE_6_ACCEPTANCE_AUDIT.md)
 
 GitWrapped turns a public GitHub username into a mobile-first, 19-scene interactive year in code with deterministic personalization, a staged Favourite Child project award ceremony, a generated multi-arrangement soundtrack, a sealed collectible trading card reveal, friend comparison (`/compare`), and local PNG/WAV/video exports — with no user sign-in and no paid third-party dependencies.
 

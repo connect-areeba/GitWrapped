@@ -33,8 +33,8 @@ Full details are in [docs/phase6e/REPORT.md](docs/phase6e/REPORT.md):
 - **Phase 6B:** Soundtrack refinement *(completed & approved, checkpoint `e92e97f`)*.
 - **Phase 6C:** Motion refinement *(completed & approved, checkpoint `70d5050`)*.
 - **Phase 6D:** Technical cleanup *(completed & approved, checkpoint `9be4139`)*.
-- **Phase 6E:** Comprehensive QA *(completed on `codex/phase-6-encore`; awaiting owner approval to push & deploy Phase 6F preview)*.
-- **Phase 6F:** Preview deployment and owner review *(next — pending owner approval)*.
-- **Phase 6G:** Production release *(planned)*.
+- **Phase 6E:** Comprehensive QA *(completed & approved, checkpoint `11020cf`)*.
+- **Phase 6F:** Preview deployment and owner review *(deployed `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` @ `11020cf`; awaiting owner physical-device review & Preview env scoping — see [PHASE_6F.md](PHASE_6F.md) & [docs/phase6f/REPORT.md](docs/phase6f/REPORT.md))*.
+- **Phase 6G:** Production release *(blocked pending Phase 6F sign-off)*.
 
 All subsequent phases must preserve the approved visual baseline per `AGENTS.md`, `context.md`, and `CREATIVE_DIRECTION.md`.
