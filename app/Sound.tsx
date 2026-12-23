@@ -119,7 +119,6 @@ export function SoundInvite() {
   );
 }
 export default function Sound() {
-  const { on, available } = useAudio();
   useEffect(() => {
     checkAudio();
     const hide = (e: PageTransitionEvent) =>
@@ -152,25 +151,5 @@ export default function Sound() {
       document.removeEventListener("click", up, true);
     };
   }, []);
-  return (
-    <button
-      className="sound"
-      type="button"
-      disabled={!available}
-      aria-label={available ? "Sound" : "Sound unavailable"}
-      title={available ? "Sound" : "Sound unavailable in this browser"}
-      aria-pressed={on}
-      onClick={toggle}
-    >
-      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden>
-        <path fill="currentColor" d="M2 9h4l6-5v16l-6-5H2z" />
-        <path
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          d={on ? "M15 8q4 4 0 8M18 5q7 7 0 14" : "M15 9l7 7m0-7-7 7"}
-        />
-      </svg>
-    </button>
-  );
+  return null;
 }

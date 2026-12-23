@@ -1187,8 +1187,8 @@ export function setMutedPref(muted: boolean) {
 
 function onFirstGesture(e: Event) {
   const target = e.target instanceof Element ? e.target : null;
-  // Let the Sound button manage its own explicit mute/unmute toggle.
-  if (target?.closest("button.sound")) return;
+  // Let the settings menu audio controls manage explicit mute/unmute toggles.
+  if (target?.closest(".trackMix")) return;
   if (isMutedPref()) {
     disarmUnlock();
     return;
@@ -1201,6 +1201,7 @@ function armUnlock() {
   if (unlockArmed || typeof window === "undefined" || isMutedPref()) return;
   unlockArmed = true;
   window.addEventListener("pointerdown", onFirstGesture, true);
+  window.addEventListener("click", onFirstGesture, true);
   window.addEventListener("keydown", onFirstGesture, true);
   window.addEventListener("touchstart", onFirstGesture, {
     capture: true,
@@ -1212,6 +1213,7 @@ function disarmUnlock() {
   if (!unlockArmed || typeof window === "undefined") return;
   unlockArmed = false;
   window.removeEventListener("pointerdown", onFirstGesture, true);
+  window.removeEventListener("click", onFirstGesture, true);
   window.removeEventListener("keydown", onFirstGesture, true);
   window.removeEventListener("touchstart", onFirstGesture, true);
 }

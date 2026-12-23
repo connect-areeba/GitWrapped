@@ -5,7 +5,7 @@ import type { Recap } from "../lib/types";
 import Install from "./Install";
 import Card from "./Card";
 import dynamic from "next/dynamic";
-import Sound, { play, cue, SoundInvite, autoActivate } from "./Sound";
+import Sound, { play, cue, autoActivate } from "./Sound";
 import { demoData } from "../lib/demo";
 const Story = dynamic(() => import("./Story"), {
   loading: () => (
@@ -143,7 +143,6 @@ export default function Home({ year }: { year: number }) {
         <h1>
           <span>YOUR YEAR</span> <span>IN CODE.</span>
         </h1>
-        <SoundInvite />
         <div className="lookup" aria-busy={loading}>
           <form
             onSubmit={(e) => {
