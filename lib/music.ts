@@ -124,7 +124,8 @@ export async function renderStems(
     hold,
   } = song;
   const spec: ArrangementSpec = specFor(id, style, variant);
-  const beat = 60 / tempo;
+  const sceneBpm = id === 19 ? tempo : (spec.bpm ?? tempo);
+  const beat = 60 / sceneBpm;
   const totalBeats = bars * 4;
   const totalSamples = Math.round(sr * beat * totalBeats);
 
@@ -156,35 +157,55 @@ export async function renderStems(
     (rng = (Math.imul(rng, 1664525) + 1013904223) >>> 0) / 2147483648 - 1;
 
   const intervals = scaleIntervals[spec.mode];
-  // Relative major lift keeps major/lydian scenes harmonically consonant with the user's root.
+  // Distinct per-scene key transpose kept in a punchy musical register (MIDI 53..64),
+  // while Scene 19 preserves the user's exact personalized root.
+  const sceneRoot =
+    id === 19
+      ? root
+      : 53 + ((((root + (spec.rootOffset ?? 0) - 53) % 12) + 12) % 12);
   const modeRoot =
-    spec.mode === "major" || spec.mode === "lydian" ? root + 3 : root;
+    id === 19 && (spec.mode === "major" || spec.mode === "lydian")
+      ? sceneRoot + 3
+      : sceneRoot;
   const degree = (i: number) =>
     modeRoot + 12 * Math.floor(i / 7) + intervals[(i + 70) % 7];
   const pulse = (s: string) => Array.from(s, (k) => parseInt(k, 16));
 
   function addDrum(
-    kind: "kick" | "snare" | "clap" | "hat" | "openHat" | "rim" | "shaker",
+    kind:
+      | "kick"
+      | "snare"
+      | "clap"
+      | "hat"
+      | "openHat"
+      | "rim"
+      | "shaker"
+      | "ride",
     startBeat: number,
     gain: number,
     pan = 0,
   ) {
     const pos = Math.round(startBeat * beat * sr);
     if (pos < 0 || pos >= totalSamples) return;
+    const isGatedSnare = kind === "snare" && spec.kit === "synthwave";
     const dur =
       kind === "kick"
         ? 0.28
-        : kind === "snare"
-          ? 0.21
-          : kind === "clap"
-            ? 0.16
-            : kind === "openHat"
-              ? 0.22
-              : kind === "rim"
-                ? 0.055
-                : kind === "shaker"
-                  ? 0.085
-                  : 0.065;
+        : isGatedSnare
+          ? 0.29
+          : kind === "snare"
+            ? 0.21
+            : kind === "clap"
+              ? 0.16
+              : kind === "ride"
+                ? 0.26
+                : kind === "openHat"
+                  ? 0.22
+                  : kind === "rim"
+                    ? 0.055
+                    : kind === "shaker"
+                      ? 0.085
+                      : 0.065;
     const n = Math.min(totalSamples - pos, Math.round(dur * sr));
     const [gL, gR] = panGains(pan);
     const outL = gain * gL,
@@ -222,7 +243,10 @@ export async function renderStems(
         hpPrev = 0,
         hp = 0;
       const bodyMul = Math.exp(-24 * invSr);
-      const noiseMul = Math.exp(-(kind === "clap" ? 18 : 15) * invSr);
+      const noiseMul = Math.exp(
+        -(isGatedSnare ? 5.2 : kind === "clap" ? 18 : 15) * invSr,
+      );
+      const gateCut = Math.round(n * 0.82);
       const bodyStep = (198 * TABLE_SIZE) * invSr;
       const burst2 = Math.round(0.012 * sr),
         burst3 = Math.round(0.025 * sr);
@@ -230,8 +254,11 @@ export async function renderStems(
         const raw = noise();
         hp = 0.72 * (hp + raw - hpPrev);
         hpPrev = raw;
-        lp += (hp - lp) * 0.42;
-        let s = lp * noiseEnv * 0.85;
+        lp += (hp - lp) * (isGatedSnare ? 0.56 : 0.42);
+        let s = lp * noiseEnv * (isGatedSnare ? 0.92 : 0.85);
+        if (isGatedSnare && i > gateCut) {
+          s *= Math.max(0, 1 - (i - gateCut) / Math.max(1, n - gateCut));
+        }
         if (kind === "snare") {
           ph += bodyStep;
           s += sinAt(ph) * 0.55 * bodyEnv;
@@ -248,6 +275,29 @@ export async function renderStems(
         rhyR[pos + i] += s * outR;
         bodyEnv *= bodyMul;
         noiseEnv *= noiseMul;
+      }
+      return;
+    }
+    if (kind === "ride") {
+      let ph1 = 0,
+        ph2 = 0,
+        env = 1,
+        hp = 0,
+        prev = 0;
+      const mul = Math.exp(-11.5 * invSr);
+      const step1 = (3180 * TABLE_SIZE) * invSr;
+      const step2 = (4910 * TABLE_SIZE) * invSr;
+      for (let i = 0; i < n; i++) {
+        ph1 += step1;
+        ph2 += step2;
+        const raw = noise();
+        hp = 0.82 * (hp + raw - prev);
+        prev = raw;
+        const bell = (0.42 * sinAt(ph1) + 0.3 * sinAt(ph2)) * Math.exp(-26 * i * invSr);
+        const s = (bell + 0.45 * hp) * env;
+        rhyL[pos + i] += s * outL;
+        rhyR[pos + i] += s * outR;
+        env *= mul;
       }
       return;
     }
@@ -351,7 +401,7 @@ export async function renderStems(
     startBeat: number,
     lengthBeats: number,
     midi: number,
-    voice: HarmonyVoice,
+    voice: HarmonyVoice | "supersaw",
     gain: number,
     pan: number,
   ) {
@@ -362,12 +412,23 @@ export async function renderStems(
     const invSr = 1 / sr;
     const f = hz(midi);
     const s1 = (f * TABLE_SIZE) * invSr;
-    const detune = voice === "strings" ? 1.0045 : voice === "pad" ? 1.0032 : 1.0018;
+    const detune =
+      voice === "supersaw"
+        ? 1.0085
+        : voice === "strings"
+          ? 1.0045
+          : voice === "pad"
+            ? 1.0032
+            : 1.0018;
     const s2 = s1 * detune;
     const s3 = s1 * (2 - detune);
+    const s4 = s1 * (1 + (detune - 1) * 1.75);
+    const s5 = s1 * (1 - (detune - 1) * 1.75);
     let p1 = 0,
       p2 = 0,
       p3 = 0,
+      p4 = 0,
+      p5 = 0,
       filt = 0,
       strike = 1,
       decay = 1;
@@ -376,15 +437,19 @@ export async function renderStems(
         ? 0.22
         : voice === "pad"
           ? 0.16
-          : voice === "ukulele"
-            ? 0.0025
-            : 0.006;
+          : voice === "supersaw"
+            ? 0.014
+            : voice === "ukulele"
+              ? 0.0025
+              : 0.006;
     const atkN = Math.max(1, Math.round(atkSec * sr));
     const relN = Math.max(
       1,
       Math.round((voice === "pad" || voice === "strings" ? 0.16 : 0.045) * sr),
     );
-    const strikeMul = Math.exp(-(voice === "ukulele" ? 28 : 18) * invSr);
+    const strikeMul = Math.exp(
+      -(voice === "ukulele" ? 28 : voice === "supersaw" ? 7.5 : 18) * invSr,
+    );
     const decayMul = Math.exp(
       -(voice === "ukulele"
         ? 5.8
@@ -392,21 +457,36 @@ export async function renderStems(
           ? 2.2
           : voice === "keys"
             ? 3.1
-            : 0.45) * invSr,
+            : voice === "supersaw"
+              ? 1.15
+              : 0.45) * invSr,
     );
     const [gL, gR] = panGains(pan);
     const cut =
-      voice === "strings"
-        ? 0.28 + 0.24 * spec.brightness
-        : voice === "pad"
-          ? 0.22 + 0.18 * spec.brightness
-          : 0.55;
+      voice === "supersaw"
+        ? 0.34 + 0.38 * spec.brightness
+        : voice === "strings"
+          ? 0.28 + 0.24 * spec.brightness
+          : voice === "pad"
+            ? 0.22 + 0.18 * spec.brightness
+            : 0.55;
     for (let i = 0; i < n; i++) {
       p1 += s1;
       p2 += s2;
       p3 += s3;
       let sample = 0;
-      if (voice === "strings") {
+      if (voice === "supersaw") {
+        p4 += s4;
+        p5 += s5;
+        // 5-oscillator detuned supersaw stack for euphoric electro-pop / festival chords
+        const stack =
+          0.3 * (sinAt(p1) + 0.5 * sinAt(p1 * 2) + 0.3 * sinAt(p1 * 3) + 0.16 * sinAt(p1 * 4)) +
+          0.22 * (sinAt(p2) + 0.45 * sinAt(p2 * 2) + 0.22 * sinAt(p2 * 3)) +
+          0.22 * (sinAt(p3) + 0.45 * sinAt(p3 * 2) + 0.22 * sinAt(p3 * 3)) +
+          0.13 * (sinAt(p4) + 0.4 * sinAt(p4 * 2)) +
+          0.13 * (sinAt(p5) + 0.4 * sinAt(p5 * 2));
+        sample = stack * 0.72;
+      } else if (voice === "strings") {
         // Warm ensemble bow texture (detuned saw-harmonic stack filtered smoothly)
         const v1 = sinAt(p1) + 0.48 * sinAt(p1 * 2) + 0.26 * sinAt(p1 * 3) + 0.12 * sinAt(p1 * 4);
         const v2 = sinAt(p2) + 0.42 * sinAt(p2 * 2) + 0.2 * sinAt(p2 * 3);
@@ -438,7 +518,10 @@ export async function renderStems(
       const atk = i < atkN ? i / atkN : 1;
       const rel = i > n - relN ? (n - i) / relN : 1;
       const env = decay * atk * rel * gain;
-      const out = (voice === "pad" || voice === "strings" ? filt : sample * 0.72 + filt * 0.28) * env;
+      const out =
+        (voice === "pad" || voice === "strings" || voice === "supersaw"
+          ? filt
+          : sample * 0.72 + filt * 0.28) * env;
       harL[pos + i] += out * gL;
       harR[pos + i] += out * gR;
       strike *= strikeMul;
@@ -632,20 +715,25 @@ export async function renderStems(
 
     // Comedic jazz stop-time pause on Scene 14 bars 3 & 7
     const comedicStop = id === 14 && (bar === 3 || bar === 7);
+    // Festival buildup (bars 0-1) -> massive drop (bar 2+) on Scene 10
+    const festivalBuildup = id === 10 && vNum === 0 && bar < 2;
+    const dropSilence = id === 10 && vNum === 0 && bar === 1;
 
     const rise = isLastBar
       ? isOutro
         ? 0.7
         : 0.68
-      : id === 15
-        ? 0.56 + 0.038 * bar
-        : id === 5 && !isCelebration && !isSuspense && bar < 2
-          ? 0.58
-          : isChill
-            ? 0.68
-            : isBreakdown && bar < 2
-              ? 0.62
-              : 1;
+      : festivalBuildup
+        ? 0.65 + 0.18 * bar
+        : id === 15
+          ? 0.56 + 0.038 * bar
+          : id === 5 && !isCelebration && !isSuspense && bar < 2
+            ? 0.58
+            : isChill
+              ? 0.68
+              : isBreakdown && bar < 2
+                ? 0.62
+                : 1;
     const e = spec.energy * rise;
     const at = (step: number) =>
       bar * 4 + step / 4 + (step % 2 ? spec.swing : 0);
@@ -653,7 +741,7 @@ export async function renderStems(
     const top = degree(chord);
     const low = top - (top > 54 ? 24 : 12);
 
-    // 1. HARMONY LAYER (Pads / Orchestral Strings / Rhodes / Ukulele / Piano)
+    // 1. HARMONY LAYER (Supersaws / Pads / Orchestral Strings / Rhodes / Ukulele / Piano)
     const chordIntervals =
       vNum === 1 || vNum === 3 || isCelebration
         ? [0, 2, 4, 6, 8]
@@ -662,24 +750,36 @@ export async function renderStems(
           : [0, 2, 4, 6];
 
     if (
+      spec.supersaw ||
       spec.harmonyVoice === "pad" ||
       spec.harmonyVoice === "strings" ||
       isSuspense ||
       isOutro ||
       phrase === 1
     ) {
-      const hVoice: HarmonyVoice =
+      const hVoice: HarmonyVoice | "supersaw" =
         isSuspense || isOutro || spec.harmonyVoice === "strings"
           ? "strings"
-          : "pad";
+          : spec.supersaw && !isChill
+            ? "supersaw"
+            : "pad";
       const hGain =
-        (isSuspense ? 0.088 : isOutro ? 0.078 : spec.harmonyVoice === "pad" || spec.harmonyVoice === "strings" ? 0.07 : 0.038) *
+        (isSuspense
+          ? 0.088
+          : isOutro
+            ? 0.078
+            : hVoice === "supersaw"
+              ? 0.068
+              : spec.harmonyVoice === "pad" || spec.harmonyVoice === "strings"
+                ? 0.07
+                : 0.038) *
         (0.75 + 0.25 * e);
+      const chordLen = dropSilence ? 2.8 : 3.65 + hold * 0.35;
       chordIntervals.forEach((degOff, j) => {
         const pan = ((j / Math.max(1, chordIntervals.length - 1)) - 0.5) * 1.1;
         addHarmony(
           at(0) + 0.03 * j,
-          3.65 + hold * 0.35,
+          chordLen,
           degree(chord + degOff) + (j === 0 ? 0 : 12),
           hVoice,
           hGain * (j >= 3 ? 0.62 : 1),
@@ -707,7 +807,7 @@ export async function renderStems(
         : id === 14
           ? [3, 9, 14]
           : id === 6
-            ? [0, 6, 10, 14]
+            ? [0, 3, 6, 10, 14]
             : id === 8
               ? [2, 6, 10, 14]
               : isChill
@@ -715,12 +815,13 @@ export async function renderStems(
                 : [2, 7, 10, 14];
       for (const k of stabs) {
         if (k === 14 && turn === 3 && !comedicStop) continue;
+        if (dropSilence && k >= 12) continue;
         const voicing = isLift ? [2, 4, 6, 8] : [2, 4, 6];
         voicing.forEach((degOff, j) => {
           const pan = (j - 1) * 0.26;
           addHarmony(
             at(k) + j * 0.008,
-            stabVoice === "ukulele" ? 0.42 : id === 6 ? 0.64 : 0.44,
+            stabVoice === "ukulele" ? 0.42 : id === 6 ? 0.52 : 0.44,
             degree(chord + degOff) + (j === 0 ? 12 : 0),
             stabVoice,
             (0.044 + 0.036 * e) * (1 + noise() * 0.08),
@@ -731,7 +832,7 @@ export async function renderStems(
     }
 
     // 2. BASS LAYER (Rhythm Stem)
-    const bassActive = !isOutro || bar % 2 === 0;
+    const bassActive = (!isOutro || bar % 2 === 0) && !festivalBuildup;
     if (bassActive) {
       const steps =
         isSuspense
@@ -780,7 +881,14 @@ export async function renderStems(
       !(id === 1 && bar === 0 && vNum === 0);
 
     if (drumsEnabled) {
-      if (isSuspense) {
+      if (festivalBuildup) {
+        // Rising festival buildup: 8th-note snare build in bar 0 -> 16th-note roll in bar 1 -> beat 4 silence
+        const rollSteps = bar === 0 ? [0, 4, 8, 10, 12, 14] : [0, 2, 4, 6, 8, 9, 10, 11];
+        for (const k of rollSteps) {
+          addDrum("snare", at(k), 0.075 + (bar * 16 + k) * 0.0042, (k % 2 ? 0.14 : -0.14));
+        }
+        if (bar === 0) addDrum("kick", at(0), 0.2, 0);
+      } else if (isSuspense) {
         // Deep orchestral timpani pulse + tense quiet snare tick
         addDrum("kick", at(0), 0.22, 0);
         if (bar % 2 === 1) addDrum("kick", at(10), 0.14, 0);
@@ -806,11 +914,11 @@ export async function renderStems(
           : spec.feel === "half"
             ? [8]
             : spec.kit === "tropical"
-              ? [6, 14]
+              ? [0, 3, 6, 10, 12]
               : [4, 12];
         for (const k of backbeats) {
           if (spec.kit === "tropical") {
-            addDrum("rim", at(k), 0.11 + 0.05 * e, -0.18);
+            addDrum("rim", at(k), (k === 6 || k === 12 ? 0.12 : 0.08) + 0.04 * e, -0.18);
           } else {
             addDrum(
               "snare",
@@ -830,7 +938,7 @@ export async function renderStems(
             }
           }
         }
-        // Hi-Hats & Shakers
+        // Hi-Hats, Jazz Ride & Shakers
         for (let k = 0; k < 16; k++) {
           if (comedicStop && k >= 6 && k <= 10) continue;
           const offbeat = k % 4 === 2;
@@ -838,10 +946,20 @@ export async function renderStems(
           const sixteenth =
             spec.feel === "double" ||
             (e > 0.75 && (phrase >= 1 || isLift) && k % 2 === 1);
-          if (spec.kit === "tropical" || spec.kit === "jazz") {
-            if (eighth || (spec.kit === "tropical" && k % 4 === 3)) {
+          if (spec.kit === "jazz") {
+            if (k === 0 || k === 4 || k === 7 || k === 8 || k === 12 || k === 15) {
               addDrum(
-                spec.kit === "tropical" ? "shaker" : "hat",
+                "ride",
+                at(k),
+                (0.055 + 0.03 * e) * (k % 4 === 0 ? 1 : 0.76),
+                0.28,
+              );
+            }
+            if (k === 4 || k === 12) addDrum("hat", at(k), 0.042, -0.25);
+          } else if (spec.kit === "tropical") {
+            if (eighth || k % 4 === 3) {
+              addDrum(
+                "shaker",
                 at(k),
                 (0.042 + 0.032 * e) * (offbeat ? 1 : 0.65) * (1 + noise() * 0.14),
                 k % 4 === 2 ? 0.3 : -0.24,
@@ -894,8 +1012,16 @@ export async function renderStems(
       addLead(at(0), 3.4, degree(0) + 12, spec.voice, 0.16, 0);
       addLead(at(0.5), 3.0, degree(4) + 12, spec.counter, 0.09, 0.32);
     } else {
-      const barMotif =
-        phrase === 1 ? spec.altMotif : baseMotif;
+      const activeHooks =
+        vNum === 1 || vNum === 3 || isCelebration || phrase === 1
+          ? (spec.altHooks ?? spec.hooks)
+          : spec.hooks;
+      const hasHooks = !!activeHooks;
+      const barMotif = activeHooks
+        ? activeHooks[turn]
+        : phrase === 1
+          ? spec.altMotif
+          : baseMotif;
       const steps = Array.from(barMotif, (ch, idx) => (ch === "." ? -1 : idx)).filter(
         (idx) => idx >= 0,
       );
@@ -903,16 +1029,17 @@ export async function renderStems(
       for (let j = 0; j < steps.length; j++) {
         const k = steps[j];
         if (comedicStop && k >= 6 && k <= 10) continue;
-        if (turn === 3 && k > 10 && !isOutro) continue;
-        if (turn === 1 && j % 3 === 1 && !isLift && !isOutro) continue;
+        if (dropSilence && k >= 12) continue;
+        if (!hasHooks && turn === 3 && k > 10 && !isOutro) continue;
+        if (!hasHooks && turn === 1 && j % 3 === 1 && !isLift && !isOutro) continue;
         if (isChill && j % 2 === 1 && !isOutro) continue;
         const deg = +barMotif[k] - 1;
-        const answer = turn === 1 || turn === 3;
+        const answer = !hasHooks && (turn === 1 || turn === 3);
         const pitch =
           degree(
             (answer ? 7 - deg : deg) +
-              (phrase === 1 && !isOutro ? 2 : 0) +
-              (turn === 2 && !isOutro ? chord : 0),
+              (!hasHooks && phrase === 1 && !isOutro ? 2 : 0) +
+              (!hasHooks && turn === 2 && !isOutro ? chord : 0),
           ) + 12;
         const nextStep = steps[j + 1] ?? 16;
         const lenBeats = Math.min(
@@ -920,13 +1047,34 @@ export async function renderStems(
           Math.max(0.24, (nextStep - k) * 0.235),
         );
         const vel =
-          (isOutro ? 0.11 : isSuspense ? 0.085 : 0.118 + e * 0.042) *
-          (j === 0 ? 1 : 0.86) *
+          (isOutro ? 0.11 : isSuspense ? 0.085 : 0.125 + e * 0.045) *
+          (j === 0 ? 1 : 0.88) *
           (1 + noise() * 0.06);
         addLead(at(k), lenBeats, pitch, spec.voice, vel, leadPan);
-        // Peak octave shimmer on high-energy variants or Scene 18 finale
-        if ((vNum === 3 || isCelebration || (id === 18 && !isOutro && phrase >= 1)) && j % 2 === 0) {
+        // Peak octave shimmer on high-energy variants, supersaw scenes, or Scene 18 finale
+        if (
+          (vNum === 3 ||
+            isCelebration ||
+            (id === 18 && !isOutro && phrase >= 1)) &&
+          j % 2 === 0
+        ) {
           addLead(at(k), lenBeats * 0.85, pitch + 12, "glass", vel * 0.36, 0.35);
+        }
+      }
+
+      // Fast 32nd-note arcade triad arpeggios for chiptune scenes (Scenes 7 & 16)
+      if (spec.kit === "arcade" && !isChill && !isLastBar) {
+        const arpTriad = [0, 2, 4, 7];
+        for (let k = 0; k < 16; k += 2) {
+          const deg = chord + arpTriad[(k / 2 + bar) % arpTriad.length];
+          addLead(
+            at(k),
+            0.18,
+            degree(deg) + 24,
+            "chip",
+            0.042 + 0.018 * e,
+            k % 4 === 0 ? -0.38 : 0.38,
+          );
         }
       }
 

@@ -1,6 +1,6 @@
 import { score } from "./score";
 import { order } from "./chapters";
-import { sceneEnergy, type VariantMode } from "./arrangements";
+import { sceneEnergy, specFor, type VariantMode } from "./arrangements";
 import type { Recap } from "./types";
 
 type Layer = [
@@ -268,6 +268,7 @@ interface Deck {
   out: GainNode;
   sceneId: number;
   variant: VariantMode;
+  bpm: number;
   duration: number;
 }
 
@@ -764,6 +765,10 @@ async function resume(forceVariant = false) {
     )
       return;
 
+    const s = score(profile);
+    const nextBpm =
+      id === 19 ? s.tempo : (specFor(id, s.style, variant).bpm ?? s.tempo);
+    tempo = nextBpm;
     const t = context.currentTime,
       time = elapsed(),
       beat = 60 / tempo;
@@ -796,6 +801,7 @@ async function resume(forceVariant = false) {
       out,
       sceneId: id,
       variant,
+      bpm: nextBpm,
       duration: stems.duration,
     };
 
@@ -805,15 +811,19 @@ async function resume(forceVariant = false) {
     };
 
     const sameScene = activeDeck?.sceneId === id;
+    const tempoShift = !!activeDeck && Math.abs(activeDeck.bpm - nextBpm) >= 3;
     fade = activeDeck
-      ? Math.min(
-          1.45,
-          beat *
-            (sameScene
-              ? 2.0
-              : [5, 18, 13, 8].includes(id)
-                ? 2.7
-                : 1.65),
+      ? Math.max(
+          0.65,
+          Math.min(
+            1.45,
+            beat *
+              (sameScene
+                ? 2.0
+                : [5, 18, 13, 8].includes(id)
+                  ? 2.7
+                  : 1.75),
+          ),
         )
       : 0.21;
 
@@ -824,12 +834,13 @@ async function resume(forceVariant = false) {
 
     if (activeDeck) {
       const old = activeDeck;
-      // Independent layer transitions: clear outgoing melody faster so hooks never clash,
-      // while compatible rhythm and harmony crossfade across the full musical transition.
-      const melOut = Math.max(0.25, fade * 0.55);
+      // DJ-style crossfade across tempo shifts: clear outgoing melody & drums fast so
+      // two different BPMs never clash rhythmically, while harmony bridges smoothly.
+      const melOut = Math.max(0.22, fade * (tempoShift ? 0.36 : 0.55));
+      const rhyOut = Math.max(0.28, fade * (tempoShift ? 0.44 : 1));
       for (const [node, dur] of [
         [old.gains.melody, melOut],
-        [old.gains.rhythm, fade],
+        [old.gains.rhythm, rhyOut],
         [old.gains.harmony, fade],
       ] as const) {
         const g = node.gain;
@@ -847,15 +858,18 @@ async function resume(forceVariant = false) {
       starts++;
     }
 
-    // Independent incoming layer shaping for special scenes
-    const melDelay = sameScene ? 0 : Math.min(0.24, fade * 0.2);
+    // Independent incoming layer shaping for special scenes & tempo shifts
+    const rhyDelay = tempoShift && !sameScene ? Math.min(0.24, fade * 0.28) : 0;
+    const melDelay = sameScene
+      ? 0
+      : Math.min(0.28, fade * (tempoShift ? 0.32 : 0.2));
     out.gain.setValueAtTime(1, t);
 
     if (id === 10 && !sameScene) {
       // Weekday Warrior: buildup filter + rhythm first, then explosive drop at ~1.15s
       gRhythm.gain.setValueAtTime(0, t);
-      gRhythm.gain.setValueAtTime(0, when);
-      gRhythm.gain.linearRampToValueAtTime(0.88, when + 0.35);
+      gRhythm.gain.setValueAtTime(0, when + rhyDelay);
+      gRhythm.gain.linearRampToValueAtTime(0.88, when + 0.35 + rhyDelay);
       gRhythm.gain.setValueAtTime(1, when + 1.12);
       gHarmony.gain.setValueAtTime(0, t);
       gHarmony.gain.setValueAtTime(0, when);
@@ -868,8 +882,8 @@ async function resume(forceVariant = false) {
     } else if (id === 12 && !sameScene) {
       // Team Player: layers progressively connect with the Git branch animation
       gRhythm.gain.setValueAtTime(0, t);
-      gRhythm.gain.setValueAtTime(0, when);
-      gRhythm.gain.linearRampToValueAtTime(1, when + Math.min(0.45, fade));
+      gRhythm.gain.setValueAtTime(0, when + rhyDelay);
+      gRhythm.gain.linearRampToValueAtTime(1, when + Math.min(0.45, fade) + rhyDelay);
       gHarmony.gain.setValueAtTime(0, t);
       gHarmony.gain.setValueAtTime(0, when + 0.25);
       gHarmony.gain.linearRampToValueAtTime(1, when + 0.78);
@@ -878,7 +892,7 @@ async function resume(forceVariant = false) {
       gMelody.gain.linearRampToValueAtTime(1, when + 1.15);
     } else {
       gRhythm.gain.setValueAtTime(0, t);
-      gRhythm.gain.setValueAtTime(0, when);
+      gRhythm.gain.setValueAtTime(0, when + rhyDelay);
       gRhythm.gain.linearRampToValueAtTime(1, when + fade);
       gHarmony.gain.setValueAtTime(0, t);
       gHarmony.gain.setValueAtTime(0, when);
@@ -1111,6 +1125,13 @@ export function play(id = 0, d?: Recap) {
   if (id !== scene) visits.set(id, seen + 1);
   scene = id;
   activeVariant = initialVariantFor(id, seen);
+  if (profile) {
+    const s = score(profile);
+    tempo =
+      id === 19
+        ? s.tempo
+        : (specFor(id, s.style, activeVariant).bpm ?? s.tempo);
+  }
   awardOpen = false;
   idleAt = (ctx?.currentTime ?? 0) + (id === 18 ? 38 : 64);
   retune();
