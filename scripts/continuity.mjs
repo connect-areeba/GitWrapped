@@ -46,7 +46,8 @@ try {
     return s;
   };
   await scene(1);
-  await btn("Sound").click();
+  if ((await btn("Sound").getAttribute("aria-pressed")) !== "true")
+    await btn("Sound").click();
   await p.waitForFunction(() => window.__gwClock?.().peak > 0.001, null, {
     timeout: 45000,
   });

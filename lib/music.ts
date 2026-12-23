@@ -8,6 +8,7 @@ import {
   type VariantMode,
 } from "./arrangements";
 import { score } from "./score";
+import { curatedTrackFor } from "./soundtrack";
 import type { Recap } from "./types";
 
 export const rate = 44100;
@@ -1304,6 +1305,47 @@ export function wav(pcm: Float32Array | StereoPair, sampleRate = rate) {
   return new Blob([bytes], { type: "audio/wav" });
 }
 
+async function loadCuratedStereo(
+  id: number,
+  style: number,
+  sampleRate: number,
+  signal?: AbortSignal,
+): Promise<StereoPair | null> {
+  if (typeof window === "undefined" || typeof AudioContext !== "function")
+    return null;
+  const curated = curatedTrackFor(id, style);
+  if (!curated) return null;
+  try {
+    const res = await fetch(curated.file, { signal });
+    if (!res.ok) return null;
+    const raw = await res.arrayBuffer();
+    signal?.throwIfAborted();
+    const Ctor =
+      typeof OfflineAudioContext === "function"
+        ? OfflineAudioContext
+        : AudioContext;
+    const decoder =
+      Ctor === OfflineAudioContext
+        ? new OfflineAudioContext(2, 1, sampleRate)
+        : new AudioContext({ sampleRate });
+    try {
+      const buf = await decoder.decodeAudioData(raw);
+      signal?.throwIfAborted();
+      const L = buf.getChannelData(0).slice();
+      const R = (
+        buf.numberOfChannels > 1 ? buf.getChannelData(1) : buf.getChannelData(0)
+      ).slice();
+      return [L, R];
+    } finally {
+      if ("close" in decoder && typeof decoder.close === "function")
+        void decoder.close();
+    }
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    return null;
+  }
+}
+
 /** Stereo timeline stitcher shared by video exports and continuous demos. */
 export async function cutMusicStereo(
   d: Recap,
@@ -1319,6 +1361,7 @@ export async function cutMusicStereo(
   const width = total / ids.length,
     fade = Math.min(Math.round(sampleRate * 1.25), Math.floor(width * 0.85));
   const visits = new Map<number, number>();
+  const style = score(d).style;
   let start = 0;
   while (start < ids.length) {
     signal?.throwIfAborted();
@@ -1329,8 +1372,9 @@ export async function cutMusicStereo(
     visits.set(part, seen + 1);
     const variant: VariantMode =
       part === 5 ? "celebration" : seen > 0 ? seen % 3 : 0;
+    const studioTrack = await loadCuratedStereo(part, style, sampleRate, signal);
     const suspense =
-      part === 5
+      !studioTrack && part === 5
         ? await renderStereo(d, 5, {
             variant: "suspense",
             bars: 8,
@@ -1339,14 +1383,15 @@ export async function cutMusicStereo(
           })
         : null;
     const src =
-      part === 19 && sampleRate === rate && seen === 0
+      studioTrack ??
+      (part === 19 && sampleRate === rate && seen === 0
         ? await musicStereo(d)
         : await renderStereo(d, part, {
             variant,
             bars: 12,
             sampleRate,
             signal,
-          });
+          }));
     const a = Math.round(width * start),
       b = Math.round(width * end);
     const len = src[0].length;

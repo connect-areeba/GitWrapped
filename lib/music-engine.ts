@@ -1,6 +1,7 @@
 import { score } from "./score";
 import { order } from "./chapters";
 import { sceneEnergy, specFor, type VariantMode } from "./arrangements";
+import { curatedTrackFor } from "./soundtrack";
 import type { Recap } from "./types";
 
 type Layer = [
@@ -257,13 +258,15 @@ const update = (changes: Partial<typeof defaults>) => {
 };
 
 interface StemBuffers {
-  rhythm: AudioBuffer;
-  harmony: AudioBuffer;
-  melody: AudioBuffer;
+  rhythm?: AudioBuffer;
+  harmony?: AudioBuffer;
+  melody?: AudioBuffer;
+  track?: AudioBuffer;
+  bpm: number;
   duration: number;
 }
 interface Deck {
-  sources: [AudioBufferSourceNode, AudioBufferSourceNode, AudioBufferSourceNode];
+  sources: AudioBufferSourceNode[];
   gains: { rhythm: GainNode; harmony: GainNode; melody: GainNode };
   out: GainNode;
   sceneId: number;
@@ -601,7 +604,9 @@ function bufferFor(
   context: AudioContext,
   variant: VariantMode = 0,
 ) {
-  const key = cacheKey(id, variant);
+  const s = score(d);
+  const curated = curatedTrackFor(id, s.style);
+  const key = curated ? `track:${curated.slug}` : cacheKey(id, variant);
   const hit = cache.get(key);
   if (hit) {
     cache.delete(key);
@@ -611,26 +616,61 @@ function bufferFor(
   const abort = new AbortController();
   const sr = liveRate();
   const bars = id === 19 ? 12 : 8;
-  const promise = import("./music").then(async (m) => {
-    const stems = await m.renderStems(d, id, {
-      variant,
-      bars,
-      sampleRate: sr,
-      signal: abort.signal,
+  const fallbackProcedural = () =>
+    import("./music").then(async (m) => {
+      const stems = await m.renderStems(d, id, {
+        variant,
+        bars,
+        sampleRate: sr,
+        signal: abort.signal,
+      });
+      abort.signal.throwIfAborted();
+      const bpm =
+        id === 19 ? s.tempo : (specFor(id, s.style, variant).bpm ?? s.tempo);
+      return {
+        rhythm: makeStereoBuffer(context, stems.rhythm, sr),
+        harmony: makeStereoBuffer(context, stems.harmony, sr),
+        melody: makeStereoBuffer(context, stems.melody, sr),
+        bpm,
+        duration: stems.duration,
+      };
     });
-    abort.signal.throwIfAborted();
-    return {
-      rhythm: makeStereoBuffer(context, stems.rhythm, sr),
-      harmony: makeStereoBuffer(context, stems.harmony, sr),
-      melody: makeStereoBuffer(context, stems.melody, sr),
-      duration: stems.duration,
-    };
-  });
+
+  const promise: Promise<StemBuffers> =
+    curated && typeof fetch === "function"
+      ? fetch(curated.file, { signal: abort.signal })
+          .then((res) => {
+            if (!res.ok) throw new Error("audio fetch " + res.status);
+            return res.arrayBuffer();
+          })
+          .then((raw) => {
+            abort.signal.throwIfAborted();
+            return context.decodeAudioData(raw);
+          })
+          .then((decoded) => {
+            abort.signal.throwIfAborted();
+            return {
+              track: decoded,
+              bpm: curated.bpm,
+              duration: decoded.duration,
+            };
+          })
+          .catch((err) => {
+            if (abort.signal.aborted) throw err;
+            return fallbackProcedural();
+          })
+      : fallbackProcedural();
+
   cache.set(key, { promise, abort });
   promise.catch(() => {
     if (cache.get(key)?.promise === promise) cache.delete(key);
   });
-  const activeKey = cacheKey(scene, activeVariant);
+  const activeCurated = profile
+    ? curatedTrackFor(scene, score(profile).style)
+    : null;
+  const activeKey = activeCurated
+    ? `track:${activeCurated.slug}`
+    : cacheKey(scene, activeVariant);
   while (cache.size > 3) {
     const first = [...cache.keys()].find((k) => k !== activeKey && k !== key)!;
     if (!first) break;
@@ -765,9 +805,7 @@ async function resume(forceVariant = false) {
     )
       return;
 
-    const s = score(profile);
-    const nextBpm =
-      id === 19 ? s.tempo : (specFor(id, s.style, variant).bpm ?? s.tempo);
+    const nextBpm = stems.bpm;
     tempo = nextBpm;
     const t = context.currentTime,
       time = elapsed(),
@@ -784,19 +822,29 @@ async function resume(forceVariant = false) {
     gHarmony.connect(out);
     gMelody.connect(out);
 
-    const srcR = context.createBufferSource(),
-      srcH = context.createBufferSource(),
-      srcM = context.createBufferSource();
-    srcR.buffer = stems.rhythm;
-    srcH.buffer = stems.harmony;
-    srcM.buffer = stems.melody;
-    srcR.loop = srcH.loop = srcM.loop = true;
-    srcR.connect(gRhythm);
-    srcH.connect(gHarmony);
-    srcM.connect(gMelody);
+    const sources: AudioBufferSourceNode[] = [];
+    if (stems.track) {
+      const src = context.createBufferSource();
+      src.buffer = stems.track;
+      src.loop = true;
+      src.connect(gHarmony);
+      sources.push(src);
+    } else {
+      const srcR = context.createBufferSource(),
+        srcH = context.createBufferSource(),
+        srcM = context.createBufferSource();
+      srcR.buffer = stems.rhythm!;
+      srcH.buffer = stems.harmony!;
+      srcM.buffer = stems.melody!;
+      srcR.loop = srcH.loop = srcM.loop = true;
+      srcR.connect(gRhythm);
+      srcH.connect(gHarmony);
+      srcM.connect(gMelody);
+      sources.push(srcR, srcH, srcM);
+    }
 
     const deck: Deck = {
-      sources: [srcR, srcH, srcM],
+      sources,
       gains: { rhythm: gRhythm, harmony: gHarmony, melody: gMelody },
       out,
       sceneId: id,
@@ -805,7 +853,7 @@ async function resume(forceVariant = false) {
       duration: stems.duration,
     };
 
-    srcR.onended = () => {
+    sources[0].onended = () => {
       disposeDeck(deck);
       if (deck === retiringDeck) retiringDeck = undefined;
     };
@@ -903,10 +951,14 @@ async function resume(forceVariant = false) {
     }
 
     const rawOff = (when - origin) % stems.duration;
-    lastOffset = rawOff > 0.001 ? rawOff : 0.002;
-    srcR.start(when, lastOffset);
-    srcH.start(when, lastOffset);
-    srcM.start(when, lastOffset);
+    // Start curated studio tracks cleanly near their hook (offset > 0 for continuity)
+    // while keeping procedural stems locked to the continuous album clock.
+    lastOffset = stems.track
+      ? Math.max(0.01, (rawOff * 0.25) % Math.max(1, stems.duration * 0.25))
+      : rawOff > 0.001
+        ? rawOff
+        : 0.002;
+    for (const src of sources) src.start(when, lastOffset);
 
     activeDeck = deck;
     part = id;
@@ -917,15 +969,23 @@ async function resume(forceVariant = false) {
       cutoff.setValueAtTime(1400, t);
       cutoff.exponentialRampToValueAtTime(3200, when + 0.75);
       cutoff.setTargetAtTime(11000, when + 1.12, 0.05);
+    } else if (id === 5 && variant === "suspense") {
+      cutoff.setTargetAtTime(1600, t, 0.25);
+    } else if (id === 17 && !sameScene) {
+      // Build anticipation during the 2.1s verdict reveal, then open full brightness
+      cutoff.setValueAtTime(1500, t);
+      cutoff.exponentialRampToValueAtTime(3600, when + 1.65);
+      cutoff.setTargetAtTime(11500, when + 2.05, 0.08);
     } else {
-      const targetHz = [1, 9, 13].includes(id) || variant === "outro" ? 4200 : 10500;
-      cutoff.setTargetAtTime(targetHz, t, 0.24);
+      const targetHz = variant === "outro" ? 4200 : 12000;
+      cutoff.setTargetAtTime(targetHz, t, 0.22);
     }
     cutoff.setTargetAtTime(1800, Math.max(t, idleAt), 1.8);
 
     retune();
     status();
-    scheduleEvolution(deck);
+    // Only schedule procedural variant rotation for procedural tracks (Scene 19 / offline)
+    if (!stems.track) scheduleEvolution(deck);
   } catch {
     if (ticket === request && !activeDeck) update({ music: false });
   }

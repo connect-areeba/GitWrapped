@@ -26,7 +26,10 @@ try {
   const ready = () =>
     p.locator(".stage[data-motion=rest]").waitFor({ timeout: 20000 });
   const wait = (t) => p.waitForTimeout(t);
-  await p.getByRole("button", { name: "Sound", exact: true }).click();
+  await p.waitForTimeout(300);
+  const soundBtn = p.getByRole("button", { name: "Sound", exact: true });
+  if ((await soundBtn.getAttribute("aria-pressed")) !== "true")
+    await soundBtn.click();
   await p.waitForFunction(() => window.__gwClock?.().playing);
   await ready();
   await p.getByRole("button", { name: "Story menu" }).click();
