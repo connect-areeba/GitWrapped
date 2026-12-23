@@ -139,30 +139,20 @@ export function usePlayback(
         disposed = true;
       };
     }
-    if (phase === "exit" || phase === "enter") {
+    if (phase === "exit") {
       const article = el.querySelector<HTMLElement>(":scope > article");
       if (article && typeof article.animate === "function") {
-        const keyframes: Keyframe[] =
-          phase === "exit"
-            ? [
-                { opacity: 1, transform: "translateX(0%) scale(1)" },
-                {
-                  opacity: 0,
-                  transform: `translateX(${-7 * sign}%) scale(0.955)`,
-                },
-              ]
-            : [
-                { opacity: 0.2, transform: `translateX(${4 * sign}%)` },
-                { opacity: 1, transform: "translateX(0%)" },
-              ];
-        const easing =
-          phase === "exit"
-            ? "cubic-bezier(0.65, 0, 0.35, 1)"
-            : "cubic-bezier(0.16, 1, 0.3, 1)";
+        const keyframes: Keyframe[] = [
+          { opacity: 1, transform: "translateX(0%) scale(1)" },
+          {
+            opacity: 0,
+            transform: `translateX(${-8 * sign}%) scale(0.94)`,
+          },
+        ];
         const anim = article.animate(keyframes, {
           duration,
-          easing,
-          fill: phase === "exit" ? "forwards" : "none",
+          easing: "cubic-bezier(0.65, 0, 0.35, 1)",
+          fill: "forwards",
         });
         anim.playbackRate = fast.current ? 3 : 1;
         if (frozenRef.current) anim.pause();
@@ -276,7 +266,7 @@ export function usePlayback(
       y = e.clientY - a.y;
     if (a.held) {
       // Recover an intentional horizontal swipe if a main-thread stall tripped the 330 ms hold timer before pointermove ran.
-      if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y) * 1.35) {
+      if (Math.abs(x) > 28 && Math.abs(x) > Math.abs(y) * 1.2) {
         a.held = false;
         hold(false);
         a.axis = "x";
@@ -286,7 +276,7 @@ export function usePlayback(
     }
     if (!a.axis && Math.hypot(x, y) > 9) {
       clearTimeout(timer.current);
-      a.axis = Math.abs(x) > Math.abs(y) * 1.35 ? "x" : "y";
+      a.axis = Math.abs(x) > Math.abs(y) * 1.2 ? "x" : "y";
     }
     if (a.axis === "x" && !reduced && phase === "rest")
       e.currentTarget.style.setProperty(
@@ -301,7 +291,7 @@ export function usePlayback(
     const dx = e.clientX - a.x,
       dy = e.clientY - a.y,
       ms = performance.now() - a.start;
-    if (a.held && !(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.35))
+    if (a.held && !(Math.abs(dx) > 28 && Math.abs(dx) > Math.abs(dy) * 1.2))
       return;
     const box = e.currentTarget.getBoundingClientRect();
     const direction = gesture(dx, dy, ms, box.width);

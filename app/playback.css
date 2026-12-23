@@ -8,9 +8,20 @@
   isolation: isolate;
   touch-action: manipulation;
 }
+html:has(.story),
 body:has(.story) {
   overflow: hidden;
   overscroll-behavior: none;
+  height: 100dvh;
+}
+.story .sheet,
+.story .options,
+.story .awardReasons,
+.story .traits,
+.story .medals,
+.story .studio-body {
+  touch-action: pan-y pinch-zoom;
+  -webkit-overflow-scrolling: touch;
 }
 .story > header,
 .story > footer {
@@ -118,22 +129,31 @@ body:has(.story) {
 }
 .story .stage {
   position: relative;
-  touch-action: pan-y pinch-zoom;
+  touch-action: pinch-zoom;
   -webkit-touch-callout: none;
   -webkit-user-select: none;
-  overscroll-behavior: contain;
+  overscroll-behavior: none;
   --travel: 0;
   --beat: 0;
 }
 .stage > article[data-cut] {
   animation: none;
-
   translate: var(--pull, 0px) 0;
   transition: translate 0.15s ease-out;
 }
+.stage[data-motion="enter"] > article[data-cut] {
+  animation: var(--cut, iris) 0.78s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.stage[data-frozen="true"] > article[data-cut],
+.stage[data-frozen="true"] > article[data-cut] * {
+  animation-play-state: paused !important;
+}
+.stage[data-reduce="true"] > article[data-cut] {
+  animation: none;
+}
 .stage[data-motion="exit"] > article,
 .stage[data-motion="enter"] > article {
-  will-change: transform, opacity;
+  will-change: transform, opacity, clip-path;
 }
 .stage[data-motion="cut"] > article {
   visibility: hidden;

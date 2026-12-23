@@ -187,7 +187,7 @@ export function scenes(d: Recap) {
 }
 export function gesture(dx: number, dy: number, ms: number, width: number) {
   const x = Math.abs(dx);
-  if (x < 28 || x < Math.abs(dy) * 1.35) return 0;
+  if (x < 28 || x < Math.abs(dy) * 1.2) return 0;
   return x >= Math.min(96, width * 0.16) || x / Math.max(1, ms) > 0.52
     ? -Math.sign(dx)
     : 0;

@@ -45,8 +45,8 @@ test("preparation can be reversed or fail without unmounting the current scene",
   assert.equal(f.phase, "error");
   assert.equal(go(f, 1).phase, "preparing");
 });
-test("ordinary adjacent pairs target 1100–1700 ms while theatrical reveals stay deliberate", () => {
-  assert(exitTime >= 350 && exitTime <= 500);
+test("deliberate cinematic pacing gives every transition room to breathe", () => {
+  assert(exitTime >= 400 && exitTime <= 500);
   let ordinary = 0,
     exceptions = 0;
   for (let i = 1; i < order.length; i++) {
@@ -59,12 +59,12 @@ test("ordinary adjacent pairs target 1100–1700 ms while theatrical reveals sta
       const total = exitTime + cut + enter;
       if (isRevealException(b)) {
         exceptions++;
-        assert(total > 1700 && total <= 3300, `${a}->${b} exception ${total}`);
+        assert(total >= 2400 && total <= 4000, `${a}->${b} exception ${total}`);
       } else {
         ordinary++;
         assert(
-          total >= 1100 && total <= 1700,
-          `${a}->${b} ordinary total ${total} out of [1100, 1700]`,
+          total >= 1950 && total <= 2650,
+          `${a}->${b} ordinary total ${total} out of deliberate range`,
         );
       }
     }

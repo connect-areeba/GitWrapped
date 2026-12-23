@@ -63,15 +63,15 @@ export function playback(s: Playback, a: Action): Playback {
       return s;
   }
 }
-export const exitTime = 350;
+export const exitTime = 440;
 export function entryTime(id: number) {
-  if (id === 1) return 1950;
-  if (id === 17) return 2100;
-  if (id === 2) return 1280;
-  if (id === 10) return 1120;
-  if ([3, 7, 9, 14, 15, 16].includes(id)) return 590;
-  if ([5, 18].includes(id)) return 580;
-  return 540;
+  if (id === 1) return 2200;
+  if (id === 17) return 2350;
+  if (id === 2) return 1520;
+  if (id === 10) return 1260;
+  if ([3, 7, 9, 14, 15, 16].includes(id)) return 960;
+  if ([5, 18].includes(id)) return 840;
+  return 820;
 }
 export function isRevealException(id: number) {
   return [1, 2, 10, 17].includes(id);
