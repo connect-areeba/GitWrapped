@@ -3,20 +3,21 @@
 **Branch:** `codex/phase-6-encore`  
 **Deployed application commit:** `11020cf` (pushed to `origin/codex/phase-6-encore`)  
 **Vercel project:** `areeba15/gitwrapped` (Hobby)  
-**Preview deployment ID:** `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` (`● Ready`, built in `36s`)  
-**Preview URLs:**
+**Latest redeployed preview ID (Phase 6F.1):** `dpl_7CX8c4Yi9DWGJWAsLBdXkpz9CsyS` (`● Ready`, built in `48s`, superseding `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt`)  
+**Preview URLs (Vercel SSO protected):**
 - Branch alias: `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app`
-- Deployment URL: `https://gitwrapped-dz432253e-areeba15.vercel.app`
+- Deployment URL: `https://gitwrapped-k67u9sp1e-areeba15.vercel.app`
 
 ---
 
-## Phase 6F Checklist
+## Phase 6F / 6F.1 Checklist
 
 - [x] **Branch pushed:** `codex/phase-6-encore` pushed cleanly (`e4fb1cb..11020cf`); `main` untouched (`136510b`).
-- [x] **Vercel preview deployed:** Auto-deployed by GitHub integration as `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` (`● Ready`, `target: preview`, not assigned to production domain).
+- [x] **Branch-scoped Preview env vars configured (Phase 6F.1):** Added `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (Sensitive) and `WRAPPED_YEAR`, `CACHE_TTL_SECONDS`, `MAX_GITHUB_REQUESTS_PER_RECAP` (Non-sensitive) strictly to `Preview (codex/phase-6-encore)`. Left `NEXT_PUBLIC_SITE_URL` unset on Preview. All 7 Production env vars untouched.
+- [x] **Vercel preview redeployed:** Redeployed `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` → `dpl_7CX8c4Yi9DWGJWAsLBdXkpz9CsyS` (`● Ready` in `48s`, `target: preview`, aliased to `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app`).
 - [x] **Existing production & 404 investigated:** `https://gitwrapped-ten.vercel.app/` is `200 OK` on `dpl_3ovpjCpFW4cgsVFPYHa9BzksQ7Me` (`main` @ `136510b`, Phase 5); `/demo` and `/mascots` return `404` (demo entry point is `/?demo=1`).
-- [x] **Preview environment audit completed:** Identified that all 7 Vercel env vars are currently scoped to `Production` only (`Preview` has 0 env vars configured — demo works, live GitHub/Redis requires scoping 6 env vars to `Preview`).
-- [x] **Deployment Protection documented:** Standard Vercel SSO (`302 → vercel.com/sso-api`) is active on Preview; intentionally not weakened or bypassed without owner approval.
-- [x] **Lighthouse TBT discrepancy investigated:** Unloaded local 4-category Lighthouse scored **Mobile `97` Perf / `100` A11y / `100` Best Practices / `100` SEO (`74 ms` TBT)** and **Desktop `94` / `100` / `100` / `100`**, confirming Phase 6E's `89`/`79` was host/headless-Edge startup variance rather than app regression.
-- [ ] **Owner authenticated preview & physical-device testing:** Pending owner opening the preview URL on iPhone Safari / Android Chrome (and approving Preview env var scoping if live GitHub lookup on Preview is desired before Phase 6G).
-- [ ] **Phase 6G production promotion:** Strictly blocked until owner completes physical-device review and explicitly authorizes merging `codex/phase-6-encore` → `main`.
+- [x] **Deployment Protection preserved:** Standard Vercel SSO (`302 → vercel.com/sso-api`) remains intact on Preview; no bypass configured without owner approval.
+- [x] **Live `connect-areeba` + Redis `gw:v4` verified locally on `11020cf`:** `200 OK`, `272` commits, `273` contributions, `51` active days, Award winner `connect-areeba/OOP`, warm `gw:v4` cache (`s-maxage=19805`), invalid username `400`.
+- [x] **Lighthouse TBT discrepancy investigated:** Unloaded local 4-category Lighthouse scored **Mobile `97` / `100` / `100` / `100` (`74 ms` TBT)** and **Desktop `94` / `100` / `100` / `100`**.
+- [ ] **Owner authenticated preview & physical-device testing:** Pending owner opening the preview URLs on iPhone Safari / Android Chrome (or approving a Vercel Protection Bypass for Automation secret for automated remote preview testing).
+- [ ] **Phase 6G production promotion:** Strictly blocked until owner completes review and explicitly authorizes merging `codex/phase-6-encore` → `main`.

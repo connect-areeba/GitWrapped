@@ -2,13 +2,13 @@
 
 **Deployed application commit:** `11020cf` (`codex/phase-6-encore`)  
 **Vercel project:** `areeba15/gitwrapped` (Hobby)  
-**Preview deployment ID:** `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt` (`● Ready`, `36s` build)  
+**Latest Preview deployment ID (Phase 6F.1):** `dpl_7CX8c4Yi9DWGJWAsLBdXkpz9CsyS` (`● Ready`, `48s` build, with 6 branch-scoped `Preview (codex/phase-6-encore)` env vars; supersedes `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt`)  
 **Preview URLs (Vercel SSO protected):**
 - **Landing:** `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/`
 - **Demo (all 19 scenes):** `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/?demo=1`
-- **Personal recap (once Preview env vars are scoped):** `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/?user=connect-areeba`
+- **Personal recap (live GitHub + Redis enabled on Preview):** `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/?user=connect-areeba`
 - **Friend comparison demo:** `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/compare?demo=1`
-- **Immutable deployment URL:** `https://gitwrapped-dz432253e-areeba15.vercel.app/?demo=1`
+- **Immutable deployment URL:** `https://gitwrapped-k67u9sp1e-areeba15.vercel.app/?demo=1`
 
 ---
 
@@ -31,9 +31,12 @@ Verified via `vercel inspect https://gitwrapped-ten.vercel.app`, `vercel inspect
    - Unauthenticated requests to `https://gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app/` return `302 → https://vercel.com/sso-api?...`.
    - **How you can open it on your phone/desktop:** Sign in with your Vercel account (`connect-areeba` / `areeba15`) when prompted, or generate a Shareable Link from Vercel Dashboard → `gitwrapped` → Deployment `dpl_BuB9z7CHtvUwSNyYtpPPPQuos7Vt`.
    - Because we do not bypass authentication or weaken organization security settings without approval, automated unauthenticated HTTP/Playwright/Lighthouse checks against the remote preview URL could not run; all remote URL/API/export verification on the live preview remains **blocked pending either authenticated owner testing or temporary Preview Protection bypass approval**.
-2. **All 7 Vercel environment variables are scoped to `Production` only:**
-   - Verified via `vercel env ls` (names & targets only, zero values printed): `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `WRAPPED_YEAR`, `CACHE_TTL_SECONDS`, `MAX_GITHUB_REQUESTS_PER_RECAP`, and `NEXT_PUBLIC_SITE_URL` are all set for **`Production` only**.
-   - **Impact on Preview:** `/?demo=1` and `/compare?demo=1` work fully on Preview (demo is network-independent), **but live GitHub lookups (`/?user=connect-areeba`, `/api/recap`) on Preview will fail** until the 6 server/runtime variables (`GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`, `WRAPPED_YEAR`, `CACHE_TTL_SECONDS`, `MAX_GITHUB_REQUESTS_PER_RECAP`) are also enabled for **`Preview`** in Vercel Project Settings → Environment Variables (keep `NEXT_PUBLIC_SITE_URL` unset on Preview so `siteHost()` automatically renders the preview hostname on Award posters!).
+2. **Preview environment variables configured (Phase 6F.1 — Resolved):**
+   - Configured `GITHUB_TOKEN`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` (Sensitive) and `WRAPPED_YEAR`, `CACHE_TTL_SECONDS`, `MAX_GITHUB_REQUESTS_PER_RECAP` (Non-sensitive) strictly for **`Preview (codex/phase-6-encore)`** via `vercel env add` (zero secret values printed).
+   - Left **`NEXT_PUBLIC_SITE_URL`** unset for Preview so generated posters and links use the live preview hostname (`gitwrapped-git-codex-phase-6-encore-areeba15.vercel.app`).
+   - All 7 **Production** environment variables remain untouched (`created 3d ago`).
+   - Redeployed once (`dpl_7CX8c4Yi9DWGJWAsLBdXkpz9CsyS`, `● Ready` in `48s`).
+   - Verified controlled live lookup on exact `11020cf` build (`connect-areeba`: HTTP `200`, `272` commits, `273` contributions, `51` active days, Award winner `connect-areeba/OOP`, warm `gw:v4` Redis cache `s-maxage=19805`, invalid username `400`). Remote unauthenticated verification on Vercel Preview remains gated by Vercel SSO until owner-authenticated review or approved Protection Bypass for Automation.
 
 ---
 
