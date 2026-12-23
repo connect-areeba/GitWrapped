@@ -6,7 +6,7 @@ import {
   useReducer,
   type PointerEvent as Pointer,
 } from "react";
-import { opening, playback, entryTime, exitTime } from "../lib/playback";
+import { opening, playback, entryTime, exitTimeFor } from "../lib/playback";
 import { gesture, type Scene } from "../lib/scenes";
 import { drawTravel } from "./Transition";
 import { transitionDuration } from "../lib/transitions";
@@ -127,9 +127,13 @@ export function usePlayback(
     }
     if (phase === "exit" && !reduced && [5, 17, 18].includes(to))
       cue("anticipate");
+    if (phase === "cut" && !reduced) {
+      if (from === 1 && to === 2) cue("shimmer");
+      else if (from === 17 && to === 18) cue("buildup");
+    }
     const duration =
       phase === "exit"
-        ? exitTime
+        ? exitTimeFor(from, to)
         : phase === "cut"
           ? transitionDuration(from, to)
           : entryTime(from);

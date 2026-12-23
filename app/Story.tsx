@@ -13,6 +13,7 @@ import Sound, {
   pauseScene,
   restartAudio,
   beatClock,
+  autoActivate,
 } from "./Sound";
 import "./story.css";
 import "./director.css";
@@ -139,6 +140,7 @@ export default function Story({
   useEffect(() => {
     const el = dialog.current!;
     el.focus();
+    autoActivate();
 
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const preference = () => reduce(media.matches);

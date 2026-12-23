@@ -1093,6 +1093,7 @@ export function restartAudio() {
 }
 
 export function stopScene() {
+  disarmUnlock();
   cancel();
   stopTransport();
   profile = undefined;
@@ -1100,6 +1101,104 @@ export function stopScene() {
   part = -1;
   paused = manual = false;
   sync();
+}
+
+const MUTE_KEY = "gw:muted";
+let unlockArmed = false;
+
+export function isMutedPref() {
+  try {
+    return typeof window !== "undefined" && localStorage.getItem(MUTE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setMutedPref(muted: boolean) {
+  if (muted) disarmUnlock();
+  try {
+    if (typeof window === "undefined") return;
+    if (muted) localStorage.setItem(MUTE_KEY, "1");
+    else localStorage.removeItem(MUTE_KEY);
+  } catch {
+    /* private mode or storage unavailable */
+  }
+}
+
+function onFirstGesture(e: Event) {
+  const target = e.target instanceof Element ? e.target : null;
+  // Let the Sound button manage its own explicit mute/unmute toggle.
+  if (target?.closest("button.sound")) return;
+  if (isMutedPref()) {
+    disarmUnlock();
+    return;
+  }
+  disarmUnlock();
+  configure({ on: true });
+}
+
+function armUnlock() {
+  if (unlockArmed || typeof window === "undefined" || isMutedPref()) return;
+  unlockArmed = true;
+  window.addEventListener("pointerdown", onFirstGesture, true);
+  window.addEventListener("keydown", onFirstGesture, true);
+  window.addEventListener("touchstart", onFirstGesture, {
+    capture: true,
+    passive: true,
+  });
+}
+
+function disarmUnlock() {
+  if (!unlockArmed || typeof window === "undefined") return;
+  unlockArmed = false;
+  window.removeEventListener("pointerdown", onFirstGesture, true);
+  window.removeEventListener("keydown", onFirstGesture, true);
+  window.removeEventListener("touchstart", onFirstGesture, true);
+}
+
+/**
+ * Enable audio automatically for visitors who have not muted GitWrapped.
+ * Attempts immediate playback where browser policy allows; otherwise unlocks
+ * cleanly on the first valid user interaction (click, tap, swipe, or key).
+ */
+export function autoActivate() {
+  if (typeof AudioContext !== "function" || isMutedPref()) return;
+  if (state.on && ctx?.state === "running") return;
+  configure({ on: true });
+  if (ctx && ctx.state === "running") {
+    disarmUnlock();
+    return;
+  }
+  const activeCtx = ctx;
+  if (!activeCtx) return;
+  void activeCtx
+    .resume()
+    .then(() => {
+      if (ctx !== activeCtx || isMutedPref()) return;
+      if (activeCtx.state === "running") {
+        disarmUnlock();
+        if (!state.on) configure({ on: true });
+      } else {
+        // Autoplay policy blocked unprompted audio; accurately reflect inactive
+        // state on the Sound icon until the first user gesture unlocks it.
+        if (state.on) update({ on: false, playing: false });
+        armUnlock();
+      }
+    })
+    .catch(() => {
+      if (ctx !== activeCtx || isMutedPref()) return;
+      if (state.on) update({ on: false, playing: false });
+      armUnlock();
+    });
+  // Synchronous fallback if browser keeps context suspended without resolving resume()
+  if (activeCtx.state !== "running") {
+    armUnlock();
+    window.setTimeout(() => {
+      if (ctx === activeCtx && activeCtx.state !== "running" && !isMutedPref()) {
+        if (state.on) update({ on: false, playing: false });
+      }
+    }, 120);
+  }
 }
 
 let keyIndex = 0;
@@ -1186,6 +1285,10 @@ export function play(id = 0, d?: Recap) {
   if (id === 17) {
     later(1750, () => duckMusic(0.32, 0.02));
     hits("bass", 2100);
+  }
+  if (id === 18) {
+    hits("pack", 140);
+    hits("shimmer", 420);
   }
 }
 

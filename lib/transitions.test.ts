@@ -14,7 +14,7 @@ test("18 unique cuts follow the canonical story in either direction", () => {
       r = transitionPair(b, a);
     assert.equal(f.kind, r.kind);
     assert.equal(f.duration, transitionDuration(b, a));
-    assert(f.duration >= 300 && f.duration <= 1200);
+    assert(f.duration >= 300 && f.duration <= 2000);
     assert(!f.reverse && r.reverse);
     names.add(f.kind);
   }

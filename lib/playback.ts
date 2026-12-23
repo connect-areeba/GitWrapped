@@ -64,15 +64,21 @@ export function playback(s: Playback, a: Action): Playback {
   }
 }
 export const exitTime = 440;
+export function exitTimeFor(from: number, to: number) {
+  if ((from === 1 && to === 2) || (from === 2 && to === 1)) return 560;
+  if ((from === 17 && to === 18) || (from === 18 && to === 17)) return 620;
+  return exitTime;
+}
 export function entryTime(id: number) {
   if (id === 1) return 2200;
   if (id === 17) return 2350;
-  if (id === 2) return 1520;
+  if (id === 2) return 1350;
   if (id === 10) return 1260;
+  if (id === 18) return 1120;
   if ([3, 7, 9, 14, 15, 16].includes(id)) return 960;
-  if ([5, 18].includes(id)) return 840;
+  if (id === 5) return 840;
   return 820;
 }
 export function isRevealException(id: number) {
-  return [1, 2, 10, 17].includes(id);
+  return [1, 2, 10, 17, 18].includes(id);
 }

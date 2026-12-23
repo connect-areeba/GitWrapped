@@ -5,7 +5,7 @@ import type { Recap } from "../lib/types";
 import Install from "./Install";
 import Card from "./Card";
 import dynamic from "next/dynamic";
-import Sound, { play, cue, SoundInvite } from "./Sound";
+import Sound, { play, cue, SoundInvite, autoActivate } from "./Sound";
 import { demoData } from "../lib/demo";
 const Story = dynamic(() => import("./Story"), {
   loading: () => (
@@ -33,6 +33,7 @@ export default function Home({ year }: { year: number }) {
     setStory(null);
     if (user === null) return;
     const preview = user === "";
+    if (push) autoActivate();
     if (!preview) {
       setUsername(user);
       if (!/^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i.test(user)) {

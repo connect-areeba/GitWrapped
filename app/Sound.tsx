@@ -9,6 +9,7 @@ import {
   checkAudio,
   visibility,
   releaseAudio,
+  setMutedPref,
 } from "../lib/music-engine";
 export {
   restartAudio,
@@ -20,14 +21,17 @@ export {
   pauseScene,
   stopScene,
   victory,
+  autoActivate,
 } from "../lib/music-engine";
 import "./music.css";
 
 export const useAudio = () => useSyncExternalStore(subscribe, snapshot, server);
 function toggle() {
   const { on, fx, music } = snapshot();
-  configure({ on: !on, ...(!fx && !music ? { fx: true, music: true } : {}) });
-  if (!on) cue("up");
+  const next = !on;
+  setMutedPref(!next);
+  configure({ on: next, ...(!fx && !music ? { fx: true, music: true } : {}) });
+  if (next) cue("up");
 }
 export function Mix() {
   const { on, music, fx, volume, available, fxLevel, musicLevel } = useAudio();

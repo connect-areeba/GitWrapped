@@ -3,7 +3,7 @@ import type { Scene } from "./scenes";
 import type { Recap } from "./types";
 
 const cuts = [
-  ["pixels", 860],
+  ["pixels", 1350],
   ["tunnel", 760],
   ["liquid", 820],
   ["page", 820],
@@ -19,8 +19,8 @@ const cuts = [
   ["velvet", 1120],
   ["gold", 900],
   ["spiral", 860],
-  ["wave", 980],
-  ["assemble", 1140],
+  ["wave", 1150],
+  ["assemble", 1850],
 ] as const;
 export type Quality = "low" | "medium" | "high";
 export function transitionPair(from: number, to: number) {
@@ -140,20 +140,38 @@ export function paintTravel(
         size = Math.min(21, 352 / cols);
       const radius = quality === "low" ? 4 : 8;
       const step = radius * 2;
+      const smooth = (t: number) => {
+        const u = clamp(t);
+        return u * u * (3 - 2 * u);
+      };
+      const morph = smooth((p - 0.1) / 0.78);
+      const imgFade = 1 - smooth((p - 0.24) / 0.34);
+      const gridFade = smooth((p - 0.18) / 0.38);
+
+      // Warm cinematic spotlight bridging Hello World into the contribution mosaic
+      aglow("#ceff0038", 180 + 90 * rise, 0, 0);
+      aglow("#52f7ff26", 140 * rise, (p - 0.5) * 140, -30);
+
       for (let i = 0; i < days.length; i++) {
+        const col = Math.floor(i / 7);
+        const row = i % 7;
         const u = i % step,
           v = Math.floor(i / step) % step;
-        const theta = i * 2.39996;
-        const x =
-          ((u + 0.5) / step - 0.5) * 160 * (1 - p) +
-          (Math.floor(i / 7) - cols / 2 + 0.5) * size * p +
-          Math.cos(theta) * rise * 97;
-        const y =
-          ((v + 0.5) / step - 0.5) * 160 * (1 - p) +
-          ((i % 7) - 3) * size * 1.5 * p +
-          Math.sin(theta) * rise * 97;
-        const s = (160 / step) * (1 - p) + (size - 1) * p;
-        if (p < 0.46 && i < step * step && ready(img)) {
+        // Ordered left-to-right wave stagger instead of random scatter
+        const colFrac = cols > 1 ? col / (cols - 1) : 0;
+        const localM = smooth((morph - colFrac * 0.24) / 0.76);
+        const startX = ((u + 0.5) / step - 0.5) * 156;
+        const startY = ((v + 0.5) / step - 0.5) * 156;
+        const endX = (col - cols / 2 + 0.5) * size;
+        const endY = (row - 3) * size * 1.48;
+        const arcY = -Math.sin(Math.PI * localM) * 18;
+        const x = startX + (endX - startX) * localM;
+        const y = startY + (endY - startY) * localM + arcY;
+        const s = (156 / step) * (1 - localM) + (size - 1.2) * localM;
+
+        if (imgFade > 0.01 && i < step * step && ready(img)) {
+          c.save();
+          c.globalAlpha = alpha * imgFade;
           c.drawImage(
             img,
             (u * img.naturalWidth) / step,
@@ -165,7 +183,11 @@ export function paintTravel(
             s,
             s,
           );
-        } else if (p >= 0.46 || i < step * step)
+          c.restore();
+        }
+        if (gridFade > 0.01) {
+          c.save();
+          c.globalAlpha = alpha * gridFade;
           fill(
             days[i] ? (days[i] > 2 ? lime : cyan) : "#34305b",
             x - s / 2,
@@ -173,6 +195,16 @@ export function paintTravel(
             s,
             s,
           );
+          c.restore();
+        }
+      }
+      // Subtle year headline bridge before The Big Number arrives
+      const titleAlpha = Math.sin(Math.PI * clamp((p - 0.28) / 0.62));
+      if (titleAlpha > 0.01) {
+        c.save();
+        c.globalAlpha = alpha * titleAlpha * 0.9;
+        label(String(d.year), 0, -112 + (1 - morph) * 14, 34, paper, 200);
+        c.restore();
       }
       break;
     }
@@ -415,15 +447,24 @@ export function paintTravel(
     }
     case "wave": {
       const wave = d.daily?.length ? d.daily : d.months;
+      const smooth = (t: number) => {
+        const u = clamp(t);
+        return u * u * (3 - 2 * u);
+      };
+      const reveal = smooth((p - 0.14) / 0.72);
+      aglow("#52f7ff30", 170 * rise, 0, 0);
       for (let i = 0; i < 64; i++) {
         const v = wave[Math.floor((i / 64) * wave.length)] || 0;
-        const y = (20 + (v % 70)) * (0.72 + 0.28 * Math.sin(i + p * tau));
+        const amp = 1 - reveal * 0.35;
+        const y =
+          (18 + (v % 68)) * amp * (0.76 + 0.24 * Math.sin(i * 0.45 + p * tau));
         fill(i % 2 ? cyan : pink, (i - 32) * 5, -y, 4, 2 * y);
       }
-      if (ready(art.icon)) {
+      if (ready(art.icon) && reveal > 0.01) {
         c.save();
+        c.globalAlpha = alpha * reveal;
         c.beginPath();
-        c.rect(-140, -140, 280 * p, 280);
+        c.rect(-140, -140, 280 * reveal, 280);
         c.clip();
         c.drawImage(art.icon, -140, -140, 280, 280);
         c.restore();
@@ -431,10 +472,31 @@ export function paintTravel(
       break;
     }
     case "assemble": {
-      c.rotate((p - 1) * 0.56);
-      const size = 200 * (0.42 + p * 0.58);
-      fill(paper, -size * 0.5, -size * 0.76, size, size * 1.52);
-      fill(ink, -size * 0.47, -size * 0.73, size * 0.94, size * 1.46);
+      const smooth = (t: number) => {
+        const u = clamp(t);
+        return u * u * (3 - 2 * u);
+      };
+      // Stage 1: Ceremonial spotlight & sealed pack silhouette buildup
+      const stage1 = smooth(p / 0.42);
+      // Stage 2: Year artifacts glide smoothly into the collector's silhouette
+      const stage2 = smooth((p - 0.24) / 0.54);
+      // Stage 3: Luminous foil seal sweep before the sealed pack arrives
+      const stage3 = smooth((p - 0.68) / 0.32);
+
+      aglow("#ffd34655", 160 + 110 * stage1, 0, -10);
+      aglow("#ceff0038", 130 * rise, 0, 30);
+
+      const size = 204 * (0.76 + stage1 * 0.24);
+      const cw = size,
+        ch = size * 1.48;
+
+      // Subtle golden border & dark sealed card silhouette (no premature full card reveal)
+      c.save();
+      c.globalAlpha = alpha * (0.35 + 0.65 * stage1);
+      fill(gold, -cw * 0.515, -ch * 0.51, cw * 1.03, ch * 1.02);
+      fill(ink, -cw * 0.485, -ch * 0.49, cw * 0.97, ch * 0.98);
+      c.restore();
+
       const pieces = [
         art.icon,
         art.trace,
@@ -443,31 +505,38 @@ export function paintTravel(
       ];
       for (let i = pieces.length - 1; i >= 0; i--) {
         const m = pieces[i];
-        const r = 220 * (1 - p),
-          angle = (i * tau) / pieces.length + p;
-        const x = r * Math.cos(angle) + (i >= 3 ? (i - 4) * 48 : 0);
-        const y = r * Math.sin(angle) + (i === 2 ? 112 : i >= 3 ? 71 : -19);
+        const stagger = smooth((stage2 - i * 0.06) / 0.7);
+        const startDist = 175 * (1 - stagger);
+        const angle = -Math.PI * 0.5 + (i - 2.5) * 0.55;
+        const targetX = i >= 3 ? (i - 4) * 48 : 0;
+        const targetY = i === 2 ? 106 : i >= 3 ? 62 : -22;
+        const x = targetX + Math.cos(angle) * startDist;
+        const y = targetY + Math.sin(angle) * startDist;
+        c.save();
+        // Fade pieces smoothly into the sealed silhouette during Stage 3 so the pack feels sealed
+        c.globalAlpha = alpha * stagger * (1 - stage3 * 0.55);
         if (i === 2) {
-          // Only use privacy-filtered art here, including in recorded frames.
           if (ready(m)) c.drawImage(m, x - 51, y - 24, 102, 48);
           else if (art.repo) {
             fill(gold, x - 66, y - 14, 132, 28);
             label(art.repo.split("/").pop() || "", x, y, 17, ink, 123);
           }
         } else if (ready(m)) {
-          const s = i === 0 ? 117 : i === 1 ? 150 : 45;
+          const s = i === 0 ? 114 : i === 1 ? 144 : 44;
           c.drawImage(m, x - s / 2, y - s / 2, s, s);
         }
+        c.restore();
       }
-      label(
-        d.commits.toLocaleString("en-US"),
-        0,
-        -size * 0.56,
-        30,
-        lime,
-        size * 0.8,
-      );
-      aglow("#fffde3a0", 83, (p - 0.5) * 440, -32);
+
+      // Year & commit crest
+      c.save();
+      c.globalAlpha = alpha * stage1;
+      label(String(d.year), 0, -ch * 0.37, 26, lime, cw * 0.8);
+      c.restore();
+
+      // Luminous foil seal glint sweeping cleanly across the sealed pack silhouette
+      const glintX = -cw * 0.9 + (stage2 * 0.6 + stage3 * 1.2) * cw * 1.2;
+      aglow("#fffde3b8", 92, glintX, -20);
       break;
     }
     case "iris": {

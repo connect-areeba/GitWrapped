@@ -4,6 +4,7 @@ import {
   playback,
   opening,
   exitTime,
+  exitTimeFor,
   entryTime,
   isRevealException,
   type Playback,
@@ -54,23 +55,30 @@ test("deliberate cinematic pacing gives every transition room to breathe", () =>
       [order[i - 1], order[i]],
       [order[i], order[i - 1]],
     ]) {
+      const exit = exitTimeFor(a, b);
       const cut = transitionDuration(a, b);
       const enter = entryTime(b);
-      const total = exitTime + cut + enter;
+      const total = exit + cut + enter;
       if (isRevealException(b)) {
         exceptions++;
-        assert(total >= 2400 && total <= 4000, `${a}->${b} exception ${total}`);
+        assert(total >= 2400 && total <= 4900, `${a}->${b} exception ${total}`);
       } else {
         ordinary++;
         assert(
-          total >= 1950 && total <= 2650,
+          total >= 1950 && total <= 3000,
           `${a}->${b} ordinary total ${total} out of deliberate range`,
         );
       }
     }
   }
-  assert.equal(ordinary, 29);
-  assert.equal(exceptions, 7);
+  assert.equal(ordinary, 28);
+  assert.equal(exceptions, 8);
+  // Opening (1->2) targets ~2.5-3.5s and closing (17->18) targets ~3-4s.
+  const openTotal = exitTimeFor(1, 2) + transitionDuration(1, 2) + entryTime(2);
+  const closeTotal =
+    exitTimeFor(17, 18) + transitionDuration(17, 18) + entryTime(18);
+  assert(openTotal >= 2500 && openTotal <= 3500, `opening ${openTotal}`);
+  assert(closeTotal >= 3000 && closeTotal <= 4000, `closing ${closeTotal}`);
 });
 test("duplicate phase completion is a no-op and enter interruption restarts cleanly", () => {
   const resting = done(opening);

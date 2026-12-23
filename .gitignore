@@ -71,3 +71,8 @@ Thumbs.db
 !/docs/phase6-corrective/*.md
 !/docs/phase6-corrective/*.json
 !/docs/phase6-corrective/*.webp
+
+/docs/phase6.1/*
+!/docs/phase6.1/*.md
+!/docs/phase6.1/*.json
+!/docs/phase6.1/*.webp
