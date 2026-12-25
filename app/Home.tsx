@@ -7,6 +7,7 @@ import Card from "./Card";
 import dynamic from "next/dynamic";
 import Sound, { play, cue, autoActivate } from "./Sound";
 import { demoData } from "../lib/demo";
+import { recordEvent } from "../lib/metrics-client";
 const Story = dynamic(() => import("./Story"), {
   loading: () => (
     <div className="boot" role="status">
@@ -71,6 +72,10 @@ export default function Home({ year }: { year: number }) {
         );
       cue("ready");
       setStory({ data, demo: preview });
+      recordEvent(
+        preview ? "demo_started" : "recap_started",
+        preview ? "demo:" + year : "personal:" + data.year,
+      );
       window.scrollTo(0, 0);
     } catch {
       if (!controller.signal.aborted)

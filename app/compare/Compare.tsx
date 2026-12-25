@@ -4,6 +4,7 @@ import type { Recap } from "../../lib/types";
 import { comparison, validPair, handle } from "../../lib/compare";
 import { demoData } from "../../lib/demo";
 import { mascot } from "../../lib/identity";
+import { recordEvent } from "../../lib/metrics-client";
 
 import { dressed, design, fingerprint } from "../../lib/design";
 const vector = (svg: string) =>
@@ -160,6 +161,7 @@ function Result({ match }: { match: Match }) {
   async function copy(native: boolean) {
     const link = location.href;
     if (native && navigator.share) {
+      recordEvent("share_initiated", "compare:" + link);
       try {
         await navigator.share({ title: "Our GitWrapped", url: link });
         return;
@@ -207,7 +209,11 @@ function Result({ match }: { match: Match }) {
       </div>
       <div className="vs-tools">
         {url && (
-          <a download="GitWrapped-VS.png" href={url}>
+          <a
+            download="GitWrapped-VS.png"
+            href={url}
+            onClick={() => recordEvent("card_downloaded", "compare:" + url)}
+          >
             Save poster ↓
           </a>
         )}
@@ -316,6 +322,10 @@ export default function Compare({ year }: { year: number }) {
               new URLSearchParams({ a: pair[0].username, b: pair[1].username }),
       );
       setMatch({ pair, demo });
+      recordEvent(
+        "comparison_started",
+        (demo ? "demo:" : "personal:") + year,
+      );
     } catch (e) {
       if (!controller.signal.aborted)
         setError(

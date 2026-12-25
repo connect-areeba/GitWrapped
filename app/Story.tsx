@@ -22,6 +22,7 @@ import { usePlayback } from "./usePlayback";
 import { Award, Reveal, Music } from "./preparation";
 import Transition from "./Transition";
 import { chapters } from "../lib/direction";
+import { recordEvent } from "../lib/metrics-client";
 
 import Intro from "./Intro";
 
@@ -101,6 +102,14 @@ export default function Story({
     hintSet(index === 0 && run === 0);
     if (scene.id !== 5) read(false);
   }, [run, index, scene.id]);
+  useEffect(() => {
+    if (last && opened) {
+      recordEvent(
+        "recap_completed",
+        (demo ? "demo:" : "personal:") + data.year,
+      );
+    }
+  }, [last, opened, demo, data.year]);
   function restart() {
     restartAudio();
     go(0);

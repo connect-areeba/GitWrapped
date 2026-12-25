@@ -14,6 +14,7 @@ import {
 } from "../lib/print";
 import { videoType, memoryLimited, record } from "../lib/reel";
 import { cue } from "./Sound";
+import { recordEvent } from "../lib/metrics-client";
 import { styles, design } from "../lib/design";
 import type { RoastMode } from "../lib/identity";
 import "./studio.css";
@@ -270,6 +271,7 @@ export default function Studio({
   }
   async function share() {
     if (!asset) return;
+    recordEvent("share_initiated", "studio:" + asset.url);
     try {
       if (navigator.share && navigator.canShare?.({ files: [asset.file] }))
         await navigator.share({ files: [asset.file], text: caption });
@@ -576,6 +578,12 @@ export default function Studio({
                 className="studio-primary"
                 href={asset.url}
                 download={asset.file.name}
+                onClick={() =>
+                  recordEvent(
+                    video ? "video_exported" : "card_downloaded",
+                    "studio:" + asset.url,
+                  )
+                }
               >
                 Save {video ? "video" : "PNG"} ↓
               </a>
